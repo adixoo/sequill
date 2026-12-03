@@ -59,7 +59,7 @@ export default async function DownloadPage() {
           aria-label="Main"
           className="col-span-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-(--ln-pad) py-3 lg:col-span-12"
         >
-          <Link href="/" className="text-xl font-bold tracking-tight">
+          <Link href="/" className="text-xl font-semibold tracking-tight">
             {APP_NAME}
           </Link>
           <ul className="flex gap-6">

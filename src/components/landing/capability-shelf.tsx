@@ -48,7 +48,7 @@ export function CapabilityShelf() {
     <section aria-labelledby="shelf-title" className="ln-board">
       <div className="col-span-2 flex flex-col gap-6 rounded-(--ln-radius) bg-surface p-(--ln-pad) lg:col-span-12 lg:gap-8">
         <div className="flex flex-wrap items-baseline gap-x-8 gap-y-2">
-          <h2 id="shelf-title" className="ln-statement font-bold">
+          <h2 id="shelf-title" className="ln-statement font-semibold">
             Everything it does
           </h2>
           <p className="text-ink-soft">

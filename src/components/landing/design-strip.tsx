@@ -116,7 +116,7 @@ export function DesignStrip() {
           >
             <div className="flex flex-col gap-4">
               {i === 0 && (
-                <h2 id="designer-title" className="ln-statement font-bold">
+                <h2 id="designer-title" className="ln-statement font-semibold">
                   The schema designer
                 </h2>
               )}
