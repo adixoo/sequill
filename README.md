@@ -147,6 +147,10 @@ src/
 
 ## Deploying
 
+The build is `next build` followed by `serwist build`, which writes the service worker to `out/sw.js`.
+`vercel.json` pins Vercel's build command to `bun run build`, so a build command overridden in the
+Vercel dashboard (for example plain `next build`) can't skip that step and leave `/sw.js` a 404.
+
 Share previews need the site's full address, worked out at build time by `src/lib/site-url.ts`. On
 Vercel nothing needs setting: production builds use the project's production domain (your custom
 domain once one is added) and preview builds use their own address. On any other host set
