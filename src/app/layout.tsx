@@ -14,12 +14,20 @@ const dmSans = DM_Sans({
   variable: "--font-dm-sans",
   subsets: ["latin"],
 });
+// Mono and Caveat aren't on the landing's first screen, so they aren't preloaded:
+// on slow networks the preloads would compete with the hero picture (its LCP).
 const jetbrainsMono = JetBrains_Mono({
   weight: ["400", "500", "600"],
   variable: "--font-jetbrains-mono",
   subsets: ["latin"],
+  preload: false,
 });
-const caveat = Caveat({ weight: "400", variable: "--font-caveat", subsets: ["latin"] });
+const caveat = Caveat({
+  weight: "400",
+  variable: "--font-caveat",
+  subsets: ["latin"],
+  preload: false,
+});
 
 const TITLE = `${APP_NAME} · offline SQLite editor`;
 const DESCRIPTION = `${APP_TAGLINE}. Open, browse and edit SQLite databases with nothing uploaded: SQLite runs in your browser and works offline.`;
@@ -59,7 +67,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Script
           src={CLOUDFLARE_ANALYTICS.scriptUrl}
           data-cf-beacon={JSON.stringify({ token: CLOUDFLARE_ANALYTICS.token })}
-          strategy="afterInteractive"
+          strategy="lazyOnload"
         />
       </body>
     </html>

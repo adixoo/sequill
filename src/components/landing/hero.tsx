@@ -95,7 +95,7 @@ export function Hero() {
           <Tile tone="picture" className="aspect-[4/3] lg:absolute lg:inset-0 lg:aspect-auto">
             <Shot
               src="editor-grid.webp"
-              phoneSrc="editor-phone.webp"
+              phoneSrc="editor-phone-top.webp"
               alt="The editor with the sample shop open: the products table in a grid, with each column's type beside its name and every table, view, index and trigger in the sidebar."
               eager
             />

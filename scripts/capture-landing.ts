@@ -206,7 +206,11 @@ try {
   await mobile.getByRole("button", { name: "Open sidebar" }).click();
   await openTable(mobile, "customers");
   await mobile.waitForTimeout(400);
-  await save(await mobile.screenshot(), "editor-phone.webp", 780);
+  const phoneShot = await mobile.screenshot();
+  await save(phoneShot, "editor-phone.webp", 780);
+  // The hero's 4:3 phone tile shows only the screen's top: crop it so its LCP download is small.
+  const heroCrop = sharp(phoneShot).extract({ left: 0, top: 0, width: 780, height: 585 });
+  await save(await heroCrop.toBuffer(), "editor-phone-top.webp", 780);
   await phone.close();
 } finally {
   await browser.close();
