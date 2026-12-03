@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { LOGO_COLORS, LOGO_SMALL_MAX, logoShapes, logoSvg } from "./logo";
+import { LOGO_COLORS, LOGO_SHAPES, logoSvg } from "./logo";
 
 const tokens = readFileSync(join(import.meta.dir, "..", "app", "globals.css"), "utf8");
 const token = (name: string) => tokens.match(new RegExp(`--${name}:\\s*(#[0-9a-f]{6})`, "i"))?.[1];
@@ -19,10 +19,16 @@ describe("logo", () => {
     });
   });
 
-  test("draws a simpler mark at small sizes", () => {
-    expect(logoShapes(16)).toHaveLength(2);
-    expect(logoShapes(LOGO_SMALL_MAX)).toHaveLength(2);
-    expect(logoShapes(LOGO_SMALL_MAX + 1).length).toBeGreaterThan(2);
+  test("draws the full mark, the one every icon size uses", () => {
+    // Two disks and the nib, then the nib's hole and slit cut in the ground colour.
+    expect(LOGO_SHAPES.map((s) => s.fill)).toEqual([
+      LOGO_COLORS.peach,
+      LOGO_COLORS.butter,
+      LOGO_COLORS.mint,
+      LOGO_COLORS.ground,
+      LOGO_COLORS.ground,
+    ]);
+    for (const shape of LOGO_SHAPES) expect(logoSvg()).toContain(`<path d="${shape.d}"`);
   });
 
   test("writes a standalone SVG, with or without its ground tile", () => {

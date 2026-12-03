@@ -34,8 +34,12 @@ export interface LogoShape {
   fill: string;
 }
 
-/** Filled shapes, back to front: two disks, the nib, then its breather hole and slit. */
-const FULL: LogoShape[] = [
+/**
+ * Filled shapes, back to front: two disks, the nib, then its breather hole and
+ * slit. The same drawing at every size, favicons included, so the icon always
+ * looks like the logo.
+ */
+export const LOGO_SHAPES: readonly LogoShape[] = [
   // Top disk: a flat top with rounded shoulders and a curved front edge.
   {
     d: "M150 64H362Q400 64 400 102V124Q256 172 112 124V102Q112 64 150 64Z",
@@ -49,29 +53,11 @@ const FULL: LogoShape[] = [
   { d: "M248 330H264V412L256 426L248 412Z", fill: LOGO_COLORS.ground },
 ];
 
-/** For 32px and under: one disk and the nib, with a wider gap, so the shape survives. */
-const SMALL: LogoShape[] = [
-  { d: "M150 56H362Q404 56 404 98V150Q256 204 108 150V98Q108 56 150 56Z", fill: LOGO_COLORS.peach },
-  { d: "M108 212Q256 266 404 212V258L256 464L108 258Z", fill: LOGO_COLORS.mint },
-];
-
-/** Below this rendered size, use the simpler drawing. */
-export const LOGO_SMALL_MAX = 32;
-
-export function logoShapes(size = LOGO_SIZE): LogoShape[] {
-  return size <= LOGO_SMALL_MAX ? SMALL : FULL;
-}
-
-/** The mark as a standalone SVG document drawn for `size` pixels; `ground: false` leaves out the tile. */
-export function logoSvg({
-  size = LOGO_SIZE,
-  ground = true,
-}: { size?: number; ground?: boolean } = {}): string {
+/** The mark as a standalone SVG document; `ground: false` leaves out the tile. */
+export function logoSvg({ ground = true }: { ground?: boolean } = {}): string {
   const tile = ground
     ? `<rect width="${LOGO_SIZE}" height="${LOGO_SIZE}" rx="${LOGO_RADIUS}" fill="${LOGO_COLORS.ground}"/>`
     : "";
-  const shapes = logoShapes(size)
-    .map((s) => `<path d="${s.d}" fill="${s.fill}"/>`)
-    .join("");
+  const shapes = LOGO_SHAPES.map((s) => `<path d="${s.d}" fill="${s.fill}"/>`).join("");
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${LOGO_SIZE} ${LOGO_SIZE}">${tile}${shapes}</svg>`;
 }

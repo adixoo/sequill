@@ -8,8 +8,8 @@ import { APP_NAME } from "../src/lib/constants";
 import {
   LOGO_COLORS,
   LOGO_RADIUS,
+  LOGO_SHAPES,
   LOGO_SIZE,
-  logoShapes,
   WORDMARK_HEIGHTS,
   WORDMARK_TONES,
 } from "../src/lib/logo";
@@ -89,7 +89,7 @@ export async function renderOgImage(): Promise<Uint8Array> {
             strokeOpacity={0.12}
             strokeWidth={8}
           />
-          {logoShapes().map((shape) => (
+          {LOGO_SHAPES.map((shape) => (
             <path key={shape.d} d={shape.d} fill={shape.fill} />
           ))}
         </svg>

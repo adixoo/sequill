@@ -15,13 +15,14 @@ const root = join(import.meta.dir, "..");
 const FAVICON_SIZES = [16, 32, 48];
 const ICON_SIZES = [16, 24, 32, 48, 64, 128, 256];
 
-/** The logo drawn for `size` pixels (small sizes use the simpler mark), as a PNG. */
+/** An SVG rendered at `size` pixels, as a PNG. */
 const render = (svg: string, size: number) =>
   sharp(Buffer.from(svg), { density: 384 }).resize(size, size).png().toBuffer();
 
 async function writeIco(sizes: number[], file: string) {
+  const svg = logoSvg();
   const images = await Promise.all(
-    sizes.map(async (size) => ({ size, png: await render(logoSvg({ size }), size) })),
+    sizes.map(async (size) => ({ size, png: await render(svg, size) })),
   );
   await Bun.write(join(root, file), encodeIco(images));
   console.log(`${file} (${sizes.join(", ")}px)`);
