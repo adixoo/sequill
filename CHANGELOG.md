@@ -1,5 +1,15 @@
 # sqlite-browser-editor
 
+## 0.4.1
+
+### Patch Changes
+
+- e48af6a: The small favicon in browser tabs now shows the full Sequill logo, the same as the larger icons.
+- e48af6a: The site footer marks links that open another site with an arrow and tells screen readers they open in a new tab. Its "Install app" is now a highlighted button that always goes to the download page, and the link columns sit three across on wide screens.
+- e48af6a: Choosing or dropping a SQLite file in the home page's "Try your own file" now opens it in the editor. A file that isn't SQLite is turned away on the home page with the reason.
+- e48af6a: The home, download and not-found pages set their headings in Bebas Neue, and the closing section shows the editor beside "Open a database now" in place of a plain colour block. The pictures of the editor and the schema designer are captured again from the current app.
+- e48af6a: The site has a sitemap and a robots.txt, and the home and download pages describe Sequill to search engines with structured data: the web and desktop apps, their source code on GitHub, the questions and answers, and the names people search for it by.
+
 ## 0.4.0
 
 ### Minor Changes
