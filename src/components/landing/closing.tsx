@@ -1,7 +1,8 @@
+import { ArrowUpRight01Icon, Download01Icon } from "@hugeicons/core-free-icons";
 import Image from "next/image";
 import Link from "next/link";
-import { InstallButton } from "@/components/common/pwa";
 import { ThemeToggle } from "@/components/common/theme-toggle";
+import { Icon } from "@/components/ui/icon";
 import { ScrollVelocityRow } from "@/components/ui/scroll-based-velocity";
 import {
   APP_NAME,
@@ -103,7 +104,7 @@ export function SiteFooter({ sections = LANDING_SECTIONS }: { sections?: [string
     <footer className="ln-board mt-(--ln-gap) pb-(--ln-margin)">
       <nav
         aria-label="Footer"
-        className="col-span-2 mt-12 grid grid-cols-2 gap-8 px-(--ln-pad) lg:col-span-12 lg:grid-cols-12 lg:gap-(--ln-gap)"
+        className="col-span-2 mt-12 grid grid-cols-2 gap-8 px-(--ln-pad) lg:col-span-12 lg:grid-cols-3 lg:gap-x-(--ln-gap) lg:gap-y-10"
       >
         <FooterColumn
           title="The tools"
@@ -132,13 +133,21 @@ export function SiteFooter({ sections = LANDING_SECTIONS }: { sections?: [string
             ],
           ]}
         />
-        <div className="flex flex-col gap-2 lg:col-span-2">
+        <div className="flex flex-col gap-2">
           <p className="font-semibold">Runs in your browser</p>
           <p className="text-ink-soft">No server, no account. Works offline once loaded.</p>
-          <span className="-ml-2.5 flex items-center">
+          <span className="-ml-2.5">
             <ThemeToggle />
-            <InstallButton />
           </span>
+          <Tile
+            as={Link}
+            href="/download"
+            tone="mint"
+            className="ln-press mt-1 flex min-h-12 lg:max-w-60 items-center justify-between gap-2 px-3 py-2 font-semibold whitespace-nowrap"
+          >
+            Install app
+            <Icon icon={Download01Icon} className="size-4 shrink-0" />
+          </Tile>
         </div>
       </nav>
 
@@ -213,7 +222,7 @@ export function SiteFooter({ sections = LANDING_SECTIONS }: { sections?: [string
 
 function FooterColumn({ title, links }: { title: string; links: [string, string][] }) {
   return (
-    <div className="flex flex-col gap-2 lg:col-span-2">
+    <div className="flex flex-col gap-2">
       <p className="font-semibold">{title}</p>
       <ul className="flex flex-col gap-1.5">
         {links.map(([href, label]) => (
@@ -226,6 +235,8 @@ function FooterColumn({ title, links }: { title: string; links: [string, string]
                 className="text-ink-soft hover:text-ink"
               >
                 {label}
+                <Icon icon={ArrowUpRight01Icon} className="ml-1 inline size-3.5 align-[-0.1em]" />
+                <span className="sr-only"> (opens in a new tab)</span>
               </a>
             ) : (
               <Link href={href} className="text-ink-soft hover:text-ink">

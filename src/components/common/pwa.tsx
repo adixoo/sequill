@@ -1,9 +1,6 @@
 "use client";
 
-import { Download01Icon } from "@hugeicons/core-free-icons";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -54,17 +51,6 @@ export function useInstallPrompt() {
       }
     : null;
   return { install, installed: standalone || accepted };
-}
-
-/** "Install app" button, shown only when the browser offers installation. */
-export function InstallButton({ className }: { className?: string }) {
-  const { install } = useInstallPrompt();
-  if (!install) return null;
-  return (
-    <Button variant="ghost" size="sm" className={className} onClick={install}>
-      <Icon icon={Download01Icon} /> Install app
-    </Button>
-  );
 }
 
 /** Serwist names every cache it makes with this prefix. */
