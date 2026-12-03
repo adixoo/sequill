@@ -43,7 +43,7 @@ const RUN_TILE = [
 export function Hero() {
   return (
     <header className="ln-board pt-(--ln-margin) lg:min-h-[calc(100svh-var(--ln-margin))] lg:grid-rows-[auto_auto_1fr]">
-      <Tile className="col-span-2 flex flex-col gap-4 overflow-hidden lg:col-span-12 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
+      <Tile className="col-span-2 flex flex-col gap-4 overflow-hidden lg:col-span-12 lg:flex-row lg:items-baseline-last lg:justify-between lg:gap-12">
         <h1 className="ln-name whitespace-nowrap max-lg:text-[clamp(64px,24vw,180px)]">
           {APP_NAME}
         </h1>
