@@ -102,24 +102,31 @@
     object-fit: cover;
   }
 
-  /* Line height holds the tallest letter and the deepest descender, so nothing is clipped. */
+  /*
+   * Headings use Bebas Neue (--font-display, declared on the page root by
+   * display-font.ts). It has only a 400, so the 700 here is synthesised on purpose.
+   * Line height holds the tallest letter and the deepest descender, so nothing is clipped.
+   */
   .ln-name {
+    font-family: var(--font-display);
     font-size: var(--ln-name);
     font-weight: 700;
     line-height: 1.08;
-    letter-spacing: -0.045em;
+    letter-spacing: 0.02em;
   }
   .ln-display {
+    font-family: var(--font-display);
     font-size: var(--ln-display);
     font-weight: 700;
     line-height: 0.86;
-    letter-spacing: -0.04em;
+    letter-spacing: 0.02em;
   }
   .ln-heading {
+    font-family: var(--font-display);
     font-size: var(--ln-heading);
     font-weight: 700;
     line-height: 0.95;
-    letter-spacing: -0.035em;
+    letter-spacing: 0.02em;
     text-wrap: balance;
   }
   .ln-statement {

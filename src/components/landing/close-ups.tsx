@@ -184,7 +184,7 @@ export function CloseUps() {
           title="Take it with you"
           caption="Any table, filter or result as a file."
         >
-          <span className="flex gap-[0.2em] text-[10cqw] leading-none font-semibold">
+          <span className="flex gap-[0.2em] font-(family-name:--font-display) text-[10cqw] leading-none font-bold tracking-[0.02em]">
             {["CSV", "JSON", "SQL"].map((f) => (
               <span key={f} className="rounded-[0.15em] bg-surface px-[0.25em] py-[0.1em] text-ink">
                 {f}
