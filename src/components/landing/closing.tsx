@@ -3,10 +3,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/common/theme-toggle";
 import { Icon } from "@/components/ui/icon";
-import { ScrollVelocityRow } from "@/components/ui/scroll-based-velocity";
 import {
   APP_NAME,
-  APP_TAGLINE,
   BUILT_ON,
   DESKTOP_REPO,
   LEARN_URL,
@@ -16,18 +14,6 @@ import {
 } from "@/lib/constants";
 import { WORDMARK_HEIGHTS, WORDMARK_TONES } from "@/lib/logo";
 import { Shot, Tile } from "./tile";
-
-/**
- * One slow line of the tagline across the full width; the page's signature move.
- * Scrolling speeds it up, and scrolling back up turns it round.
- */
-export function Marquee() {
-  return (
-    <ScrollVelocityRow baseVelocity={2} className="ln-band py-6 lg:py-10">
-      <span className="ln-display pr-[0.6em]">{APP_TAGLINE}.</span>
-    </ScrollVelocityRow>
-  );
-}
 
 /** The close: the action tile between two cropped flanks. */
 export function Closing() {

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState, type DragEvent } from "react";
-import { Mark, Note } from "@/components/common/pastel/annotation";
+import { Mark, Note } from "./lazy";
 import { DB_FILE_ACCEPT } from "@/lib/constants";
 import { formatBytes, formatCount } from "@/lib/data/format";
 import { handOffFile } from "@/lib/pending-file";
