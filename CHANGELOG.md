@@ -1,5 +1,13 @@
 # sqlite-browser-editor
 
+## 0.4.2
+
+### Patch Changes
+
+- 5099b85: The home page's first screen loads faster on phones: its picture of the editor is a smaller crop of only the part shown, the code and handwriting fonts are no longer fetched ahead of it, and the analytics script waits until the page has loaded.
+- 5099b85: Headings set in DM Sans on the home and download pages use semibold instead of bold, leaving the boldest type to Bebas Neue.
+- 5099b85: Deploys to Vercel always build the service worker, so the site keeps working offline even when the build command is changed in the Vercel dashboard.
+
 ## 0.4.1
 
 ### Patch Changes
