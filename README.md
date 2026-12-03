@@ -148,8 +148,10 @@ src/
 ## Deploying
 
 The build is `next build` followed by `serwist build`, which writes the service worker to `out/sw.js`.
-`vercel.json` pins Vercel's build command to `bun run build`, so a build command overridden in the
-Vercel dashboard (for example plain `next build`) can't skip that step and leave `/sw.js` a 404.
+Vercel's Next.js integration deploys only the files `next build` itself reports, so it drops
+`out/sw.js` and `/sw.js` 404s. `vercel.json` therefore turns the framework preset off and deploys
+`out/` as plain static files (`cleanUrls` serves `/app` from `app.html`, and `/_next/static` keeps its
+immutable cache header). It also pins the build command to `bun run build`.
 
 Share previews need the site's full address, worked out at build time by `src/lib/site-url.ts`. On
 Vercel nothing needs setting: production builds use the project's production domain (your custom

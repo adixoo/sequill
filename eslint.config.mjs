@@ -13,9 +13,7 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    "public/sw.js",
     "public/sqlite/**",
-    "public/swe-worker-*.js",
     "playwright-report/**",
     "test-results/**",
     // Third-party agent skills and their working files are not app code.
