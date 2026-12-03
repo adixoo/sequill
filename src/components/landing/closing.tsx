@@ -39,6 +39,7 @@ export function Closing() {
       >
         <Shot
           src="vis-design.webp"
+          sizes="(min-width: 1024px) 576px, 48vw"
           alt="A corner of the schema designer’s diagram."
           position="62% 30%"
         />
@@ -84,6 +85,7 @@ export function Closing() {
       >
         <Shot
           src="editor-grid.webp"
+          sizes="(min-width: 1024px) 576px, 48vw"
           alt="The editor’s sidebar listing the sample shop’s tables, views, indexes and triggers."
           position="0% 15%"
         />

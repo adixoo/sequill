@@ -103,6 +103,7 @@ export default async function DownloadPage() {
         >
           <Shot
             src="editor-grid.webp"
+            sizes="(min-width: 1550px) 58vw, (min-width: 1024px) 900px, 117vw"
             alt="The editor with the sample shop open: the products table in a grid, with every table, view, index and trigger in the sidebar."
             eager
           />

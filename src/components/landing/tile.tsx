@@ -1,9 +1,10 @@
 import { ArrowRight02Icon } from "@hugeicons/core-free-icons";
-import Image, { getImageProps } from "next/image";
+import { getImageProps } from "next/image";
 import Link from "next/link";
 import type { ComponentPropsWithoutRef, ElementType, ReactNode } from "react";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
+import { type PictureFile, pictureSrcSet } from "./pictures";
 
 export type TileTone =
   "surface" | "raised" | "inverse" | "mint" | "sky" | "peach" | "butter" | "rose" | "picture";
@@ -65,14 +66,20 @@ export function LinkTile({
 
 interface ShotProps {
   /** File in public/landing, captured from the real app by scripts/capture-landing.ts. */
-  src: string;
+  src: PictureFile;
   alt: string;
   /** CSS object-position, to choose the crop. */
   position?: string;
   /** A picture for screens under the desktop board (1024px), e.g. the phone layout. */
-  phoneSrc?: string;
+  phoneSrc?: PictureFile;
   /** Enlarges the picture around `position`, for a closer crop in a small tile. */
   zoom?: number;
+  /**
+   * How wide the picture is drawn: the wider of its tile and its tile's height
+   * times 1.6 (the screenshots' shape), times `zoom`. With it, each screen
+   * downloads the smallest copy that is sharp; without it, the full picture.
+   */
+  sizes?: string;
   /** Above the fold: load eagerly, at high priority (not preloaded: phone and desktop differ). */
   eager?: boolean;
   className?: string;
@@ -87,39 +94,35 @@ export function Shot({
   alt,
   position = "left top",
   zoom,
+  sizes,
   eager,
   className,
 }: ShotProps) {
-  const style = {
-    objectPosition: position,
-    ...(zoom && { transform: `scale(${zoom})`, transformOrigin: position }),
-  };
-  if (phoneSrc) {
-    // Art direction: one <picture>, so each screen downloads only its own file.
-    const common = { alt, fill: true, unoptimized: true, ...(eager && EAGER) } as const;
-    const phone = getImageProps({ ...common, src: `/landing/${phoneSrc}` }).props;
-    const { props } = getImageProps({ ...common, src: `/landing/${src}` });
-    return (
-      <picture>
-        <source media="(max-width: 1023px)" srcSet={phone.srcSet ?? phone.src} />
-        <img
-          {...props}
-          alt={alt}
-          className={cn("object-cover", className)}
-          style={{ ...props.style, ...style }}
-        />
-      </picture>
-    );
-  }
+  const { props } = getImageProps({
+    src: `/landing/${src}`,
+    alt,
+    fill: true,
+    unoptimized: true,
+    ...(eager && EAGER),
+  });
+  // Art direction: with phoneSrc, each screen downloads only its own file. On
+  // phones the board is one tile wide, so the phone picture spans the screen.
   return (
-    <Image
-      src={`/landing/${src}`}
-      alt={alt}
-      fill
-      unoptimized
-      {...(eager && EAGER)}
-      className={cn("object-cover", className)}
-      style={style}
-    />
+    <picture>
+      {phoneSrc && (
+        <source media="(max-width: 1023px)" srcSet={pictureSrcSet(phoneSrc)} sizes="100vw" />
+      )}
+      <img
+        {...props}
+        {...(sizes && { srcSet: pictureSrcSet(src), sizes })}
+        alt={alt}
+        className={cn("object-cover", className)}
+        style={{
+          ...props.style,
+          objectPosition: position,
+          ...(zoom && { transform: `scale(${zoom})`, transformOrigin: position }),
+        }}
+      />
+    </picture>
   );
 }

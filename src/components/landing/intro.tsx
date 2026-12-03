@@ -30,6 +30,7 @@ export function Intro() {
         <Tile tone="picture" className="aspect-square lg:col-span-4 lg:aspect-auto">
           <Shot
             src="editor-phone.webp"
+            sizes="(min-width: 1024px) 33vw, 48vw"
             alt="The editor on a phone, showing the sample shop’s customers table."
             position="center 18%"
           />

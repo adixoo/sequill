@@ -125,6 +125,7 @@ export function CloseUps() {
         >
           <Shot
             src="editor-console.webp"
+            sizes="(min-width: 1024px) 80vw, 145vw"
             alt="The SQL console: a query over the order_totals view and its eight result rows."
             position="20% 30%"
             zoom={1.5}
@@ -138,6 +139,7 @@ export function CloseUps() {
         >
           <Shot
             src="editor-filter.webp"
+            sizes="(min-width: 1024px) 1080px, 155vw"
             alt="The filter builder on the orders table: status equals shipped."
             position="72% 14%"
             zoom={1.9}
@@ -173,6 +175,7 @@ export function CloseUps() {
         >
           <Shot
             src="vis-design.webp"
+            sizes="(min-width: 1024px) 50vw, 97vw"
             alt="The schema designer with a new reviews table linked to products, drawn in green, and an Unsaved badge in the header."
             position="70% 28%"
           />

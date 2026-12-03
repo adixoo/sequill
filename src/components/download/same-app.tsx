@@ -32,6 +32,7 @@ export function SameApp() {
       <Tile tone="picture" className="col-span-2 aspect-[4/3] lg:col-span-4 lg:aspect-auto">
         <Shot
           src="editor-console.webp"
+          sizes="(min-width: 1024px) 806px, 117vw"
           alt="The SQL console: a query over the order_totals view and its eight result rows."
           position="20% 30%"
         />

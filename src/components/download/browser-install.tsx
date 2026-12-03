@@ -40,6 +40,7 @@ export function BrowserInstall() {
       <Tile tone="picture" className="col-span-2 aspect-[4/5] lg:col-span-4 lg:aspect-auto">
         <Shot
           src="editor-phone.webp"
+          sizes="(min-width: 1024px) 33vw, 96vw"
           alt="The editor installed on a phone, showing the sample shop’s customers table."
           position="center 18%"
         />

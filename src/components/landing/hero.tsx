@@ -95,6 +95,7 @@ export function Hero() {
           <Tile tone="picture" className="aspect-[4/3] lg:absolute lg:inset-0 lg:aspect-auto">
             <Shot
               src="editor-grid.webp"
+              sizes="(max-height: 860px) 120vw, 75vw"
               phoneSrc="editor-phone-top.webp"
               alt="The editor with the sample shop open: the products table in a grid, with each column's type beside its name and every table, view, index and trigger in the sidebar."
               eager
@@ -111,6 +112,7 @@ export function Hero() {
           >
             <Shot
               src="vis-diagram.webp"
+              sizes="(min-width: 1024px) and (max-height: 860px) 170vh, (min-width: 1024px) 115vh, 185vw"
               alt="The schema designer drawing the sample shop: products, orders, order_items and customers joined by their foreign keys."
               position="58% 38%"
               zoom={1.8}

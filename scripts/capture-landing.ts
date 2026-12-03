@@ -14,14 +14,20 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { chromium, expect, type Page } from "@playwright/test";
 import sharp from "sharp";
+import {
+  copyName,
+  copyWidths,
+  PICTURE_WIDTH,
+  type PictureFile,
+} from "../src/components/landing/pictures.ts";
 import { BRAVE_PATH } from "./brave.ts";
 
 const BASE_URL = process.env.BASE_URL ?? "http://localhost:3000";
 const OUT = join(import.meta.dirname, "..", "public", "landing");
 const BOOT_TIMEOUT = 60_000;
-/** Widest size a picture is shown at on the page (2x for sharp screens). */
-const MAX_WIDTH = 1800;
 const CLIP_WIDTH = 1200;
+/** The poster only shows until the clip starts, so it is smaller than the clip. */
+const POSTER_WIDTH = 800;
 const CLIP_FPS = 14;
 /** Dev-only overlays and toasts that are not part of the product's screens. */
 const HIDE_CSS = "nextjs-portal, [data-sonner-toaster] { display: none !important; }";
@@ -31,12 +37,18 @@ const hideOverlays = `addEventListener("DOMContentLoaded", () => {
   document.head.append(style);
 });`;
 
-async function save(png: Buffer, name: string, width = MAX_WIDTH): Promise<void> {
+async function save(png: Buffer, name: string, width: number): Promise<void> {
   await sharp(png)
     .resize({ width, withoutEnlargement: true })
     .webp({ quality: 82 })
     .toFile(join(OUT, name));
   console.log(`public/landing/${name}`);
+}
+
+/** Saves a picture at its full width and its smaller copies (see pictures.ts). */
+async function savePicture(png: Buffer, file: PictureFile): Promise<void> {
+  await save(png, file, PICTURE_WIDTH[file]);
+  for (const width of copyWidths(file)) await save(png, copyName(file, width), width);
 }
 
 async function createSample(page: Page): Promise<void> {
@@ -127,7 +139,7 @@ async function saveClip(frames: Buffer[], name: string): Promise<void> {
   for (const jpeg of jpegs) ffmpeg.stdin.write(jpeg);
   ffmpeg.stdin.end();
   await done;
-  await save(frames[0], name.replace(/\.webm$/, "-poster.webp"), CLIP_WIDTH);
+  await save(frames[0], name.replace(/\.webm$/, "-poster.webp"), POSTER_WIDTH);
   console.log(`public/landing/${name} (${frames.length} frames)`);
 }
 
@@ -144,7 +156,7 @@ try {
 
   await openTable(page, "products");
   await page.getByRole("grid", { name: "products rows" }).getByRole("gridcell").nth(6).click();
-  await save(await page.screenshot(), "editor-grid.webp");
+  await savePicture(await page.screenshot(), "editor-grid.webp");
 
   await openTable(page, "orders");
   await page.getByRole("button", { name: "Filters" }).click();
@@ -153,7 +165,7 @@ try {
   await page.getByRole("combobox", { name: "Condition" }).click();
   await page.getByRole("option", { name: "equals", exact: true }).click();
   await page.getByRole("textbox", { name: "Value" }).fill("shipped");
-  await save(await page.screenshot(), "editor-filter.webp");
+  await savePicture(await page.screenshot(), "editor-filter.webp");
   await page.getByRole("button", { name: "Apply" }).click();
 
   await page.getByRole("button", { name: "New query" }).first().click();
@@ -163,10 +175,10 @@ try {
   );
   await page.keyboard.press("Control+Enter");
   await expect(page.getByRole("grid", { name: "Query results" })).toBeVisible();
-  await save(await page.screenshot(), "editor-console.webp");
+  await savePicture(await page.screenshot(), "editor-console.webp");
 
   await openVis(page);
-  await save(await page.screenshot(), "vis-diagram.webp");
+  await savePicture(await page.screenshot(), "vis-diagram.webp");
   // Dragging order_items past products makes its foreign-key lines switch sides.
   await saveClip(await dragClip(page, "t:order_items", 720, -200), "vis-drag.webm");
   // The drag can end a few pixels off; lay the diagram out again before the next shot.
@@ -190,7 +202,7 @@ try {
   await page.locator(".react-flow__pane").click({ position: { x: 20, y: 300 } });
   await page.getByRole("button", { name: "Fit everything in view" }).click();
   await page.waitForTimeout(600);
-  await save(await page.screenshot(), "vis-design.webp");
+  await savePicture(await page.screenshot(), "vis-design.webp");
   await desktop.close();
 
   const phone = await browser.newContext({
@@ -207,10 +219,10 @@ try {
   await openTable(mobile, "customers");
   await mobile.waitForTimeout(400);
   const phoneShot = await mobile.screenshot();
-  await save(phoneShot, "editor-phone.webp", 780);
+  await savePicture(phoneShot, "editor-phone.webp");
   // The hero's 4:3 phone tile shows only the screen's top: crop it so its LCP download is small.
   const heroCrop = sharp(phoneShot).extract({ left: 0, top: 0, width: 780, height: 585 });
-  await save(await heroCrop.toBuffer(), "editor-phone-top.webp", 780);
+  await savePicture(await heroCrop.toBuffer(), "editor-phone-top.webp");
   await phone.close();
 } finally {
   await browser.close();
