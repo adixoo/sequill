@@ -79,9 +79,15 @@ export function Closing() {
         </p>
       </Tile>
       <Tile
-        tone="sky"
+        tone="picture"
         className="h-[120px] lg:col-span-2 lg:-mr-6 lg:h-[360px] lg:rounded-r-none"
-      />
+      >
+        <Shot
+          src="editor-grid.webp"
+          alt="The editor’s sidebar listing the sample shop’s tables, views, indexes and triggers."
+          position="0% 15%"
+        />
+      </Tile>
     </section>
   );
 }
