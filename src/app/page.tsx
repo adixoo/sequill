@@ -4,7 +4,6 @@ import { CapabilityShelf } from "@/components/landing/capability-shelf";
 import { CloseUps } from "@/components/landing/close-ups";
 import { Closing, Marquee, SiteFooter } from "@/components/landing/closing";
 import { DesignStrip } from "@/components/landing/design-strip";
-import { displayFontVariable } from "@/components/landing/display-font";
 import { DesktopApp } from "@/components/landing/desktop-app";
 import { Faq, QUESTIONS } from "@/components/landing/faq";
 import { Hero } from "@/components/landing/hero";
@@ -21,10 +20,7 @@ import "lenis/dist/lenis.css";
 
 export default function Home() {
   return (
-    <div
-      id="top"
-      className={`ln ${displayFontVariable} flex min-h-dvh flex-col overflow-x-clip bg-canvas`}
-    >
+    <div id="top" className="ln flex min-h-dvh flex-col overflow-x-clip bg-canvas">
       <JsonLd data={homeJsonLd(siteOrigin(process.env), QUESTIONS)} />
       <WarmEditor />
       <ScrollReveal />

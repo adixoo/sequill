@@ -7,7 +7,6 @@ import { PrimaryDownload } from "@/components/download/primary-download";
 import { ReleaseNotes } from "@/components/download/release-notes";
 import { SameApp } from "@/components/download/same-app";
 import { SiteFooter } from "@/components/landing/closing";
-import { displayFontVariable } from "@/components/landing/display-font";
 import { ScrollReveal } from "@/components/landing/scroll-reveal";
 import { SmoothScroll } from "@/components/landing/smooth-scroll";
 import { Shot, Tile } from "@/components/landing/tile";
@@ -47,10 +46,7 @@ export default async function DownloadPage() {
   const files = release?.files ?? [];
   const date = release && formatDate(release.publishedAt);
   return (
-    <div
-      id="top"
-      className={`ln ${displayFontVariable} flex min-h-dvh flex-col overflow-x-clip bg-canvas`}
-    >
+    <div id="top" className="ln flex min-h-dvh flex-col overflow-x-clip bg-canvas">
       <JsonLd data={downloadJsonLd(siteOrigin(process.env), release)} />
       <ScrollReveal />
       <SmoothScroll />

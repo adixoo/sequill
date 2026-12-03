@@ -42,8 +42,8 @@ export function OrdersBoard() {
               >
                 <span
                   className={cn(
-                    "truncate font-semibold tracking-[-0.02em] lg:col-span-5",
-                    isOpen ? "ln-heading" : "ln-statement",
+                    "truncate font-semibold lg:col-span-5",
+                    isOpen ? "ln-heading" : "ln-statement tracking-[-0.02em]",
                   )}
                 >
                   {order.customer}

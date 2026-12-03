@@ -12,8 +12,9 @@
     --ln-radius: var(--radius-md);
 
     /* The five type steps. */
-    --ln-name: clamp(96px, 13vw, 220px);
-    --ln-display: clamp(56px, 9vw, 132px);
+    /* Always a step above display, by Pastel Noir's dxl/d ratio (168/120). */
+    --ln-name: calc(var(--ln-display) * 1.4);
+    --ln-display: clamp(40px, 9vw, 132px);
     --ln-heading: clamp(32px, 4vw, 56px);
     --ln-statement: clamp(22px, 1.9vw, 28px);
     --ln-text: 17px;
@@ -103,30 +104,29 @@
   }
 
   /*
-   * Headings use Bebas Neue (--font-display, declared on the page root by
-   * display-font.ts). It has only a 400, so the 700 here is synthesised on purpose.
+   * Headings are DM Sans 700 in capitals, tracked in -0.06em.
    * Line height holds the tallest letter and the deepest descender, so nothing is clipped.
    */
   .ln-name {
-    font-family: var(--font-display);
+    text-transform: uppercase;
     font-size: var(--ln-name);
     font-weight: 700;
     line-height: 1.08;
-    letter-spacing: 0.02em;
+    letter-spacing: -0.06em;
   }
   .ln-display {
-    font-family: var(--font-display);
+    text-transform: uppercase;
     font-size: var(--ln-display);
     font-weight: 700;
     line-height: 0.86;
-    letter-spacing: 0.02em;
+    letter-spacing: -0.06em;
   }
   .ln-heading {
-    font-family: var(--font-display);
+    text-transform: uppercase;
     font-size: var(--ln-heading);
     font-weight: 700;
     line-height: 0.95;
-    letter-spacing: 0.02em;
+    letter-spacing: -0.06em;
     text-wrap: balance;
   }
   .ln-statement {

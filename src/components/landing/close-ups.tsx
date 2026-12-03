@@ -64,7 +64,7 @@ function PictureTile({
 }
 
 const key =
-  "rounded-[0.18em] border-b-[0.08em] border-strong bg-raised px-[0.3em] py-[0.05em] text-ink";
+  "rounded-[0.18em] border-b-[0.08em] border-strong bg-raised px-[0.3em] py-[0.05em] font-sans text-ink";
 
 /** Small parts of both tools, enlarged on a board of tiles. */
 export function CloseUps() {
@@ -187,7 +187,7 @@ export function CloseUps() {
           title="Take it with you"
           caption="Any table, filter or result as a file."
         >
-          <span className="flex gap-[0.2em] font-(family-name:--font-display) text-[10cqw] leading-none font-bold tracking-[0.02em]">
+          <span className="flex gap-[0.2em] text-[10cqw] leading-none font-bold tracking-[-0.06em] uppercase">
             {["CSV", "JSON", "SQL"].map((f) => (
               <span key={f} className="rounded-[0.15em] bg-surface px-[0.25em] py-[0.1em] text-ink">
                 {f}

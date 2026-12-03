@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Rise } from "@/components/common/pastel/rise";
-import { displayFontVariable } from "@/components/landing/display-font";
 import { LinkTile, Tile } from "@/components/landing/tile";
 import "@/components/landing/landing.css";
 
@@ -22,9 +21,7 @@ const WAYS_BACK = [
  */
 export default function NotFound() {
   return (
-    <main
-      className={`ln ${displayFontVariable} ln-board min-h-dvh flex-1 bg-canvas py-(--ln-margin) lg:grid-rows-[auto_1fr]`}
-    >
+    <main className="ln ln-board min-h-dvh flex-1 bg-canvas py-(--ln-margin) lg:grid-rows-[auto_1fr]">
       <Tile className="col-span-2 flex flex-col justify-end gap-4 lg:col-span-4 lg:col-start-9 lg:row-start-1 lg:min-h-64">
         <Rise className="flex flex-col gap-4">
           <h1 className="ln-heading">Page not found</h1>
