@@ -2,8 +2,10 @@ import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 
 const fixture = (name: string) => join(__dirname, "fixtures", name);
+/** Cloudflare Web Analytics posts page-view timings here on every page. */
+const CLOUDFLARE_BEACON = "https://cloudflareinsights.com";
 
-test("the landing page reads a chosen SQLite file in the tab", async ({ page }) => {
+test("a SQLite file chosen on the landing page opens in the editor", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "Sequill" })).toBeVisible();
 
@@ -13,21 +15,32 @@ test("the landing page reads a chosen SQLite file in the tab", async ({ page }) 
   // Before a file is chosen it shows the sample shop's file as an example.
   await expect(reader).toContainText("For example: Sample shop.sqlite");
 
-  const requests: string[] = [];
-  page.on("request", (request) => requests.push(request.method()));
+  // Every request that carries a body, except the analytics page-view beacon. (Next's link
+  // prefetch also sends HEAD requests, which carry nothing.)
+  const sent: string[] = [];
+  page.on("request", (request) => {
+    if (request.postDataBuffer() && new URL(request.url()).origin !== CLOUDFLARE_BEACON) {
+      sent.push(`${request.method()} ${request.url()}`);
+    }
+  });
   await reader.getByLabel("Choose a database file").setInputFiles(fixture("notes.sqlite"));
-  await expect(reader).toContainText("notes.sqlite 2 tables, 1 view");
-  await expect(reader.getByRole("list", { name: "Tables" }).getByRole("listitem")).toHaveText([
-    "notes",
-    "tags",
-  ]);
-  await expect(reader).toContainText("4.0 KB");
-  await expect(reader).toContainText("Read in this tab. Nothing was sent anywhere.");
-  // Reading the file sends nothing anywhere.
-  expect(requests.filter((method) => method !== "GET")).toEqual([]);
+  await expect(page).toHaveURL(/\/app$/);
+  const sidebar = page.getByRole("navigation", { name: "Database" });
+  await expect(sidebar.getByRole("button", { name: /^notes( [\d,]+)?$/ })).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(sidebar.getByRole("button", { name: /^tags( [\d,]+)?$/ })).toBeVisible();
+  // Opening the file uploads nothing anywhere.
+  expect(sent).toEqual([]);
+});
 
+test("a file that isn't SQLite stays on the landing page with the reason", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-reveal-ready", "");
+  const reader = page.locator("#your-file");
   await reader.getByLabel("Choose a database file").setInputFiles(fixture("people.csv"));
   await expect(reader).toContainText("people.csv: This file doesn’t start with the SQLite header.");
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test("the first screen links to both products", async ({ page }) => {

@@ -51,8 +51,8 @@ export function Intro() {
             download a copy of anything you can’t lose.
           </p>
           <p className="mt-4 max-w-[52ch] text-ink-soft">
-            The reader beside this opens a file’s first page right here, without the engine, and
-            lists its tables.
+            Choose a file beside this and it opens in the editor. Its first page is checked here
+            first, without the engine, so only SQLite files go through.
           </p>
         </Tile>
       </div>

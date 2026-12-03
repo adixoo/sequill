@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useId, useState, type DragEvent } from "react";
 import { Mark, Note } from "@/components/common/pastel/annotation";
 import { DB_FILE_ACCEPT } from "@/lib/constants";
 import { formatBytes, formatCount } from "@/lib/data/format";
+import { handOffFile } from "@/lib/pending-file";
 import {
   inspectSqliteFile,
   type SchemaKind,
@@ -22,8 +24,7 @@ interface FileFacts {
 
 type State =
   | { kind: "example" }
-  | { kind: "reading"; name: string }
-  | ({ kind: "done" } & FileFacts)
+  | { kind: "opening"; name: string }
   | { kind: "error"; name: string; message: string };
 
 const KIND_LABEL: Record<SchemaKind, [string, string]> = {
@@ -39,23 +40,27 @@ function countLabel(n: number, kind: SchemaKind): string {
 }
 
 /**
- * The page's live thing: choose or drop a SQLite file and read its header and
- * schema in this tab, with no engine and no upload.
+ * The page's live thing: choose or drop a SQLite file and it opens in the
+ * editor, with no upload. The header is checked here first, so a file that
+ * isn't SQLite is turned away on this page. Until then it shows the sample.
  */
 export function FileInspector() {
   const inputId = useId();
+  const router = useRouter();
   const [state, setState] = useState<State>({ kind: "example" });
   const [dragging, setDragging] = useState(false);
 
   const read = async (file: File) => {
-    setState({ kind: "reading", name: file.name });
+    setState({ kind: "opening", name: file.name });
     try {
-      const report = await inspectSqliteFile(file);
-      setState({ kind: "done", name: file.name, size: file.size, report });
+      await inspectSqliteFile(file);
     } catch (error) {
       const message = error instanceof Error ? error.message : "The file couldn’t be read.";
       setState({ kind: "error", name: file.name, message });
+      return;
     }
+    handOffFile(file);
+    router.push("/app");
   };
 
   const onDrop = (e: DragEvent) => {
@@ -82,8 +87,7 @@ export function FileInspector() {
       <div className="flex flex-col gap-2">
         <h3 className="ln-statement font-semibold">Try your own file</h3>
         <p className="text-ink-soft">
-          Choose a .sqlite or .db file, or drop one here. This page reads its header and its list of
-          tables in the tab.
+          Choose a .sqlite or .db file, or drop one here, and it opens in the editor.
         </p>
       </div>
 
@@ -121,7 +125,7 @@ export function FileInspector() {
 }
 
 function Result({ state }: { state: State }) {
-  if (state.kind === "reading") return <p>Reading {state.name}…</p>;
+  if (state.kind === "opening") return <p>Opening {state.name} in the editor…</p>;
   if (state.kind === "error") {
     return (
       <p className="text-rose-ink">
@@ -129,15 +133,11 @@ function Result({ state }: { state: State }) {
       </p>
     );
   }
-  return state.kind === "example" ? (
-    <Facts file={SAMPLE_FILE} example />
-  ) : (
-    <Facts file={state} example={false} />
-  );
+  return <Facts file={SAMPLE_FILE} />;
 }
 
-/** What the reader found: counts, header facts and the table names. */
-function Facts({ file, example }: { file: FileFacts; example: boolean }) {
+/** The sample file's facts: counts, header facts and the table names. */
+function Facts({ file }: { file: FileFacts }) {
   const { header, schema } = file.report;
   const kinds = (Object.keys(KIND_LABEL) as SchemaKind[])
     .map((kind) => [kind, schema.filter((e) => e.kind === kind).length] as const)
@@ -155,7 +155,7 @@ function Facts({ file, example }: { file: FileFacts; example: boolean }) {
   return (
     <div className="flex flex-col gap-4">
       <p className="font-semibold break-all">
-        {example && <span className="font-normal text-ink-soft">For example: </span>}
+        <span className="font-normal text-ink-soft">For example: </span>
         {file.name}
         <span className="font-normal text-ink-soft">
           {" "}
@@ -185,10 +185,8 @@ function Facts({ file, example }: { file: FileFacts; example: boolean }) {
         </ul>
       )}
       <p className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <span className={example ? "text-ink-soft" : "text-mint-ink"}>
-          {example
-            ? "The editor’s sample database. Choose a file to read yours."
-            : "Read in this tab. Nothing was sent anywhere."}
+        <span className="text-ink-soft">
+          The editor’s sample database. Choose a file to open yours.
         </span>
         <Link href="/app" className="font-semibold underline underline-offset-4">
           Open the editor

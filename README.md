@@ -142,7 +142,8 @@ src/
 - **Landing pictures.** The screenshots and the clip in `public/landing/` are captured from the real app
   with the sample shop open. Regenerate them against a running app with `node scripts/capture-landing.ts`
   (Node, not Bun: Bun can't drive Playwright's browser on Windows). The file reader on the landing page
-  parses the SQLite header and schema itself (`src/lib/sqlite/file-header.ts`), so it loads no engine.
+  checks the SQLite header itself (`src/lib/sqlite/file-header.ts`), so it loads no engine, then hands
+  the file to the editor in memory (`src/lib/pending-file.ts`) and opens `/app`, which imports it.
 
 ## Deploying
 

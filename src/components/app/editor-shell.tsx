@@ -12,6 +12,7 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { isDataFile, isDatabaseFile, useDbActions } from "@/hooks/use-db-actions";
 import { useDatabases, useRestoreLastDatabase, useSchema } from "@/hooks/use-db";
 import { quick } from "@/lib/motion";
+import { takeHandedOffFile } from "@/lib/pending-file";
 import { useDialogs } from "@/lib/store/dialogs";
 import { useWorkspace } from "@/lib/store/workspace";
 import { DialogHost } from "@/components/common/dialogs/dialog-host";
@@ -38,6 +39,12 @@ function Workspace() {
   const density = useWorkspace((s) => s.density);
 
   useRestoreLastDatabase();
+
+  // A file chosen on the landing page opens as soon as the editor is up.
+  useEffect(() => {
+    const file = takeHandedOffFile();
+    if (file) void actions.openFile(file);
+  }, [actions]);
 
   // "/app?table=orders" (links from the visualizer) opens that table once the schema is known.
   useEffect(() => {
