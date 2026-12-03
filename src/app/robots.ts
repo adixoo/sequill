@@ -1,0 +1,12 @@
+import type { MetadataRoute } from "next";
+import { siteOrigin } from "@/lib/site-url";
+
+export const dynamic = "force-static";
+
+// /test is not blocked here: crawlers must reach it to read its noindex.
+export default function robots(): MetadataRoute.Robots {
+  return {
+    rules: { userAgent: "*", allow: "/" },
+    sitemap: new URL("/sitemap.xml", siteOrigin(process.env)).href,
+  };
+}

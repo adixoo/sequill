@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Caveat, DM_Sans, JetBrains_Mono } from "next/font/google";
 import Script from "next/script";
 import { Providers } from "@/components/providers";
-import { APP_NAME, APP_TAGLINE, CLOUDFLARE_ANALYTICS } from "@/lib/constants";
+import { APP_NAME, APP_TAGLINE, CLOUDFLARE_ANALYTICS, SEO_KEYWORDS } from "@/lib/constants";
 import { resolveSiteUrl } from "@/lib/site-url";
 import "./globals.css";
 
@@ -30,6 +30,7 @@ export const metadata: Metadata = {
   ...(SITE_URL && { metadataBase: SITE_URL }),
   title: { default: TITLE, template: `%s · ${APP_NAME}` },
   description: DESCRIPTION,
+  keywords: [...SEO_KEYWORDS],
   applicationName: APP_NAME,
   appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "black-translucent" },
   // The share image itself comes from app/opengraph-image.tsx.

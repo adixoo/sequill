@@ -1,10 +1,11 @@
 import Link from "next/link";
+import { JsonLd } from "@/components/common/json-ld";
 import { CapabilityShelf } from "@/components/landing/capability-shelf";
 import { CloseUps } from "@/components/landing/close-ups";
 import { Closing, Marquee, SiteFooter } from "@/components/landing/closing";
 import { DesignStrip } from "@/components/landing/design-strip";
 import { DesktopApp } from "@/components/landing/desktop-app";
-import { Faq } from "@/components/landing/faq";
+import { Faq, QUESTIONS } from "@/components/landing/faq";
 import { Hero } from "@/components/landing/hero";
 import { Intro } from "@/components/landing/intro";
 import { OrdersBoard } from "@/components/landing/orders-board";
@@ -12,12 +13,15 @@ import { ScrollReveal } from "@/components/landing/scroll-reveal";
 import { SmoothScroll } from "@/components/landing/smooth-scroll";
 import { Tile } from "@/components/landing/tile";
 import { WarmEditor } from "@/components/landing/warm-editor";
+import { siteOrigin } from "@/lib/site-url";
+import { homeJsonLd } from "@/lib/structured-data";
 import "@/components/landing/landing.css";
 import "lenis/dist/lenis.css";
 
 export default function Home() {
   return (
     <div id="top" className="ln flex min-h-dvh flex-col overflow-x-clip bg-canvas">
+      <JsonLd data={homeJsonLd(siteOrigin(process.env), QUESTIONS)} />
       <WarmEditor />
       <ScrollReveal />
       <SmoothScroll />

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { JsonLd } from "@/components/common/json-ld";
 import { BrowserInstall } from "@/components/download/browser-install";
 import { Platforms } from "@/components/download/platforms";
 import { PrimaryDownload } from "@/components/download/primary-download";
@@ -11,6 +12,8 @@ import { SmoothScroll } from "@/components/landing/smooth-scroll";
 import { Shot, Tile } from "@/components/landing/tile";
 import { APP_NAME } from "@/lib/constants";
 import { fetchLatestRelease } from "@/lib/releases";
+import { siteOrigin } from "@/lib/site-url";
+import { downloadJsonLd } from "@/lib/structured-data";
 import "@/components/landing/landing.css";
 import "lenis/dist/lenis.css";
 
@@ -44,6 +47,7 @@ export default async function DownloadPage() {
   const date = release && formatDate(release.publishedAt);
   return (
     <div id="top" className="ln flex min-h-dvh flex-col overflow-x-clip bg-canvas">
+      <JsonLd data={downloadJsonLd(siteOrigin(process.env), release)} />
       <ScrollReveal />
       <SmoothScroll />
       <header className="ln-board pt-(--ln-margin)">

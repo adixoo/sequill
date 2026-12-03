@@ -9,6 +9,8 @@
  * Vercel's variables: https://vercel.com/docs/environment-variables/system-environment-variables
  */
 
+import { SITE_URL } from "./constants";
+
 /** Build-time environment variables, such as `process.env`. */
 export type SiteEnv = Readonly<Record<string, string | undefined>>;
 
@@ -24,3 +26,6 @@ export function resolveSiteUrl(env: SiteEnv): URL | undefined {
       : (env.VERCEL_BRANCH_URL ?? env.VERCEL_URL);
   return host ? new URL(withScheme(host)) : undefined;
 }
+
+/** The site's origin for the sitemap, robots.txt and structured data: the resolved address, else production. */
+export const siteOrigin = (env: SiteEnv): URL => resolveSiteUrl(env) ?? new URL(SITE_URL);

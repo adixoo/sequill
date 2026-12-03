@@ -2,6 +2,42 @@
 
 export const APP_NAME = "Sequill";
 export const APP_TAGLINE = "Your SQLite files, edited right in the browser";
+/** The production site. The sitemap, robots.txt and structured data use it when the build has no address of its own (see lib/site-url.ts). */
+export const SITE_URL = "https://sequill.adibitz.com";
+/** Other names people search for the app by, given to search engines as alternate names in structured data. */
+export const APP_ALT_NAMES = ["Sequill DB", "Sequill SQLite", "Sequill AI"] as const;
+/** Search keywords, in the keywords meta tag and structured data only: never as hidden page text, which search engines penalise. */
+export const SEO_KEYWORDS = [
+  "sequill",
+  "sequill db",
+  "sequill sqlite",
+  "sequill ai",
+  "sequill.ai",
+  "sqlite ai",
+  "sqlite browser ai",
+  "sqlite ai browser",
+  "sqlite ai assistant",
+  "sqlite mcp server",
+  "sqlite mcp for claude",
+  "sqlite editor",
+  "sqlite editor online",
+  "online sqlite editor",
+  "sqlite browser",
+  "sqlite browser online",
+  "sqlite viewer",
+  "sqlite viewer online",
+  "open sqlite file in browser",
+  "edit sqlite database",
+  "sqlite gui",
+  "sqlite database editor",
+  "offline sqlite editor",
+  "sqlite schema designer",
+  "sqlite er diagram",
+  "sqlite wasm",
+  "db browser for sqlite alternative",
+] as const;
+/** The indexable pages, listed in the sitemap. */
+export const SITE_PAGES = ["/", "/app", "/vis", "/download"] as const;
 /** Who builds and maintains the app, credited in the landing page footer with a link to their other apps. */
 export const MAKER = {
   name: "adibitz",
@@ -13,10 +49,17 @@ export const LEARN_URL = "https://database.adibitz.com/";
 /** The Product Hunt listing and its featured badge, shown in the landing page footer. */
 export const PRODUCT_HUNT = {
   url: "https://www.producthunt.com/products/sequill?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-sequill-2",
+  /** The listing without the badge's tracking, for structured data. */
+  pageUrl: "https://www.producthunt.com/products/sequill",
   badgeUrl:
     "https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1299860&theme=dark&t=1793516957452",
   badgeWidth: 250,
   badgeHeight: 54,
+} as const;
+/** What the web app is built on, linked from the site footer and named in its structured data. */
+export const BUILT_ON = {
+  sqliteWasm: "https://sqlite.org/wasm/doc/trunk/index.md",
+  opfs: "https://developer.mozilla.org/en-US/docs/Web/API/File_System_API/Origin_private_file_system",
 } as const;
 /** This web app's source code, linked from the site footer. */
 export const WEB_REPO_URL = "https://github.com/adixoo/sequill";

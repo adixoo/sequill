@@ -7,6 +7,7 @@ import { ScrollVelocityRow } from "@/components/ui/scroll-based-velocity";
 import {
   APP_NAME,
   APP_TAGLINE,
+  BUILT_ON,
   DESKTOP_REPO,
   LEARN_URL,
   MAKER,
@@ -126,11 +127,8 @@ export function SiteFooter({ sections = LANDING_SECTIONS }: { sections?: [string
         <FooterColumn
           title="Built on"
           links={[
-            ["https://sqlite.org/wasm/doc/trunk/index.md", "SQLite WASM"],
-            [
-              "https://developer.mozilla.org/en-US/docs/Web/API/File_System_API/Origin_private_file_system",
-              "Origin Private File System",
-            ],
+            [BUILT_ON.sqliteWasm, "SQLite WASM"],
+            [BUILT_ON.opfs, "Origin Private File System"],
           ]}
         />
         <div className="flex flex-col gap-2">
@@ -143,7 +141,7 @@ export function SiteFooter({ sections = LANDING_SECTIONS }: { sections?: [string
             as={Link}
             href="/download"
             tone="mint"
-            className="ln-press mt-1 flex min-h-12 lg:max-w-60 items-center justify-between gap-2 px-3 py-2 font-semibold whitespace-nowrap"
+            className="ln-press mt-1 flex min-h-12 items-center justify-between gap-2 px-3 py-2 font-semibold whitespace-nowrap lg:max-w-60"
           >
             Install app
             <Icon icon={Download01Icon} className="size-4 shrink-0" />
