@@ -18,6 +18,7 @@ import {
   ViewIcon,
 } from "@hugeicons/core-free-icons";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { DatabaseSwitcher } from "@/components/common/database-switcher";
 import { Logo } from "@/components/common/logo";
@@ -27,6 +28,8 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Icon } from "@/components/ui/icon";
@@ -276,6 +279,7 @@ export function Sidebar({ dbId, schema, onNavigate, className }: SidebarProps) {
   const openQuery = useWorkspace((s) => s.openQuery);
   const openDialog = useDialogs((s) => s.open);
   const savedQueries = useSavedQueries((s) => s.queries);
+  const router = useRouter();
 
   return (
     <nav aria-label="Database" className={cn("flex h-full min-h-0 flex-col bg-canvas", className)}>
@@ -290,7 +294,27 @@ export function Sidebar({ dbId, schema, onNavigate, className }: SidebarProps) {
         <span aria-hidden className="text-ink-muted">
           /
         </span>
-        <span className="text-sm font-semibold text-ink">Editor</span>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="sm" className="-ml-1 px-1.5 font-semibold text-ink">
+              Editor
+              <Icon icon={ArrowDown01Icon} className="size-3.5 text-ink-muted" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-44">
+            <DropdownMenuRadioGroup
+              value="editor"
+              onValueChange={(v) => v === "schema" && router.push("/vis")}
+            >
+              <DropdownMenuRadioItem value="editor">
+                <Icon icon={TableIcon} /> Editor
+              </DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="schema">
+                <Icon icon={HierarchySquare02Icon} /> Schema
+              </DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
         <ThemeToggle className="ml-auto" />
       </div>
 
@@ -407,17 +431,6 @@ export function Sidebar({ dbId, schema, onNavigate, className }: SidebarProps) {
             onClick={() => openDialog({ kind: "import" })}
           >
             <Icon icon={Upload01Icon} />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Schema diagram"
-            title="Schema diagram"
-            asChild
-          >
-            <Link href="/vis">
-              <Icon icon={HierarchySquare02Icon} />
-            </Link>
           </Button>
         </div>
       )}
