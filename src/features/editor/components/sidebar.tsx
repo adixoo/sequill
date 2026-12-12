@@ -3,6 +3,7 @@ import {
   ChevronDown,
   Eye,
   FileCode,
+  FolderOpen,
   ListTree,
   MoreHorizontal,
   Pencil,
@@ -22,9 +23,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/atoms/dropdown-menu";
-import { useTableCount } from "@/hooks/use-db";
+import { DialectIcon } from "@/components/molecules/dialect-icon";
+import { useDatabases, useTableCount } from "@/hooks/use-db";
+import { useDbActions } from "@/hooks/use-db-actions";
 import { useSavedQueryActions } from "@/hooks/use-saved-queries";
-import { formatCount } from "@/utils/data/format";
+import { formatBytes, formatCount } from "@/utils/data/format";
 import type { SavedQuery } from "@/types/utils/data/saved-queries";
 import type { Schema, SchemaObject, RelationInfo } from "@/types/lib/sqlite/types";
 import { useDialogs } from "@/store/dialogs";
@@ -273,6 +276,80 @@ function ObjectItem({ object, icon }: { object: SchemaObject; icon: ReactNode })
   );
 }
 
+/** The sidebar with no database open: make or open one, or pick one saved on this computer. */
+function NoDatabaseList({ onNavigate }: { onNavigate?(): void }) {
+  const dbs = useDatabases();
+  const databases = dbs.data?.filter((d) => !d.dialect) ?? [];
+  const setDb = useWorkspace((s) => s.setDb);
+  const openDialog = useDialogs((s) => s.open);
+  const actions = useDbActions();
+  return (
+    <>
+      <div className="mb-1.5 grid grid-cols-2 gap-1.5 border-b-2 border-hairline px-0.5 pt-0.5 pb-2">
+        <Button
+          variant="secondary"
+          onClick={() => {
+            openDialog({ kind: "newDatabase" });
+            onNavigate?.();
+          }}
+        >
+          <Plus /> New database
+        </Button>
+        <Button variant="outline" onClick={() => void actions.pickFile()}>
+          <FolderOpen /> Open file
+        </Button>
+      </div>
+      <p className="px-2 pt-1 pb-2 text-sm text-ink-soft">
+        {databases.length > 0
+          ? "No database is open. Pick one below, or start a new one."
+          : "No database is open yet."}
+      </p>
+      {!dbs.isLoading && (
+        <Group
+          title="On this computer"
+          count={databases.length}
+          icon={<DialectIcon dialect="sqlite" className="size-3.5" />}
+        >
+          {databases.map((d) => (
+            <li key={d.id}>
+              <button
+                type="button"
+                title={d.path ?? undefined}
+                onClick={() => {
+                  setDb(d.id);
+                  onNavigate?.();
+                }}
+                className={cn(
+                  "flex h-8 w-full items-center gap-2 rounded-xs pr-2 pl-7 text-left text-sm text-ink-soft hover:bg-active hover:text-ink focus-visible:bg-active",
+                  FOCUS_OUTLINE,
+                )}
+              >
+                <span className="truncate">{d.name}</span>
+                <span className="ml-auto shrink-0 font-mono text-[0.6875rem] text-ink-muted">
+                  {formatBytes(d.sizeBytes)}
+                </span>
+              </button>
+            </li>
+          ))}
+          {databases.length === 0 && (
+            <li className="px-7 py-1 text-sm text-ink-muted">
+              Nothing saved yet.{" "}
+              <Button
+                variant="link"
+                size="xs"
+                className="h-auto p-0 text-sm text-sky-ink"
+                onClick={() => void actions.createSample()}
+              >
+                Try the sample
+              </Button>
+            </li>
+          )}
+        </Group>
+      )}
+    </>
+  );
+}
+
 interface SidebarProps {
   dbId: string | null;
   schema: Schema | undefined;
@@ -311,6 +388,7 @@ export function Sidebar({ dbId, schema, onNavigate, className }: SidebarProps) {
             </Button>
           </div>
         )}
+        {!dbId && <NoDatabaseList onNavigate={onNavigate} />}
         {dbId && schema && (
           <>
             <Group
