@@ -1,5 +1,12 @@
 # sqlite-browser-editor
 
+## 1.2.6
+
+### Patch Changes
+
+- 826ac46: Claude now has one way to connect in the MCP guide: **Download plugin** saves `sequill-plugin.zip`, a Claude plugin with Sequill's MCP server in it, to upload in the Claude app under Customize → Plugins. The separate Claude Desktop and Claude Code options are gone.
+- 5399c91: Exports and downloads (rows, query results, schemas, databases, SQL dumps, cell files) are saved to an export folder you pick in Settings, or ask where to save every time, and the toast says where each one went. A database file dropped on the window on Windows now opens where it is, as "Open a file…" does. With no database open, the sidebar lists the databases on this computer and has New database and Open file buttons.
+
 ## 1.2.5
 
 ### Patch Changes
