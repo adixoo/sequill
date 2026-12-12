@@ -51,7 +51,7 @@ export function Pagination({
       >
         <ChevronLeft />
       </Button>
-      <span className="q-num px-1 font-mono text-xs text-ink-soft">
+      <span className="q-num px-1 text-xs text-ink-soft">
         {page + 1}/{pages}
       </span>
       <Button
@@ -75,7 +75,7 @@ export function Pagination({
       <Select value={String(pageSize)} onValueChange={(v) => onPageSizeChange(Number(v))}>
         <SelectTrigger
           size="sm"
-          className="ml-1 w-auto gap-1 font-mono text-xs"
+          className="q-num ml-1 w-auto gap-1 text-xs"
           aria-label="Rows per page"
         >
           <SelectValue />
