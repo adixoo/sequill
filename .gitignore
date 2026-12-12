@@ -51,3 +51,5 @@ yarn-error.log*
 
 # claude code local settings
 /.claude/
+# walklab work files
+.walklab/
