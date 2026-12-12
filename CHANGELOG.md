@@ -1,5 +1,11 @@
 # sqlite-browser-editor
 
+## 1.2.7
+
+### Patch Changes
+
+- 4b50917: Sequill's data folder is now `sequill` (`%APPDATA%\sequill` on Windows) instead of `com.adibitz.sequill`. An existing `com.adibitz.sequill` folder is renamed on first launch, so your databases and settings stay as they were.
+
 ## 1.2.6
 
 ### Patch Changes
