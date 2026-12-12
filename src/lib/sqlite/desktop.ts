@@ -1,13 +1,18 @@
 /** The SQLite API backed by the desktop app's native engine (Tauri commands in `src-tauri/src/commands.rs`). */
 import { invoke as tauriInvoke, type InvokeArgs, type InvokeOptions } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
+import { listen, once } from "@tauri-apps/api/event";
 import type { SavedQuery } from "@/types/utils/data/saved-queries";
 import type { ShowRequest, McpActivity, McpStatus } from "@/types/lib/mcp";
 import type { SqliteApi } from "@/types/lib/sqlite/client";
 import { decodeRows, encodeCell, encodeRow } from "./cell-codec";
 import type { WireCell } from "@/types/lib/sqlite/cell-codec";
 import type { DbInfo, StatementResult, QueryResult } from "@/types/lib/sqlite/types";
-import type { ExternalChanges, StoredDesign } from "@/types/lib/sqlite/desktop";
+import type {
+  DroppedDatabase,
+  ExportSettings,
+  ExternalChanges,
+  StoredDesign,
+} from "@/types/lib/sqlite/desktop";
 
 /** Matches `NAME_HEADER` in `src-tauri/src/commands.rs`. */
 const NAME_HEADER = "x-sequill-name";
@@ -17,6 +22,14 @@ const DIALECT_HEADER = "x-sequill-dialect";
 const EXTERNAL_CHANGE_EVENT = "sequill://external-change";
 /** Matches `SHOW_EVENT` in `src-tauri/src/watch.rs`. */
 const SHOW_EVENT = "sequill://show";
+/** Match `DROP_MESSAGE` and `DROP_EVENT` in `src-tauri/src/file_drop.rs`. */
+const DROP_MESSAGE = "sequill:open-dropped";
+const DROP_EVENT = "sequill://dropped";
+
+/** WebView2's bridge to the app (Windows), which can pass `File` objects along with a message. */
+interface WebView2Bridge {
+  postMessageWithAdditionalObjects?(message: string, objects: File[]): void;
+}
 
 /**
  * Calls a command. Tauri rejects with the command's error text (a string); it becomes an
@@ -71,6 +84,35 @@ export async function bootDesktop(): Promise<string> {
  */
 export function openDatabaseFile(): Promise<DbInfo | null> {
   return invoke("open_database_file");
+}
+
+const webView2 = () => (window as { chrome?: { webview?: WebView2Bridge } }).chrome?.webview;
+
+/** Whether a dropped file can be opened where it is: only WebView2 (Windows) can say where. */
+export function canOpenDroppedFiles(): boolean {
+  return Boolean(webView2()?.postMessageWithAdditionalObjects);
+}
+
+/**
+ * Opens a dropped database file where it is, as `openDatabaseFile` does: the app learns its
+ * path from WebView2. Check `canOpenDroppedFiles` first.
+ */
+export async function openDroppedDatabase(file: File): Promise<DbInfo> {
+  const bridge = webView2();
+  if (!bridge?.postMessageWithAdditionalObjects) throw new Error("Use “Open a file…” instead");
+  let answer!: (dropped: DroppedDatabase) => void;
+  const answered = new Promise<DroppedDatabase>((resolve) => (answer = resolve));
+  const stop = await once<DroppedDatabase>(DROP_EVENT, (event) => answer(event.payload));
+  try {
+    bridge.postMessageWithAdditionalObjects(DROP_MESSAGE, [file]);
+  } catch {
+    // WebView2 only passes files that are on the disk, not ones dragged out of another app.
+    stop();
+    throw new Error(`${file.name} isn't a file on this computer. Save it first, then open it.`);
+  }
+  const { info, error } = await answered;
+  if (!info) throw new Error(error ?? "The dropped file couldn't be opened");
+  return info;
 }
 
 /** Calls `listener` when another process changes the databases; returns a stop function. */
@@ -158,4 +200,29 @@ export function exportSchema(statements: string[], target: string): Promise<stri
 export function watchShowRequests(listener: (request: ShowRequest) => void): () => void {
   const stop = listen<ShowRequest>(SHOW_EVENT, (event) => listener(event.payload));
   return () => void stop.then((unlisten) => unlisten());
+}
+
+/** Where exports and downloads go. */
+export function exportSettings(): Promise<ExportSettings> {
+  return invoke("export_settings");
+}
+
+/** Makes every export ask where to save, or go straight to the export folder. */
+export function setExportAsk(ask: boolean): Promise<ExportSettings> {
+  return invoke("set_export_ask", { ask });
+}
+
+/** Picks the export folder with the system's folder picker; null when the person cancels. */
+export function chooseExportFolder(): Promise<ExportSettings | null> {
+  return invoke("choose_export_folder");
+}
+
+/**
+ * Saves `bytes` as `fileName` in the export folder, or where the person picks when every
+ * export asks. Returns the saved file's path; null when they cancel.
+ */
+export function saveExport(fileName: string, bytes: Uint8Array): Promise<string | null> {
+  return invoke("save_export", bytes, {
+    headers: { [NAME_HEADER]: encodeURIComponent(fileName) },
+  });
 }

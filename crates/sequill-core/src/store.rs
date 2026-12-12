@@ -26,6 +26,10 @@ const MCP_ENABLED_KEY: &str = "mcp_enabled";
 const MCP_CHANGES_KEY: &str = "mcp_allow_changes";
 /// The window's page and database, for `app_info` over MCP.
 const UI_STATE_KEY: &str = "ui_state";
+/// The folder exports and downloads are saved to; unset until the user picks one.
+const EXPORT_FOLDER_KEY: &str = "export_folder";
+/// Whether every export asks where to save ("1" or "0"); off until turned on.
+const EXPORT_ASK_KEY: &str = "export_ask";
 /// Requests to show something older than this are dropped unseen.
 const UI_REQUEST_MAX_AGE_MS: i64 = 10_000;
 /// How many days the record of what assistants did over MCP is kept; "0" keeps it forever.
@@ -1022,6 +1026,32 @@ impl Store {
         self.set_setting(UI_STATE_KEY, state)
     }
 
+    /// The folder the user picked for exports and downloads; None until they pick one.
+    pub fn export_folder(&self) -> Result<Option<PathBuf>> {
+        Ok(self
+            .catalog
+            .query_row(
+                "SELECT value FROM settings WHERE key = ?",
+                [EXPORT_FOLDER_KEY],
+                |r| r.get::<_, String>(0),
+            )
+            .optional()?
+            .map(PathBuf::from))
+    }
+
+    pub fn set_export_folder(&self, folder: &Path) -> Result<()> {
+        self.set_setting(EXPORT_FOLDER_KEY, &folder.to_string_lossy())
+    }
+
+    /// Whether every export asks where to save instead of using the export folder.
+    pub fn export_ask(&self) -> Result<bool> {
+        self.switch(EXPORT_ASK_KEY)
+    }
+
+    pub fn set_export_ask(&self, ask: bool) -> Result<()> {
+        self.set_switch(EXPORT_ASK_KEY, ask)
+    }
+
     /// What other processes committed since the last call.
     pub fn external_changes(&mut self) -> Result<ExternalChanges> {
         let catalog_version = data_version(&self.catalog)?;
@@ -1103,6 +1133,21 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let store = Store::open(dir.path()).unwrap();
         (dir, store)
+    }
+
+    #[test]
+    fn keeps_the_export_settings() {
+        let (dir, store) = store();
+        assert_eq!(store.export_folder().unwrap(), None);
+        assert!(!store.export_ask().unwrap());
+
+        let folder = dir.path().join("Exports");
+        store.set_export_folder(&folder).unwrap();
+        store.set_export_ask(true).unwrap();
+
+        let reopened = Store::open(dir.path()).unwrap();
+        assert_eq!(reopened.export_folder().unwrap(), Some(folder));
+        assert!(reopened.export_ask().unwrap());
     }
 
     #[test]

@@ -1,9 +1,15 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/components/atoms/toast";
 import { STORAGE_KEYS } from "@/constants";
-import { downloadBlob, safeFileName } from "@/utils/data/export";
+import { safeFileName } from "@/utils/data/export";
+import { saveFile } from "@/lib/save-file";
 import { getSqlite } from "@/lib/sqlite/client";
-import { createDesign as createDesignFile, openDatabaseFile } from "@/lib/sqlite/desktop";
+import {
+  canOpenDroppedFiles,
+  createDesign as createDesignFile,
+  openDatabaseFile,
+  openDroppedDatabase,
+} from "@/lib/sqlite/desktop";
 import { errorMessage } from "@/lib/sqlite/errors";
 import { SAMPLE_DB_NAME, SAMPLE_DB_SQL } from "@/lib/sqlite/sample";
 import type { DbInfo } from "@/types/lib/sqlite/types";
@@ -69,14 +75,11 @@ export function useDbActions() {
       ),
     );
 
-  /**
-   * "Open a file": the system's file picker. The file is opened where it is, so every change
-   * is saved to that file and no copy is made.
-   */
-  const pickFile = async () => {
+  /** Opens a database file where it is, so every change is saved to it; null: cancelled. */
+  const openInPlace = async (open: () => Promise<DbInfo | null>) => {
     try {
-      const info = await openDatabaseFile();
-      if (!info) return; // cancelled
+      const info = await open();
+      if (!info) return;
       toast.success(`Opened ${info.name}`, { description: `Changes save to ${info.path}` });
       await activate(info);
     } catch (error) {
@@ -84,41 +87,27 @@ export function useDbActions() {
     }
   };
 
-  // A dropped file has no path, and a copy would leave the real file unchanged: point at
-  // the picker instead, which edits the file itself.
-  const openFile = (file: File) => {
+  /** "Open a file": the system's file picker. No copy is made. */
+  const pickFile = () => openInPlace(openDatabaseFile);
+
+  // A dropped file is opened where it is too. Where the window can't say where it is, a
+  // copy would leave the real file unchanged: point at the picker instead.
+  const openFile = async (file: File) => {
+    if (canOpenDroppedFiles()) return openInPlace(() => openDroppedDatabase(file));
     toast.info(`To edit ${file.name} itself, open it with "Open a file…"`, {
       action: { label: "Open a file…", onClick: () => void pickFile() },
     });
   };
 
-  const download = async (info: DbInfo) => {
-    await withToast(
+  const download = (info: DbInfo) =>
+    saveFile(
+      `${safeFileName(info.name)}.sqlite`,
+      async () => (await getSqlite().exportDatabase(info.id)) as BlobPart,
       "Preparing download",
-      async () => {
-        const bytes = await getSqlite().exportDatabase(info.id);
-        downloadBlob(
-          bytes as BlobPart,
-          `${safeFileName(info.name)}.sqlite`,
-          "application/vnd.sqlite3",
-        );
-      },
-      () => `Downloaded ${info.name}`,
     );
-  };
 
-  const downloadDump = async (info: DbInfo) => {
-    await withToast(
-      "Writing SQL dump",
-      async () =>
-        downloadBlob(
-          await getSqlite().dump(info.id),
-          `${safeFileName(info.name)}.sql`,
-          "application/sql",
-        ),
-      () => "SQL dump downloaded",
-    );
-  };
+  const downloadDump = (info: DbInfo) =>
+    saveFile(`${safeFileName(info.name)}.sql`, () => getSqlite().dump(info.id), "Writing SQL dump");
 
   /** Deletes a database Sequill keeps; a file opened in place only leaves the list. */
   const remove = async (info: DbInfo) => {

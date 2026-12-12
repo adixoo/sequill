@@ -17,7 +17,8 @@ import {
   InputGroupInput,
   InputGroupTextarea,
 } from "@/components/atoms/input-group";
-import { downloadBlob, safeFileName } from "@/utils/data/export";
+import { safeFileName } from "@/utils/data/export";
+import { saveFile } from "@/lib/save-file";
 import {
   blobImageType,
   formatBytes,
@@ -317,10 +318,9 @@ function InspectorForm({
                             </p>
                             <InputGroupButton
                               onClick={() =>
-                                downloadBlob(
-                                  shown as BlobPart,
+                                void saveFile(
                                   `${safeFileName(`${relation.name}-${c.name}`)}.bin`,
-                                  blobImageType(shown as Uint8Array) ?? "application/octet-stream",
+                                  () => shown as BlobPart,
                                 )
                               }
                             >

@@ -1,15 +1,12 @@
-/** Serialises query results for download. */
+/** Serialises query results for export. */
 import { insertStatements } from "@/lib/sqlite/dump";
 import type { CellValue, Row } from "@/types/lib/sqlite/types";
 import type { ExportFormat } from "@/types/utils/data/export";
 
-export const EXPORT_FORMATS: Record<
-  ExportFormat,
-  { label: string; extension: string; mime: string }
-> = {
-  csv: { label: "CSV", extension: "csv", mime: "text/csv" },
-  json: { label: "JSON", extension: "json", mime: "application/json" },
-  sql: { label: "SQL INSERTs", extension: "sql", mime: "application/sql" },
+export const EXPORT_FORMATS: Record<ExportFormat, { label: string; extension: string }> = {
+  csv: { label: "CSV", extension: "csv" },
+  json: { label: "JSON", extension: "json" },
+  sql: { label: "SQL INSERTs", extension: "sql" },
 };
 
 export function bytesToBase64(bytes: Uint8Array): string {
@@ -69,14 +66,4 @@ export function serialize(
 
 export function safeFileName(name: string): string {
   return name.replace(/[^\w.-]+/g, "_").replace(/^_+|_+$/g, "") || "export";
-}
-
-/** Triggers a browser download of in-memory content. */
-export function downloadBlob(content: BlobPart, fileName: string, mime: string): void {
-  const url = URL.createObjectURL(new Blob([content], { type: mime }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = fileName;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

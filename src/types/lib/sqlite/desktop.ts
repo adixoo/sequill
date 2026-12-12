@@ -1,3 +1,5 @@
+import type { DbInfo } from "@/types/lib/sqlite/types";
+
 /** What another process (an AI assistant over MCP) changed. */
 export interface ExternalChanges {
   /** The list of databases (names, sizes, times) changed. */
@@ -11,4 +13,18 @@ export interface StoredDesign {
   key: string;
   draft: unknown;
   version: number;
+}
+
+/** Where exports and downloads go (`ExportSettings` in `src-tauri/src/commands.rs`). */
+export interface ExportSettings {
+  /** The export folder; also where the save dialog starts when `ask` is on. */
+  folder: string;
+  /** Every export asks where to save. */
+  ask: boolean;
+}
+
+/** The app's answer to a dropped database file (`Dropped` in `src-tauri/src/file_drop.rs`). */
+export interface DroppedDatabase {
+  info: DbInfo | null;
+  error: string | null;
 }

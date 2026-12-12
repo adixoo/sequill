@@ -3,6 +3,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod commands;
+#[cfg(windows)]
+mod file_drop;
 mod mcp_install;
 mod watch;
 
@@ -40,6 +42,10 @@ fn run() {
                 sequill_core::default_data_dir().ok_or("Could not find the app's data folder")?;
             let store = Arc::new(Mutex::new(Store::open(&dir)?));
             watch::spawn(app.handle().clone(), Arc::clone(&store));
+            #[cfg(windows)]
+            if let Some(window) = app.get_webview_window("main") {
+                file_drop::listen(&window, app.handle().clone(), Arc::clone(&store));
+            }
             // Assistants reach the databases only through the app (`sequill mcp` relays).
             tauri::async_runtime::spawn(async move {
                 if let Err(error) = sequill_mcp::host::serve(dir).await {
@@ -84,6 +90,10 @@ fn run() {
             commands::clear_mcp_activity,
             commands::set_mcp_history_days,
             commands::install_mcp,
+            commands::export_settings,
+            commands::set_export_ask,
+            commands::choose_export_folder,
+            commands::save_export,
         ])
         .run(tauri::generate_context!())
         .expect("Sequill could not start");

@@ -26,6 +26,7 @@ export const queryKeys = {
     ["data", dbId, "design-check", statements] as const,
   mcp: ["mcp"] as const,
   mcpActivity: ["mcp", "activity"] as const,
+  exportSettings: ["export-settings"] as const,
 };
 
 const editorOnly = (list: DbInfo[]) => list.filter((d) => !d.dialect);

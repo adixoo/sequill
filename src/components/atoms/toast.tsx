@@ -288,6 +288,7 @@ export const toast = Object.assign(variant("default"), {
   warning: variant("warning"),
   info: variant("info"),
   loading: variant("loading"),
+  dismiss: (id?: string | number) => sonner.dismiss(id),
 });
 
 export function Toaster({

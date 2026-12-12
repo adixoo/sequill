@@ -35,7 +35,8 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/atoms/sheet";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/atoms/tooltip";
 import { queryKeys } from "@/hooks/use-db";
 import { STORAGE_KEYS } from "@/constants";
-import { downloadBlob, safeFileName } from "@/utils/data/export";
+import { safeFileName } from "@/utils/data/export";
+import { saveFile } from "@/lib/save-file";
 import { getSqlite } from "@/lib/sqlite/client";
 import { errorMessage } from "@/lib/sqlite/errors";
 import type { Schema } from "@/types/lib/sqlite/types";
@@ -449,10 +450,9 @@ function DesignerCanvas({
                 onUpdate={() => void reviewSave()}
                 onSaveAsNew={schema?.dialect ? undefined : () => setDialog("saveAs")}
                 onDownload={() =>
-                  downloadBlob(
-                    `${statements.join("\n\n")}\n`,
+                  void saveFile(
                     `${safeFileName(dbName)}-design.sql`,
-                    "application/sql",
+                    () => `${statements.join("\n\n")}\n`,
                   )
                 }
                 onDiscard={() => {

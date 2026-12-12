@@ -1,14 +1,59 @@
 import { Hint } from "@/components/atoms/tooltip";
 import { Moon, Rows2, Rows3, Settings, Sun } from "@/components/atoms/icons";
 import { Button } from "@/components/atoms/button";
+import { Label } from "@/components/atoms/label";
+import { Switch } from "@/components/atoms/switch";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/atoms/popover";
 import { PillGroup, PillGroupItem } from "@/components/atoms/pill-group";
+import {
+  useChooseExportFolder,
+  useExportSettings,
+  useSetExportAsk,
+} from "@/hooks/use-export-settings";
 import { useTheme } from "@/lib/theme";
 import { useWorkspace } from "@/store/workspace";
 import type { ThemeName } from "@/types/lib/theme";
 import type { Density } from "@/types/store/workspace";
 
-/** The app's settings in a popover: theme and row density. */
+/** Where exports and downloads go: the folder, and whether every save asks instead. */
+function ExportSettingsGroup() {
+  const settings = useExportSettings();
+  const chooseFolder = useChooseExportFolder();
+  const setAsk = useSetExportAsk();
+  const folder = settings.data?.folder;
+  return (
+    <>
+      <p className="q-label text-ink-muted">Export folder</p>
+      <div className="flex items-center gap-2">
+        {/* Cut from the start, so the folder's own name stays in view. */}
+        <p dir="rtl" title={folder} className="min-w-0 flex-1 truncate text-left text-sm text-ink">
+          <bdi dir="ltr">{folder ?? "…"}</bdi>
+        </p>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={!settings.data || chooseFolder.isPending}
+          onClick={() => chooseFolder.mutate()}
+        >
+          Change
+        </Button>
+      </div>
+      <div className="flex items-center justify-between gap-3">
+        <Label htmlFor="export-ask" className="text-sm text-ink">
+          Always ask where to save
+        </Label>
+        <Switch
+          id="export-ask"
+          checked={settings.data?.ask ?? false}
+          disabled={!settings.data || setAsk.isPending}
+          onCheckedChange={(ask) => setAsk.mutate(ask)}
+        />
+      </div>
+    </>
+  );
+}
+
+/** The app's settings in a popover: theme, row density and where exports go. */
 export function SettingsMenu() {
   const { theme, setTheme } = useTheme();
   const density = useWorkspace((s) => s.density);
@@ -22,7 +67,7 @@ export function SettingsMenu() {
           </Button>
         </PopoverTrigger>
       </Hint>
-      <PopoverContent align="end" className="flex w-64 flex-col gap-3 p-3">
+      <PopoverContent align="end" className="flex w-72 flex-col gap-3 p-3">
         <p className="q-label text-ink-muted">Theme</p>
         <PillGroup
           value={theme}
@@ -51,6 +96,7 @@ export function SettingsMenu() {
             <Rows3 /> Compact
           </PillGroupItem>
         </PillGroup>
+        <ExportSettingsGroup />
       </PopoverContent>
     </Popover>
   );

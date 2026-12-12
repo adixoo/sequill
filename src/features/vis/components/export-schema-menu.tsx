@@ -1,5 +1,4 @@
 import { Hint } from "@/components/atoms/tooltip";
-import { toast } from "@/components/atoms/toast";
 import { Button } from "@/components/atoms/button";
 import {
   DropdownMenu,
@@ -12,7 +11,8 @@ import { FileDown } from "@/components/atoms/icons";
 import { DialectIcon } from "@/components/molecules/dialect-icon";
 import { exportSchema } from "@/lib/sqlite/desktop";
 import { errorMessage } from "@/lib/sqlite/errors";
-import { downloadBlob, safeFileName } from "@/utils/data/export";
+import { safeFileName } from "@/utils/data/export";
+import { saveFile } from "@/lib/save-file";
 import { IMPORT_DIALECTS } from "@/features/vis/lib/dialects";
 import type { Dialect } from "@/types/features/vis/lib/dialects";
 
@@ -26,14 +26,12 @@ interface ExportSchemaMenuProps {
 
 /** Downloads the design's schema as CREATE statements for another database. */
 export function ExportSchemaMenu({ statements, name }: ExportSchemaMenuProps) {
-  const download = async (target: Dialect) => {
-    try {
-      const sql = await exportSchema(statements(), target.value);
-      downloadBlob(sql, `${safeFileName(name)}-${target.value}.sql`, "application/sql");
-    } catch (error) {
-      toast.error(`The schema couldn't be exported: ${errorMessage(error)}`);
-    }
-  };
+  const download = (target: Dialect) =>
+    saveFile(`${safeFileName(name)}-${target.value}.sql`, () =>
+      exportSchema(statements(), target.value).catch((error: unknown) => {
+        throw new Error(`The schema couldn't be exported: ${errorMessage(error)}`);
+      }),
+    );
   return (
     <DropdownMenu>
       <Hint label="Export the schema for another database">

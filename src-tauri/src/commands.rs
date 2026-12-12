@@ -9,6 +9,7 @@ use sequill_core::{
     SqlStatement, StatementResult, Store, StoredDesign,
 };
 use serde::Serialize;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 use tauri::ipc::{InvokeBody, Request, Response};
 use tauri::{AppHandle, State};
@@ -435,4 +436,157 @@ pub async fn set_ui_state(
     let ui = UiState { page, database_id };
     let json = serde_json::to_string(&ui).expect("UI state serializes");
     with_store(&state, move |s| s.set_ui_state(&json)).await
+}
+
+/// Where exports and downloads go, for the settings menu.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportSettings {
+    folder: String,
+    ask: bool,
+}
+
+/// The export folder: the one the user picked, else their Downloads folder (where the
+/// browser-style downloads went before there was a setting), else their home folder.
+fn export_folder(store: &Store) -> sequill_core::Result<PathBuf> {
+    Ok(store
+        .export_folder()?
+        .or_else(dirs::download_dir)
+        .or_else(dirs::home_dir)
+        .unwrap_or_default())
+}
+
+fn export_settings_of(store: &Store) -> sequill_core::Result<ExportSettings> {
+    Ok(ExportSettings {
+        folder: export_folder(store)?.to_string_lossy().into_owned(),
+        ask: store.export_ask()?,
+    })
+}
+
+#[tauri::command]
+pub async fn export_settings(state: State<'_, AppState>) -> CmdResult<ExportSettings> {
+    with_store(&state, |s| export_settings_of(s)).await
+}
+
+/// Makes every export ask where to save, or go straight to the export folder.
+#[tauri::command]
+pub async fn set_export_ask(state: State<'_, AppState>, ask: bool) -> CmdResult<ExportSettings> {
+    with_store(&state, move |s| {
+        s.set_export_ask(ask)?;
+        export_settings_of(s)
+    })
+    .await
+}
+
+/// Asks for the export folder with the system's folder picker; None when the person
+/// cancels. The path comes from the picker itself, never from the page.
+#[tauri::command]
+pub async fn choose_export_folder(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> CmdResult<Option<ExportSettings>> {
+    let current = with_store(&state, |s| export_folder(s)).await?;
+    let dialog = app
+        .dialog()
+        .file()
+        .set_title("Choose the export folder")
+        .set_directory(current);
+    let picked = tauri::async_runtime::spawn_blocking(move || dialog.blocking_pick_folder())
+        .await
+        .map_err(|e| e.to_string())?;
+    let Some(picked) = picked else {
+        return Ok(None);
+    };
+    let folder = picked.into_path().map_err(|e| e.to_string())?;
+    with_store(&state, move |s| {
+        s.set_export_folder(&folder)?;
+        export_settings_of(s)
+    })
+    .await
+    .map(Some)
+}
+
+/// `name` in `folder`, numbered ("rows (2).csv") when a file of that name is already there,
+/// so an export never replaces an earlier one.
+fn free_path(folder: &Path, name: &str) -> PathBuf {
+    let first = folder.join(name);
+    if !first.exists() {
+        return first;
+    }
+    let (stem, ext) = match name.rsplit_once('.') {
+        Some((stem, ext)) if !stem.is_empty() => (stem, format!(".{ext}")),
+        _ => (name, String::new()),
+    };
+    (2..)
+        .map(|n| folder.join(format!("{stem} ({n}){ext}")))
+        .find(|path| !path.exists())
+        .expect("some numbered name is free")
+}
+
+/// Saves an export (raw body) named by `NAME_HEADER`: to the export folder, or where the
+/// person picks when every export asks. Returns where it went; None when they cancel.
+#[tauri::command]
+pub async fn save_export(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    request: Request<'_>,
+) -> CmdResult<Option<String>> {
+    let InvokeBody::Raw(bytes) = request.body() else {
+        return Err("Expected the file's bytes".into());
+    };
+    let bytes = bytes.clone();
+    // Only the file name: the page never chooses the folder.
+    let name = header(&request, NAME_HEADER)
+        .as_deref()
+        .and_then(|n| Path::new(n).file_name())
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "export".into());
+    let (folder, ask) = with_store(&state, |s| Ok((export_folder(s)?, s.export_ask()?))).await?;
+    let path = if ask {
+        let dialog = app
+            .dialog()
+            .file()
+            .set_title("Save as")
+            .set_directory(folder)
+            .set_file_name(name);
+        let picked = tauri::async_runtime::spawn_blocking(move || dialog.blocking_save_file())
+            .await
+            .map_err(|e| e.to_string())?;
+        let Some(picked) = picked else {
+            return Ok(None);
+        };
+        picked.into_path().map_err(|e| e.to_string())?
+    } else {
+        std::fs::create_dir_all(&folder)
+            .map_err(|e| format!("Can't use the export folder {}: {e}", folder.display()))?;
+        free_path(&folder, &name)
+    };
+    std::fs::write(&path, bytes).map_err(|e| format!("Can't save {}: {e}", path.display()))?;
+    Ok(Some(path.to_string_lossy().into_owned()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::free_path;
+
+    #[test]
+    fn numbers_a_name_that_is_taken() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(
+            free_path(dir.path(), "rows.csv"),
+            dir.path().join("rows.csv")
+        );
+        std::fs::write(dir.path().join("rows.csv"), "a").unwrap();
+        assert_eq!(
+            free_path(dir.path(), "rows.csv"),
+            dir.path().join("rows (2).csv")
+        );
+        std::fs::write(dir.path().join("rows (2).csv"), "a").unwrap();
+        assert_eq!(
+            free_path(dir.path(), "rows.csv"),
+            dir.path().join("rows (3).csv")
+        );
+        std::fs::write(dir.path().join("dump"), "a").unwrap();
+        assert_eq!(free_path(dir.path(), "dump"), dir.path().join("dump (2)"));
+    }
 }

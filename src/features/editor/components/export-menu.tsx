@@ -1,5 +1,4 @@
 import { Download } from "@/components/atoms/icons";
-import { toast } from "@/components/atoms/toast";
 import { Button } from "@/components/atoms/button";
 import {
   DropdownMenu,
@@ -9,10 +8,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/atoms/dropdown-menu";
-import { downloadBlob, EXPORT_FORMATS, safeFileName, serialize } from "@/utils/data/export";
+import { EXPORT_FORMATS, safeFileName, serialize } from "@/utils/data/export";
+import { saveFile } from "@/lib/save-file";
 import type { ExportFormat } from "@/types/utils/data/export";
-import { formatCount } from "@/utils/data/format";
-import { errorMessage } from "@/lib/sqlite/errors";
 import type { ExportSource } from "@/types/features/editor/components/export-menu";
 
 interface ExportMenuProps {
@@ -22,20 +20,16 @@ interface ExportMenuProps {
   disabled?: boolean;
 }
 
-async function exportRows(source: ExportSource, format: ExportFormat, name: string): Promise<void> {
-  const id = toast.loading(`Preparing ${EXPORT_FORMATS[format].label}…`);
-  try {
-    const { columns, rows } = await source.load();
-    const meta = EXPORT_FORMATS[format];
-    downloadBlob(
-      serialize(format, name, columns, rows),
-      `${safeFileName(name)}.${meta.extension}`,
-      meta.mime,
-    );
-    toast.success(`Exported ${formatCount(rows.length)} rows as ${meta.label}`, { id });
-  } catch (error) {
-    toast.error(errorMessage(error), { id });
-  }
+function exportRows(source: ExportSource, format: ExportFormat, name: string): Promise<void> {
+  const meta = EXPORT_FORMATS[format];
+  return saveFile(
+    `${safeFileName(name)}.${meta.extension}`,
+    async () => {
+      const { columns, rows } = await source.load();
+      return serialize(format, name, columns, rows);
+    },
+    `Preparing ${meta.label}…`,
+  );
 }
 
 export function ExportMenu({ name, sources, disabled }: ExportMenuProps) {
