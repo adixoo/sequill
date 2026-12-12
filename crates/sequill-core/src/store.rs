@@ -13,8 +13,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-/// Must equal `identifier` in `src-tauri/tauri.conf.json`.
-const APP_IDENTIFIER: &str = "com.adibitz.sequill";
+const DATA_DIR_NAME: &str = "sequill";
+/// The data folder of earlier versions (the bundle identifier), renamed on first use.
+const LEGACY_DATA_DIR_NAME: &str = "com.adibitz.sequill";
 const CATALOG_FILE: &str = "catalog.sqlite3";
 const DATABASES_DIR: &str = "databases";
 const DB_FILE_PREFIX: &str = "db-";
@@ -49,7 +50,20 @@ pub fn default_data_dir() -> Option<PathBuf> {
     if let Some(dir) = std::env::var_os(DATA_DIR_ENV).filter(|d| !d.is_empty()) {
         return Some(PathBuf::from(dir));
     }
-    dirs::data_dir().map(|dir| dir.join(APP_IDENTIFIER))
+    dirs::data_dir()
+        .map(|dir| adopt_legacy_dir(&dir.join(LEGACY_DATA_DIR_NAME), dir.join(DATA_DIR_NAME)))
+}
+
+/// Renames the folder of earlier versions to `dir` when only the old one exists. If the
+/// rename fails (another process has a file open there), the old folder is used as it is.
+fn adopt_legacy_dir(legacy: &Path, dir: PathBuf) -> PathBuf {
+    if dir.exists() || !legacy.is_dir() {
+        return dir;
+    }
+    match fs::rename(legacy, &dir) {
+        Ok(()) => dir,
+        Err(_) => legacy.to_path_buf(),
+    }
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -1133,6 +1147,41 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let store = Store::open(dir.path()).unwrap();
         (dir, store)
+    }
+
+    #[test]
+    fn renames_the_legacy_data_folder() {
+        let root = tempfile::tempdir().unwrap();
+        let legacy = root.path().join(LEGACY_DATA_DIR_NAME);
+        let dir = root.path().join(DATA_DIR_NAME);
+        fs::create_dir(&legacy).unwrap();
+        fs::write(legacy.join(CATALOG_FILE), b"x").unwrap();
+
+        assert_eq!(adopt_legacy_dir(&legacy, dir.clone()), dir);
+        assert!(!legacy.exists());
+        assert_eq!(fs::read(dir.join(CATALOG_FILE)).unwrap(), b"x");
+    }
+
+    #[test]
+    fn keeps_the_new_data_folder_when_both_exist() {
+        let root = tempfile::tempdir().unwrap();
+        let legacy = root.path().join(LEGACY_DATA_DIR_NAME);
+        let dir = root.path().join(DATA_DIR_NAME);
+        fs::create_dir(&legacy).unwrap();
+        fs::create_dir(&dir).unwrap();
+
+        assert_eq!(adopt_legacy_dir(&legacy, dir.clone()), dir);
+        assert!(legacy.exists());
+    }
+
+    #[test]
+    fn uses_the_new_data_folder_without_a_legacy_one() {
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path().join(DATA_DIR_NAME);
+        assert_eq!(
+            adopt_legacy_dir(&root.path().join(LEGACY_DATA_DIR_NAME), dir.clone()),
+            dir
+        );
     }
 
     #[test]

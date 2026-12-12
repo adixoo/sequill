@@ -139,8 +139,9 @@ A file you open with **Open a file…** is edited where it is: Sequill remembers
 copies it, and removing it from the list leaves the file alone. A database file dropped on the window
 can't be edited in place (the drop gives no path), so the app points you to **Open a file…**.
 Databases you create, the sample and designs saved as a new database live in the app's data folder
-(`%APPDATA%\com.adibitz.sequill` on Windows, `~/Library/Application Support/com.adibitz.sequill` on
-macOS, `~/.local/share/com.adibitz.sequill` on Linux). The app checks once a second whether another
+(`%APPDATA%\sequill` on Windows, `~/Library/Application Support/sequill` on macOS,
+`~/.local/share/sequill` on Linux; the `com.adibitz.sequill` folder of earlier versions is renamed to
+it on first launch). The app checks once a second whether another
 process (such as an assistant over MCP) changed the open database or the list, and refreshes what's on
 screen.
 

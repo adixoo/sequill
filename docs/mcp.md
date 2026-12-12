@@ -159,8 +159,9 @@ relay and the app may be different builds.
 
 `app_not_running(error)` treats `NotFound` and `ConnectionRefused` as "app is closed".
 
-Default data folder (`sequill_core::default_data_dir()`): `dirs::data_dir()/com.adibitz.sequill`
-— `%APPDATA%\com.adibitz.sequill` on Windows. `--data-dir <path>` points the relay at an app
+Default data folder (`sequill_core::default_data_dir()`): `dirs::data_dir()/sequill`
+— `%APPDATA%\sequill` on Windows. A `com.adibitz.sequill` folder from earlier versions is renamed to
+it when only the old one exists. `--data-dir <path>` points the relay at an app
 serving a different folder.
 
 ## 5. Life of a tool call
