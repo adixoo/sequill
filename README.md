@@ -152,9 +152,10 @@ MCP lets AI assistants (Claude, Cursor, VS Code Copilot and others) use your Seq
 1. **Choose what assistants may do.** _Let assistants use Sequill_ turns access on; _Allow changes_
    also lets them edit. Both are **off** until you turn them on, and the server checks them on every
    call, so a change takes effect at once, even mid-conversation, without setting anything up again.
-2. **Add Sequill to your assistant.** Pick it from the list and copy the command or settings shown:
-   Claude Desktop, Claude Code, Cursor, VS Code, Codex, Gemini CLI, Windsurf, Zed, JetBrains or
-   another client.
+2. **Add Sequill to your assistant.** Pick it from the list. For Claude, click **Download plugin**
+   and upload `sequill-plugin.zip` in the Claude app (Customize → Plugins); it holds Sequill's MCP
+   server. For Cursor, VS Code, Codex, Gemini CLI, Windsurf, Zed, JetBrains or another client, copy
+   the command or settings shown.
 3. **Try it.** Ask the assistant to list your Sequill databases.
 
 While Sequill is open, the app runs every tool on the databases it has: `sequill mcp` (what the
@@ -174,13 +175,13 @@ in the **Assistant** tab or show a table. A query an assistant shows you always 
 tab instead of opening a new one each time. The history stays on your computer and is deleted
 after a week, or after 1 day, 1 month, 3 months or never, as you choose in the panel.
 
-Claude Code, Codex and Gemini CLI take one command, for example:
+Codex and Gemini CLI take one command, for example:
 
 ```bash
-claude mcp add --scope user sequill -- "C:\Program Files\Sequill\sequill.exe" mcp
+codex mcp add sequill -- "C:\Program Files\Sequill\sequill.exe" mcp
 ```
 
-For other clients, add this to their MCP settings (Claude Desktop: `claude_desktop_config.json`):
+For other clients, add this to their MCP settings (the Claude plugin's `.mcp.json` holds the same):
 
 ```json
 {

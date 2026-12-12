@@ -46,12 +46,13 @@ export interface McpActivity {
 export interface McpClient {
   id: string;
   name: string;
-  /** What it is, under its name in the picker: "Desktop app", "Code editor" or "Terminal". */
+  /** What it is, under its name in the picker: "Plugin", "Code editor" or "Terminal". */
   kind: string;
   /**
    * "command": one line to paste into a terminal. "file": text to add to a settings file.
+   * "plugin": a plugin zip to download and add in the assistant (`claudePlugin`).
    */
-  install: "command" | "file";
+  install: "command" | "file" | "plugin";
   /**
    * What to do by hand on this system, in order. `code`, **bold**, [[Ctrl+K]] (key caps) and {{icon}}
    * are rendered as such.
@@ -62,7 +63,7 @@ export interface McpClient {
    * after that on this system, in the same format as `steps`.
    */
   oneClick?(os: McpOs): string[];
-  /** Title of the code window: the file to edit, or "terminal". */
+  /** Title of the code window: the file to edit, or "terminal"; for a plugin, the zip's name. */
   fileName: string;
   language: CodeLanguage;
   config(command: McpCommand): string;

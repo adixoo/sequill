@@ -6,7 +6,9 @@ import {
   useSetMcpAllowChanges,
   useSetMcpEnabled,
 } from "@/hooks/use-mcp";
-import { MCP_CLIENTS } from "@/lib/mcp";
+import { claudePlugin, MCP_CLIENTS } from "@/lib/mcp";
+import { saveFile } from "@/lib/save-file";
+import { zip } from "@/lib/zip";
 import type { McpClient, McpOs, McpStatus } from "@/types/lib/mcp";
 import { errorMessage } from "@/lib/sqlite/errors";
 import { useDialogs } from "@/store/dialogs";
@@ -19,7 +21,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/atoms/dialog";
-import { Check, ChevronRight, ChevronUp, History, TriangleAlert } from "@/components/atoms/icons";
+import {
+  Check,
+  ChevronRight,
+  ChevronUp,
+  Download,
+  History,
+  TriangleAlert,
+} from "@/components/atoms/icons";
 import { Kbd, KbdGroup } from "@/components/atoms/kbd";
 import { Label } from "@/components/atoms/label";
 import { ResponsiveDialog, ResponsiveDialogContent } from "@/components/atoms/responsive-dialog";
@@ -269,8 +278,30 @@ function OneClick({ client, next }: { client: McpClient; next: string[] }) {
   );
 }
 
-/** One assistant: the button when the app can add itself, otherwise (or folded away) the steps. */
+/** The plugin download, then how to add it in the assistant. */
+function PluginDownload({ client, status }: { client: McpClient; status: McpStatus }) {
+  return (
+    <div className="flex flex-col gap-3 rounded-md bg-raised p-4">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <Button
+          size="lg"
+          onClick={() => void saveFile(client.fileName, () => zip(claudePlugin(status)))}
+        >
+          <Download /> Download plugin
+        </Button>
+        <p className="min-w-0 flex-1 text-xs leading-relaxed text-ink-muted">
+          A {client.name} plugin with Sequill&apos;s MCP server in it, set up for this computer.
+        </p>
+      </div>
+      <StepList steps={client.steps(status.os)} />
+    </div>
+  );
+}
+
+/** One assistant: a plugin to download, the button when the app can add itself, otherwise (or
+ * folded away) the steps. */
 function ClientSetup({ client, status }: { client: McpClient; status: McpStatus }) {
+  if (client.install === "plugin") return <PluginDownload client={client} status={status} />;
   const steps = <ManualSteps client={client} code={client.config(status)} os={status.os} />;
   if (!client.oneClick) return steps;
   return (

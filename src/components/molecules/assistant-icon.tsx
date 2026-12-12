@@ -14,8 +14,7 @@ import { cn } from "@/utils";
 
 // VS Code and OpenAI have no mark in simple-icons, so those two come from the app's icon set.
 const MARKS: Record<string, SimpleIcon | ComponentType<IconProps>> = {
-  "claude-desktop": siClaude,
-  "claude-code": siClaude,
+  claude: siClaude,
   cursor: siCursor,
   vscode: VsCode,
   codex: ChatGpt,

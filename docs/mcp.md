@@ -394,11 +394,9 @@ and mark which ones change data.
 
 The command is always the app's executable followed by `mcp`. Examples (Windows install path):
 
-Claude Code:
-
-```powershell
-claude mcp add --scope user sequill -- "C:\Program Files\Sequill\sequill.exe" mcp
-```
+Claude: the guide's **Download plugin** saves `sequill-plugin.zip` (`claudePlugin` and `zip` in
+`src/lib`), a plugin with `.claude-plugin/plugin.json` and a `.mcp.json` holding the entry below.
+The person uploads it in the Claude app under Customize → Plugins.
 
 Codex:
 
@@ -412,7 +410,7 @@ Gemini CLI:
 gemini mcp add --scope user sequill "C:\Program Files\Sequill\sequill.exe" mcp
 ```
 
-Claude Desktop, Cursor, Windsurf and other JSON-configured clients:
+Cursor, Windsurf and other JSON-configured clients:
 
 ```json
 {

@@ -107,6 +107,22 @@ export function mcpConfig(command: McpCommand): string {
   return JSON.stringify({ mcpServers: { [MCP_SERVER_NAME]: entry } }, null, 2);
 }
 
+/** Name of the Claude plugin zip the MCP guide downloads. */
+export const CLAUDE_PLUGIN_FILE = "sequill-plugin.zip";
+
+/** A Claude plugin (path → text) whose only part is Sequill's MCP server. */
+export function claudePlugin(command: McpCommand): Record<string, string> {
+  const manifest = {
+    name: MCP_SERVER_NAME,
+    description:
+      "Work with your Sequill SQLite databases: read, query, edit and show them in Sequill.",
+  };
+  return {
+    ".claude-plugin/plugin.json": JSON.stringify(manifest, null, 2),
+    ".mcp.json": mcpConfig(command),
+  };
+}
+
 /** Quotes an argument for a terminal when it has spaces or quotes. */
 function shellArg(arg: string): string {
   return /^[\w@%+=:,./\\-]+$/.test(arg) ? arg : `"${arg.replace(/"/g, '\\"')}"`;
@@ -115,11 +131,6 @@ function shellArg(arg: string): string {
 /** The server's command line, quoted for a terminal. */
 function commandLine(command: McpCommand): string {
   return [command.command, ...command.args].map(shellArg).join(" ");
-}
-
-/** Adds the server to Claude Code for every project (user scope). */
-export function claudeCodeCommand(command: McpCommand): string {
-  return `claude mcp add --scope user ${MCP_SERVER_NAME} -- ${commandLine(command)}`;
 }
 
 /** Adds the server to Codex (its global `config.toml`). */
@@ -158,37 +169,6 @@ function openTerminal(os: McpOs): string {
   return "Open a terminal.";
 }
 
-/** The plain text editor that comes with this system. */
-const textEditor = (os: McpOs): string =>
-  os === "windows" ? "**Notepad**" : os === "macos" ? "**TextEdit**" : "a text editor";
-
-/**
- * Claude Desktop reads its settings only at start, and closing its window leaves it running in
- * the background, so this says how to quit it for real, and how to force it.
- */
-function quitClaudeDesktop(os: McpOs): string[] {
-  const reopen = "Open **Claude Desktop** again. It now knows Sequill.";
-  if (os === "windows") {
-    return [
-      "Close Claude Desktop's window. It keeps running in the **system tray**, at the right end of the taskbar next to the clock.",
-      "Click the {{tray}} arrow in the system tray to show hidden icons, right-click the {{claude-desktop}} **Claude** icon and choose **Quit**.",
-      "Still running? Press [[Ctrl+Shift+Esc]] to open **Task Manager**, select **Claude** and click **End task**.",
-      reopen,
-    ];
-  }
-  if (os === "macos") {
-    return [
-      "Press [[Cmd+Q]] in Claude Desktop. Closing the window alone leaves it running.",
-      "Won't quit? Press [[Cmd+Option+Esc]], select **Claude** and click **Force Quit**.",
-      reopen,
-    ];
-  }
-  return [
-    "Quit Claude Desktop from its menu or the system tray. Closing the window alone leaves it running.",
-    reopen,
-  ];
-}
-
 /** Steps for clients set up with one terminal command. */
 const commandSteps =
   (app: string, check: string) =>
@@ -201,33 +181,18 @@ const commandSteps =
 /** Every client the guide lists, in the order shown. */
 export const MCP_CLIENTS: McpClient[] = [
   {
-    id: "claude-desktop",
-    name: "Claude Desktop",
-    kind: "Desktop app",
-    install: "file",
-    steps: (os) => [
-      `In Claude Desktop, open **Settings** (${keys(os, ",")}), go to **Developer** and click **Edit Config**. A folder opens with \`claude_desktop_config.json\` in it.`,
-      `Open that file in ${textEditor(os)}. If it's empty, paste this in. If it already has \`mcpServers\`, add only the \`sequill\` part inside it.`,
-      "Save the file.",
-      ...quitClaudeDesktop(os),
+    id: "claude",
+    name: "Claude",
+    kind: "Plugin",
+    install: "plugin",
+    steps: () => [
+      `Click **Download plugin**. Sequill saves \`${CLAUDE_PLUGIN_FILE}\` with its MCP server in it.`,
+      "In the Claude app, open **Customize**, go to **Plugins** and choose **Upload plugin**.",
+      `Pick \`${CLAUDE_PLUGIN_FILE}\` and add it. Then start a new chat.`,
     ],
-    oneClick: quitClaudeDesktop,
-    fileName: "claude_desktop_config.json",
+    fileName: CLAUDE_PLUGIN_FILE,
     language: "json",
     config: mcpConfig,
-  },
-  {
-    id: "claude-code",
-    name: "Claude Code",
-    kind: "Terminal",
-    install: "command",
-    steps: commandSteps("Claude Code", "Type `/mcp` to see that **sequill** is connected."),
-    oneClick: () => [
-      "Start a new Claude Code session and type `/mcp` to see that **sequill** is connected.",
-    ],
-    fileName: "terminal",
-    language: "bash",
-    config: claudeCodeCommand,
   },
   {
     id: "cursor",

@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
   activityDetails,
   activityLabel,
-  claudeCodeCommand,
+  claudePlugin,
   dayLabel,
   describeTool,
   MCP_HISTORY_CHOICES,
@@ -30,13 +30,16 @@ describe("mcpConfig", () => {
   });
 });
 
-describe("install commands", () => {
-  test("Claude Code: for every project, with a quoted path", () => {
-    expect(claudeCodeCommand(command)).toBe(
-      'claude mcp add --scope user sequill -- "C:\\Program Files\\Sequill\\sequill.exe" mcp',
-    );
+describe("claudePlugin", () => {
+  test("is a plugin manifest plus the MCP server's settings", () => {
+    const files = claudePlugin(command);
+    expect(Object.keys(files)).toEqual([".claude-plugin/plugin.json", ".mcp.json"]);
+    expect(JSON.parse(files[".claude-plugin/plugin.json"])).toMatchObject({ name: "sequill" });
+    expect(files[".mcp.json"]).toBe(mcpConfig(command));
   });
+});
 
+describe("install commands", () => {
   test("Codex and Gemini CLI", () => {
     expect(codexCommand(command)).toBe(
       'codex mcp add sequill -- "C:\\Program Files\\Sequill\\sequill.exe" mcp',
@@ -48,8 +51,8 @@ describe("install commands", () => {
 
   test("leaves simple paths unquoted", () => {
     const simple = { command: "/Applications/Sequill.app/Contents/MacOS/sequill", args: ["mcp"] };
-    expect(claudeCodeCommand(simple)).toBe(
-      "claude mcp add --scope user sequill -- /Applications/Sequill.app/Contents/MacOS/sequill mcp",
+    expect(codexCommand(simple)).toBe(
+      "codex mcp add sequill -- /Applications/Sequill.app/Contents/MacOS/sequill mcp",
     );
   });
 });
@@ -93,29 +96,21 @@ describe("steps fit the system", () => {
   test("Mac steps use Cmd and Terminal; Windows steps use Ctrl and PowerShell", () => {
     expect(steps("vscode", "macos")).toContain("Cmd+Shift+P");
     expect(steps("vscode", "windows")).toContain("Ctrl+Shift+P");
-    expect(steps("claude-code", "macos")).toContain("**Terminal**");
-    expect(steps("claude-code", "windows")).toContain("**PowerShell**");
+    expect(steps("codex", "macos")).toContain("**Terminal**");
+    expect(steps("codex", "windows")).toContain("**PowerShell**");
   });
 
-  test("Claude Desktop says how to force it to quit, after adding and by hand", () => {
-    const claude = MCP_CLIENTS.find((c) => c.id === "claude-desktop")!;
-    expect(claude.oneClick!("windows").join(" ")).toContain("Task Manager");
-    expect(claude.steps("windows").join(" ")).toContain("**End task**");
-    expect(claude.oneClick!("macos").join(" ")).toContain("**Force Quit**");
+  test("Claude has one way in: the plugin download", () => {
+    const claude = MCP_CLIENTS.filter((c) => c.name.startsWith("Claude"));
+    expect(claude.map((c) => [c.id, c.install, c.oneClick])).toEqual([
+      ["claude", "plugin", undefined],
+    ]);
   });
 
   test("one-click clients say what to do after adding", () => {
     const oneClick = MCP_CLIENTS.filter((c) => c.oneClick).map((c) => c.id);
     // Must match the clients `install` in src-tauri/src/mcp_install.rs knows.
-    expect(oneClick).toEqual([
-      "claude-desktop",
-      "claude-code",
-      "cursor",
-      "vscode",
-      "codex",
-      "gemini",
-      "windsurf",
-    ]);
+    expect(oneClick).toEqual(["cursor", "vscode", "codex", "gemini", "windsurf"]);
   });
 });
 

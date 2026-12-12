@@ -1,5 +1,6 @@
 //! The MCP dialog's "Add to …" button: puts Sequill's MCP server in an assistant's own
-//! settings. The clients here are the ones `MCP_CLIENTS` (`src/lib/mcp.ts`) marks `oneClick`.
+//! settings. The clients here are the ones `MCP_CLIENTS` (`src/lib/mcp.ts`) marks `oneClick`;
+//! Claude gets a plugin zip instead, made in the web UI (`claudePlugin`).
 
 use serde_json::{Map, Value, json};
 use std::fs;
@@ -21,17 +22,6 @@ pub fn install(client: &str, command: &str) -> Res<String> {
     let config = || dirs::config_dir().ok_or("Sequill can't find your settings folder.");
     let home = || dirs::home_dir().ok_or("Sequill can't find your home folder.");
     match client {
-        "claude-desktop" => {
-            let mut folders = vec![config()?.join("Claude")];
-            folders.extend(store_claude_folders());
-            add_to_files(
-                "Claude Desktop",
-                &folders,
-                "claude_desktop_config.json",
-                "mcpServers",
-                &entry,
-            )
-        }
         "cursor" => add_to_files(
             "Cursor",
             &[home()?.join(".cursor")],
@@ -66,16 +56,6 @@ pub fn install(client: &str, command: &str) -> Res<String> {
             "mcpServers",
             &entry,
         ),
-        "claude-code" => {
-            let mut add = vec!["mcp", "add", "--scope", "user", SERVER_NAME, "--", command];
-            add.extend(MCP_ARGS);
-            run_cli(
-                "Claude Code",
-                "claude",
-                &["mcp", "remove", "--scope", "user", SERVER_NAME],
-                &add,
-            )
-        }
         "codex" => {
             let mut add = vec!["mcp", "add", SERVER_NAME, "--", command];
             add.extend(MCP_ARGS);
@@ -85,21 +65,6 @@ pub fn install(client: &str, command: &str) -> Res<String> {
             "Sequill can't add itself to \"{client}\" on its own."
         )),
     }
-}
-
-/// Claude Desktop from the Microsoft Store keeps its settings inside its package.
-fn store_claude_folders() -> Vec<PathBuf> {
-    let Some(packages) = dirs::data_local_dir().map(|d| d.join("Packages")) else {
-        return Vec::new();
-    };
-    let Ok(entries) = fs::read_dir(packages) else {
-        return Vec::new();
-    };
-    entries
-        .flatten()
-        .filter(|e| e.file_name().to_string_lossy().starts_with("Claude_"))
-        .map(|e| e.path().join("LocalCache").join("Roaming").join("Claude"))
-        .collect()
 }
 
 /// Writes the entry into `file` in each of `folders` that exists (the app is installed).
