@@ -70,7 +70,9 @@ export function DatabaseSwitcher({
           aria-label={`Database: ${label}`}
           className={cn(
             "justify-between gap-2 text-left",
-            variant === "panel" ? "h-auto w-full py-1.5" : "h-8 w-56 max-sm:w-40",
+            variant === "panel"
+              ? "h-auto w-full py-1.5"
+              : "h-8 w-56 min-w-0 max-sm:w-auto max-sm:flex-1",
             className,
           )}
         >

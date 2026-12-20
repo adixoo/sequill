@@ -235,7 +235,8 @@ test("the same databases on both pages; unsaved designs stay drafts until saved"
 
   // Keeping a draft and going to the editor: the editor's menu shows it too.
   await page.getByRole("button", { name: "Add table" }).first().click();
-  await page.getByRole("button", { name: "Editor" }).click();
+  await page.getByRole("button", { name: "Page: Schema" }).click();
+  await page.getByRole("menuitemradio", { name: "Editor" }).click();
   await guard.getByRole("button", { name: "Keep as draft" }).click();
   await expect(page).toHaveURL(/\/app$/);
   await expect(switcher(page)).toHaveAccessibleName("Database: Sample shop", { timeout: 30_000 });

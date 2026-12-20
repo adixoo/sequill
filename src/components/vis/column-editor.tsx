@@ -44,7 +44,7 @@ export function ColumnType({ column, editable }: { column: DiagramColumn; editab
     <span className="relative ml-auto flex shrink-0 items-center">
       <span
         className={cn(
-          "font-mono text-[0.625rem] tracking-[0.04em] text-ink-muted uppercase",
+          "font-mono text-[0.625rem] text-ink-muted lowercase",
           editable &&
             cn(
               swap,

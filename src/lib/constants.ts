@@ -127,7 +127,8 @@ export const ROW_HEIGHT = { compact: 30, comfortable: 40 } as const;
 export const DEFAULT_COLUMN_WIDTH = 180;
 export const MIN_COLUMN_WIDTH = 64;
 export const MAX_COLUMN_WIDTH = 720;
-export const ROW_NUMBER_WIDTH = 64;
+/** The grid's left gutter, which holds the row checkbox. */
+export const GUTTER_WIDTH = 44;
 /** Text longer than this is truncated in grid cells (full value in the inspector). */
 export const CELL_PREVIEW_CHARS = 300;
 

@@ -22,7 +22,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Icon } from "@/components/ui/icon";
-import { ROW_NUMBER_WIDTH } from "@/lib/constants";
+import { GUTTER_WIDTH } from "@/lib/constants";
 import { clampWidth, type LaidOutColumn } from "@/lib/data/grid";
 import type { SortSpec } from "@/lib/sqlite/sql";
 import { cn } from "@/lib/utils";
@@ -111,11 +111,11 @@ export function GridHeaderCell({
         if (from && from !== col.name) onReorder(from, col.name);
       }}
       className={cn(
-        "group/head relative flex h-full shrink-0 items-center border-r border-b border-hairline bg-surface",
+        "group/head relative flex h-full shrink-0 items-center border-r border-b-2 border-hairline bg-raised",
         col.pinned && "sticky z-20",
         dropTarget && "shadow-[inset_3px_0_0_var(--sky-ink)]",
       )}
-      style={{ width: col.width, left: col.pinned ? ROW_NUMBER_WIDTH + col.left : undefined }}
+      style={{ width: col.width, left: col.pinned ? GUTTER_WIDTH + col.left : undefined }}
     >
       <button
         type="button"
@@ -143,7 +143,7 @@ export function GridHeaderCell({
         </span>
         {info.type && (
           // Shrinks away before the column name does.
-          <span className="min-w-0 shrink-[100] truncate font-mono text-[0.625rem] tracking-[0.04em] text-ink-muted uppercase">
+          <span className="min-w-0 shrink-[100] truncate font-mono text-[0.625rem] text-ink-muted">
             {info.type.toLowerCase()}
           </span>
         )}

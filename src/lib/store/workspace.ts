@@ -58,6 +58,7 @@ interface WorkspaceState {
   syncSavedQuery(id: string, name: string | null): void;
   closeTab(id: string): void;
   closeOtherTabs(id: string): void;
+  closeTabsToRight(id: string): void;
   setActiveTab(id: string): void;
   updateView(tabId: string, patch: Partial<TableViewState>): void;
   updateQuery(tabId: string, sql: string): void;
@@ -168,6 +169,12 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => ({
 
   closeOtherTabs(id) {
     set({ tabs: get().tabs.filter((t) => t.id === id), activeTabId: id });
+  },
+
+  closeTabsToRight(id) {
+    const { tabs, activeTabId } = get();
+    const kept = tabs.slice(0, tabs.findIndex((t) => t.id === id) + 1);
+    set({ tabs: kept, activeTabId: kept.some((t) => t.id === activeTabId) ? activeTabId : id });
   },
 
   setActiveTab(id) {

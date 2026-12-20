@@ -9,7 +9,6 @@ import {
   FilterIcon,
   PanelRightOpenIcon,
   SquareSlashIcon,
-  Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import {
   useMemo,
@@ -32,7 +31,7 @@ import {
 } from "@/components/ui/context-menu";
 import { Icon } from "@/components/ui/icon";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ROW_HEIGHT, ROW_NUMBER_WIDTH } from "@/lib/constants";
+import { ROW_HEIGHT, GUTTER_WIDTH } from "@/lib/constants";
 import { textToValue, valueToText } from "@/lib/data/format";
 import { layoutColumns, parseTsv, reorder, toTsv } from "@/lib/data/grid";
 import type { SortSpec } from "@/lib/sqlite/sql";
@@ -53,7 +52,7 @@ interface Cursor {
 export interface DataGridProps {
   columns: GridColumn[];
   rows: Row[];
-  /** Number of rows before this page, for row numbers. */
+  /** Number of rows before this page, for the rows' accessible labels. */
   rowOffset?: number;
   layout: ColumnLayout;
   onLayoutChange(patch: Partial<ColumnLayout>): void;
@@ -117,7 +116,7 @@ export function DataGrid({
     [columns, layout, liveWidths],
   );
   const infoByName = useMemo(() => new Map(columns.map((c) => [c.name, c])), [columns]);
-  const totalWidth = ROW_NUMBER_WIDTH + laid.reduce((sum, c) => sum + c.width, 0);
+  const totalWidth = GUTTER_WIDTH + laid.reduce((sum, c) => sum + c.width, 0);
   const selected = selection ?? new Set<number>();
 
   // The React Compiler skips this component because the virtualizer's functions can't be
@@ -145,9 +144,9 @@ export function DataGrid({
     const c = laid[col];
     if (el && c && !c.pinned) {
       const pinnedWidth = laid.filter((l) => l.pinned).reduce((s, l) => s + l.width, 0);
-      const x = ROW_NUMBER_WIDTH + laid.slice(0, col).reduce((s, l) => s + l.width, 0);
-      if (x < el.scrollLeft + ROW_NUMBER_WIDTH + pinnedWidth)
-        el.scrollLeft = x - ROW_NUMBER_WIDTH - pinnedWidth;
+      const x = GUTTER_WIDTH + laid.slice(0, col).reduce((s, l) => s + l.width, 0);
+      if (x < el.scrollLeft + GUTTER_WIDTH + pinnedWidth)
+        el.scrollLeft = x - GUTTER_WIDTH - pinnedWidth;
       else if (x + c.width > el.scrollLeft + el.clientWidth)
         el.scrollLeft = x + c.width - el.clientWidth;
     }
@@ -365,8 +364,8 @@ export function DataGrid({
             <div role="row" className="sticky top-0 z-30 flex" style={{ height: HEADER_HEIGHT }}>
               <div
                 role="columnheader"
-                className="sticky left-0 z-40 flex shrink-0 items-center justify-center border-r border-b border-hairline bg-surface"
-                style={{ width: ROW_NUMBER_WIDTH }}
+                className="sticky left-0 z-40 flex shrink-0 items-center justify-center border-r border-b-2 border-hairline bg-raised"
+                style={{ width: GUTTER_WIDTH }}
               >
                 {onSelectionChange && (
                   <Checkbox
@@ -398,7 +397,7 @@ export function DataGrid({
                   onColumnAction={onColumnAction}
                 />
               ))}
-              <div className="flex-1 border-b border-hairline bg-surface" />
+              <div className="flex-1 border-b-2 border-hairline bg-raised" />
             </div>
 
             {loading && rows.length === 0 ? (
@@ -434,36 +433,18 @@ export function DataGrid({
                     >
                       <div
                         role="rowheader"
-                        className="sticky left-0 z-10 flex shrink-0 items-center justify-end gap-2 border-r border-hairline bg-inherit pr-2.5"
-                        style={{ width: ROW_NUMBER_WIDTH }}
+                        className="sticky left-0 z-10 flex shrink-0 items-center justify-center border-r border-hairline bg-inherit"
+                        style={{ width: GUTTER_WIDTH }}
                       >
-                        {onSelectionChange ? (
-                          <button
-                            type="button"
+                        {onSelectionChange && (
+                          // `static` + `after:inset-0`: the whole gutter cell is the hit area.
+                          <Checkbox
                             tabIndex={-1}
+                            checked={isSelected}
                             onClick={(e) => toggleRow(r, e.shiftKey)}
                             aria-label={`Select row ${rowOffset + r + 1}`}
-                            className="flex h-full w-full items-center justify-end gap-2 font-mono text-[0.6875rem] text-ink-muted"
-                          >
-                            <span
-                              aria-hidden
-                              className={cn(
-                                "flex size-4 shrink-0 items-center justify-center rounded-xs border border-strong",
-                                isSelected
-                                  ? "border-sky-ink bg-sky-ink text-surface"
-                                  : "opacity-0 group-hover/row:opacity-100",
-                              )}
-                            >
-                              {isSelected && (
-                                <Icon icon={Tick02Icon} className="size-3" strokeWidth={3} />
-                              )}
-                            </span>
-                            <span className="pn-tnum">{rowOffset + r + 1}</span>
-                          </button>
-                        ) : (
-                          <span className="pn-tnum font-mono text-[0.6875rem] text-ink-muted">
-                            {rowOffset + r + 1}
-                          </span>
+                            className="static not-data-checked:opacity-0 group-hover/row:opacity-100 after:inset-0"
+                          />
                         )}
                       </div>
                       {laid.map((col, c) => {
@@ -485,7 +466,7 @@ export function DataGrid({
                             )}
                             style={{
                               width: col.width,
-                              left: col.pinned ? ROW_NUMBER_WIDTH + col.left : undefined,
+                              left: col.pinned ? GUTTER_WIDTH + col.left : undefined,
                             }}
                           >
                             {isEditing ? (

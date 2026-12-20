@@ -1,15 +1,12 @@
 "use client";
 
-import { TableIcon } from "@hugeicons/core-free-icons";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { AppHeader } from "@/components/common/app-header";
 import { AppProviders } from "@/components/common/app-providers";
 import { DatabaseSwitcher } from "@/components/common/database-switcher";
 import { DialogHost } from "@/components/common/dialogs/dialog-host";
-import { Logo } from "@/components/common/logo";
 import { Loader } from "@/components/common/pastel/loader";
-import { ThemeToggle } from "@/components/common/theme-toggle";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,9 +18,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
 import { useDatabases, useRestoreLastDatabase, useSchema } from "@/hooks/use-db";
-import { APP_NAME } from "@/lib/constants";
 import { useWorkspace } from "@/lib/store/workspace";
 import { BLANK_DESIGN, hasUnsavedDesign, writeDraft } from "@/lib/vis/drafts";
 import { EMPTY_DRAFT } from "@/lib/vis/model";
@@ -73,34 +68,16 @@ function Visualizer() {
 
   return (
     <div data-density="compact" className="flex h-dvh flex-col overflow-hidden bg-canvas">
-      <header className="flex h-12 shrink-0 items-center gap-2 border-b border-hairline bg-surface px-3">
-        <Link
-          href="/"
-          className="flex items-center gap-2 rounded-xs font-semibold tracking-[-0.015em] text-ink outline-none focus-visible:ring-2 focus-visible:ring-ring max-sm:sr-only"
-        >
-          <Logo size={24} className="rounded-[6px]" />
-          {APP_NAME}
-        </Link>
-        <span aria-hidden className="text-ink-muted max-sm:hidden">
-          /
-        </span>
-        <h1 className="text-sm font-semibold text-ink">Schema</h1>
+      <AppHeader page="schema" onPageChange={() => leave({ kind: "editor" })}>
         <DatabaseSwitcher
           variant="inline"
-          className="ml-2"
           dbId={activeDb}
           onSwitch={(id) => leave({ kind: "db", id })}
           blankDesign={{ active: blank, onSelect: () => leave({ kind: "blank" }) }}
         />
         {/* The designer shows its save state here: "Unsaved" (click to save), "Saved". */}
-        <div ref={setBadgeSlot} className="flex items-center" />
-        <div className="ml-auto flex items-center gap-1">
-          <Button variant="ghost" size="sm" onClick={() => leave({ kind: "editor" })}>
-            <Icon icon={TableIcon} /> <span className="max-sm:sr-only">Editor</span>
-          </Button>
-          <ThemeToggle />
-        </div>
-      </header>
+        <div ref={setBadgeSlot} className="flex shrink-0 items-center" />
+      </AppHeader>
       {ready ? (
         <Designer
           key={storageKey!}

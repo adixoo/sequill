@@ -85,7 +85,7 @@ test("adds a row from the inspector and deletes it", async ({ page }) => {
 
   await page.getByRole("searchbox", { name: "Search customers" }).fill("zoe@example");
   await expectRowCount(page, 1);
-  await page.getByRole("button", { name: "Select row 1", exact: true }).click();
+  await page.getByRole("checkbox", { name: "Select row 1", exact: true }).click();
   await page.getByRole("button", { name: /^Delete 1$/ }).click();
   await expect(page.getByRole("alertdialog")).toContainText("DELETE FROM");
   await page.getByRole("button", { name: "Delete", exact: true }).click();
@@ -153,15 +153,17 @@ test("exports CSV and downloads the database file", async ({ page }) => {
   expect(dbFile.suggestedFilename()).toBe("Sample_shop.sqlite");
 });
 
-test("theme toggle switches between light and dark", async ({ page }) => {
+test("the settings menu switches between light and dark", async ({ page }) => {
   // Dark is the default, even when the system prefers light; there's no "system" mode.
   await page.emulateMedia({ colorScheme: "light" });
   await openEditor(page);
   const html = page.locator("html");
   await expect(html).toHaveClass(/dark/);
-  await page.getByRole("button", { name: /^Theme: dark/ }).click();
+  await page.getByRole("button", { name: "Settings" }).click();
+  const theme = page.getByRole("radiogroup", { name: "Theme" });
+  await theme.getByRole("radio", { name: "Light" }).click();
   await expect(html).not.toHaveClass(/dark/);
-  await page.getByRole("button", { name: /^Theme: light/ }).click();
+  await theme.getByRole("radio", { name: "Dark" }).click();
   await expect(html).toHaveClass(/dark/);
 });
 

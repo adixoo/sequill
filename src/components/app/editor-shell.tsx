@@ -1,13 +1,17 @@
 "use client";
 
-import { FileDownloadIcon } from "@hugeicons/core-free-icons";
+import { FileDownloadIcon, Menu01Icon, Search01Icon } from "@hugeicons/core-free-icons";
 import { AnimatePresence, m } from "motion/react";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { AppHeader } from "@/components/common/app-header";
 import { AppProviders } from "@/components/common/app-providers";
+import { DatabaseSwitcher } from "@/components/common/database-switcher";
 import { Loader } from "@/components/common/pastel/loader";
+import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
+import { Kbd } from "@/components/ui/kbd";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { isDataFile, isDatabaseFile, useDbActions } from "@/hooks/use-db-actions";
 import { useDatabases, useRestoreLastDatabase, useSchema } from "@/hooks/use-db";
@@ -150,14 +154,51 @@ function Workspace() {
     );
 
   return (
-    <div data-density={density} className="flex h-dvh overflow-hidden bg-canvas">
-      <Sidebar
-        dbId={dbId}
-        schema={schema.data}
-        className="w-72 shrink-0 border-r border-hairline max-md:hidden"
-      />
+    <div data-density={density} className="flex h-dvh flex-col overflow-hidden bg-canvas">
+      <AppHeader
+        page="editor"
+        leading={
+          <Button
+            variant="ghost"
+            size="icon"
+            className="shrink-0 md:hidden"
+            aria-label="Open sidebar"
+            onClick={() => setSidebarOpen(true)}
+          >
+            <Icon icon={Menu01Icon} />
+          </Button>
+        }
+        actions={
+          <Button
+            variant="outline"
+            className="gap-2 text-ink-muted max-lg:w-(--button) max-lg:px-0"
+            aria-label="Command palette"
+            onClick={() => {
+              setPaletteLoaded(true);
+              setPaletteOpen(true);
+            }}
+          >
+            <Icon icon={Search01Icon} />
+            <span className="max-lg:hidden">Jump to…</span>
+            <Kbd className="max-lg:hidden">Ctrl K</Kbd>
+          </Button>
+        }
+      >
+        <DatabaseSwitcher variant="inline" dbId={dbId} />
+      </AppHeader>
+      <div className="flex min-h-0 flex-1">
+        <Sidebar
+          dbId={dbId}
+          schema={schema.data}
+          className="w-72 shrink-0 border-r border-hairline max-md:hidden"
+        />
+        <main className="flex min-w-0 flex-1 flex-col">
+          <TabBar schema={schema.data} />
+          {content}
+        </main>
+      </div>
       <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
-        {/* No close button: it would sit on the sidebar's theme toggle. Tap outside or Esc closes. */}
+        {/* No close button, so it never covers the first group's actions. Tap outside or Esc closes. */}
         <SheetContent
           side="left"
           showCloseButton={false}
@@ -168,17 +209,6 @@ function Workspace() {
           <Sidebar dbId={dbId} schema={schema.data} onNavigate={() => setSidebarOpen(false)} />
         </SheetContent>
       </Sheet>
-      <main className="flex min-w-0 flex-1 flex-col">
-        <TabBar
-          schema={schema.data}
-          onOpenSidebar={() => setSidebarOpen(true)}
-          onOpenPalette={() => {
-            setPaletteLoaded(true);
-            setPaletteOpen(true);
-          }}
-        />
-        {content}
-      </main>
       <DialogHost />
       {paletteLoaded && (
         <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} schema={schema.data} />

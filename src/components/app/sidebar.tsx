@@ -7,7 +7,6 @@ import {
   Delete02Icon,
   FileScriptIcon,
   FlashIcon,
-  HierarchySquare02Icon,
   LayoutTable01Icon,
   ListTreeIcon,
   MoreHorizontalIcon,
@@ -17,25 +16,17 @@ import {
   Upload01Icon,
   ViewIcon,
 } from "@hugeicons/core-free-icons";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { DatabaseSwitcher } from "@/components/common/database-switcher";
-import { Logo } from "@/components/common/logo";
-import { ThemeToggle } from "@/components/common/theme-toggle";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Icon } from "@/components/ui/icon";
 import { useTableCount } from "@/hooks/use-db";
 import { useSavedQueryActions } from "@/hooks/use-saved-queries";
-import { APP_NAME } from "@/lib/constants";
 import { formatCount } from "@/lib/data/format";
 import type { SavedQuery } from "@/lib/data/saved-queries";
 import type { RelationInfo, Schema, SchemaObject } from "@/lib/sqlite/types";
@@ -279,48 +270,39 @@ export function Sidebar({ dbId, schema, onNavigate, className }: SidebarProps) {
   const openQuery = useWorkspace((s) => s.openQuery);
   const openDialog = useDialogs((s) => s.open);
   const savedQueries = useSavedQueries((s) => s.queries);
-  const router = useRouter();
 
   return (
     <nav aria-label="Database" className={cn("flex h-full min-h-0 flex-col bg-canvas", className)}>
-      <div className="flex h-12 items-center gap-2 border-b border-hairline px-3">
-        <Link
-          href="/"
-          className="flex items-center gap-2 rounded-xs font-semibold tracking-[-0.015em] text-ink outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <Logo size={24} className="rounded-md" />
-          {APP_NAME}
-        </Link>
-        <span aria-hidden className="text-ink-muted">
-          /
-        </span>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" className="-ml-1 px-1.5 font-semibold text-ink">
-              Editor
-              <Icon icon={ArrowDown01Icon} className="size-3.5 text-ink-muted" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-44">
-            <DropdownMenuRadioGroup
-              value="editor"
-              onValueChange={(v) => v === "schema" && router.push("/vis")}
-            >
-              <DropdownMenuRadioItem value="editor">
-                <Icon icon={TableIcon} /> Editor
-              </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="schema">
-                <Icon icon={HierarchySquare02Icon} /> Schema
-              </DropdownMenuRadioItem>
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <ThemeToggle className="ml-auto" />
-      </div>
-
-      <div className="border-b border-hairline p-2">
-        <DatabaseSwitcher dbId={dbId} />
-      </div>
+      {dbId && (
+        <div className="flex gap-1.5 border-b border-hairline p-2">
+          <Button
+            variant="secondary"
+            className="flex-1"
+            onClick={() => {
+              openQuery();
+              onNavigate?.();
+            }}
+          >
+            <Icon icon={CommandLineIcon} /> New query
+          </Button>
+          <Button
+            variant="outline"
+            className="flex-1"
+            onClick={() => openDialog({ kind: "createTable" })}
+          >
+            <Icon icon={PlusSignIcon} /> New table
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Import CSV or JSON"
+            title="Import CSV or JSON"
+            onClick={() => openDialog({ kind: "import" })}
+          >
+            <Icon icon={Upload01Icon} />
+          </Button>
+        </div>
+      )}
 
       <div className="min-h-0 flex-1 overflow-y-auto p-1.5">
         {dbId && schema && (
@@ -411,29 +393,6 @@ export function Sidebar({ dbId, schema, onNavigate, className }: SidebarProps) {
           </>
         )}
       </div>
-
-      {dbId && (
-        <div className="flex gap-2 border-t border-hairline p-2">
-          <Button
-            variant="secondary"
-            className="flex-1"
-            onClick={() => {
-              openQuery();
-              onNavigate?.();
-            }}
-          >
-            <Icon icon={CommandLineIcon} /> New query
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Import CSV or JSON"
-            onClick={() => openDialog({ kind: "import" })}
-          >
-            <Icon icon={Upload01Icon} />
-          </Button>
-        </div>
-      )}
     </nav>
   );
 }

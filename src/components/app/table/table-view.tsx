@@ -4,8 +4,6 @@ import {
   Delete02Icon,
   PlusSignIcon,
   RefreshIcon,
-  Rows2Icon,
-  Rows3Icon,
   Search01Icon,
   Upload01Icon,
 } from "@hugeicons/core-free-icons";
@@ -66,7 +64,6 @@ export function TableView({ dbId, tabId, relation, schema, view }: TableViewProp
   const updateView = useWorkspace((s) => s.updateView);
   const openTable = useWorkspace((s) => s.openTable);
   const density = useWorkspace((s) => s.density);
-  const setDensity = useWorkspace((s) => s.setDensity);
   const openDialog = useDialogs((s) => s.open);
   const run = useRunStatements();
 
@@ -293,14 +290,6 @@ export function TableView({ dbId, tabId, relation, schema, view }: TableViewProp
                 onChange={(filters, match) => patch({ filters, match, page: 0 })}
               />
               <ColumnsMenu columns={columnNames} layout={view} onChange={patch} />
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setDensity(density === "compact" ? "comfortable" : "compact")}
-              >
-                {density === "compact" ? <Icon icon={Rows3Icon} /> : <Icon icon={Rows2Icon} />}
-                {density === "compact" ? "Comfortable" : "Compact"}
-              </Button>
               <Button
                 variant="ghost"
                 size="sm"
