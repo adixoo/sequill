@@ -1,0 +1,638 @@
+//! `sequill-cli`: Sequill's SQLite databases from the command line. Every command prints JSON
+//! on stdout (errors as {"error": …} on stderr, exit code 1), so AI agents can drive it; the
+//! web UI (`start`, then `ui`) is for people. Run `sequill-cli guide` for the full manual.
+
+mod daemon;
+mod ops;
+mod server;
+
+use clap::{Parser, Subcommand};
+use ops::{Format, ShowArgs, ShowView};
+use sequill_core::CellValue;
+use sequill_core::filter::{Filter, FilterMatch};
+use sequill_core::rows::Sort;
+use serde_json::{Value, json};
+use std::io::Read;
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+
+/// The manual for agents, printed by `guide` and installed by `install-skill`.
+const SKILL: &str = include_str!("../../../skills/sequill-cli/SKILL.md");
+
+#[derive(Parser)]
+#[command(
+    name = "sequill-cli",
+    version,
+    about = "Sequill's SQLite databases for people (web UI) and AI agents (JSON CLI). Run `sequill-cli guide` for the full manual."
+)]
+struct Cli {
+    /// The data folder (default: the Sequill desktop app's, or $SEQUILL_DATA_DIR).
+    #[arg(long, global = true, value_name = "PATH")]
+    data_dir: Option<PathBuf>,
+    /// Indent JSON output for people.
+    #[arg(long, global = true)]
+    pretty: bool,
+    #[command(subcommand)]
+    command: Cmd,
+}
+
+#[derive(Subcommand)]
+enum Cmd {
+    /// Versions of the CLI and SQLite, and the data folder.
+    Version,
+    /// Whether the web server runs: pid, port, URL, version, uptime, open tabs.
+    Status,
+    /// Start the web server in the background (it runs until `stop`).
+    Start {
+        #[arg(long, default_value_t = daemon::DEFAULT_PORT)]
+        port: u16,
+    },
+    /// Stop the web server.
+    Stop,
+    /// Stop the web server, then start it again.
+    Restart {
+        #[arg(long, default_value_t = daemon::DEFAULT_PORT)]
+        port: u16,
+    },
+    /// Run the web server in the foreground until Ctrl+C (`start` runs this in the background).
+    Serve {
+        #[arg(long, default_value_t = daemon::DEFAULT_PORT)]
+        port: u16,
+    },
+    /// Open the web UI in the browser, starting the server if needed.
+    Ui {
+        #[arg(long, default_value_t = daemon::DEFAULT_PORT)]
+        port: u16,
+    },
+    /// List, create, rename, delete or export databases.
+    #[command(subcommand)]
+    Db(DbCmd),
+    /// Add a SQLite file to the list, edited where it is (no copy is made).
+    Open { path: PathBuf },
+    /// Run one read-only statement (SELECT, WITH, PRAGMA, EXPLAIN).
+    Query {
+        /// Database id or name.
+        db: String,
+        sql: String,
+        /// A value for the next `?`, as JSON (5, "5", null); anything else is text.
+        #[arg(short, long = "param")]
+        params: Vec<String>,
+        /// Most rows to return.
+        #[arg(long, default_value_t = ops::DEFAULT_MAX_ROWS)]
+        max_rows: usize,
+    },
+    /// Run a SQL script as one transaction: all of it or none of it.
+    Exec {
+        db: String,
+        /// The script; or use --file.
+        sql: Option<String>,
+        /// Read the script from a file ("-" for stdin).
+        #[arg(long, conflicts_with = "sql")]
+        file: Option<PathBuf>,
+        #[arg(long, default_value_t = ops::DEFAULT_MAX_ROWS)]
+        max_rows: usize,
+    },
+    /// Tables, views, indexes and triggers with columns and SQL, plus the unsaved design.
+    Schema { db: String },
+    /// Edit the schema designer's unsaved design (the user saves it in the web UI).
+    #[command(subcommand)]
+    Design(DesignCmd),
+    /// The database as a SQL script (schema and rows).
+    Dump {
+        db: String,
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
+    /// Add rows from a CSV or JSON file to an existing table.
+    Import {
+        db: String,
+        table: String,
+        #[arg(long)]
+        file: PathBuf,
+        /// Default: from the file's extension.
+        #[arg(long, value_enum)]
+        format: Option<Format>,
+    },
+    /// Write a read-only query's rows (all of them) as CSV or JSON.
+    Export {
+        db: String,
+        #[arg(long)]
+        sql: String,
+        #[arg(long, value_enum, default_value = "csv")]
+        format: Format,
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
+    /// New database with the structure of a SQLite file or another database's schema script.
+    SchemaImport {
+        /// Name of the new database.
+        name: String,
+        #[arg(long)]
+        file: PathBuf,
+        /// postgresql, mysql, mssql, duckdb, sqlite or generic.
+        #[arg(long, default_value = "generic")]
+        dialect: String,
+    },
+    /// A database's schema as CREATE statements for sqlite, postgresql, mysql, mssql or duckdb.
+    SchemaExport {
+        db: String,
+        #[arg(long)]
+        target: String,
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
+    /// Show a database, table, query or the schema page in the open web UI.
+    Show {
+        db: String,
+        /// Default: table with --table, query with --sql, else editor.
+        #[arg(long, value_enum)]
+        view: Option<ShowView>,
+        #[arg(long)]
+        table: Option<String>,
+        /// SQL for a new query tab (not run).
+        #[arg(long)]
+        sql: Option<String>,
+        /// A filter as JSON: {"column":"city","op":"eq","value":"Delhi"}.
+        #[arg(long = "filter")]
+        filters: Vec<String>,
+        /// Whether all filters must match, or any one.
+        #[arg(long = "match", default_value = "all")]
+        matching: String,
+        /// Text to look for in every column.
+        #[arg(long)]
+        search: Option<String>,
+        /// Sort by a column: "name" or "name:desc".
+        #[arg(long)]
+        sort: Vec<String>,
+    },
+    /// What agents did through the CLI, newest first.
+    Activity {
+        #[arg(long, default_value_t = 50)]
+        limit: usize,
+        /// Forget the whole history instead.
+        #[arg(long)]
+        clear: bool,
+    },
+    /// Print the manual for AI agents.
+    Guide,
+    /// Install the manual as a skill for AI agents (default: Claude Code's skills folder).
+    InstallSkill {
+        /// The skills folder to install into (a `sequill-cli` folder is made in it).
+        #[arg(long)]
+        dir: Option<PathBuf>,
+    },
+}
+
+#[derive(Subcommand)]
+enum DbCmd {
+    /// Every database and design.
+    List,
+    /// A new SQLite database, or with --dialect a design for another database.
+    Create {
+        name: String,
+        /// postgresql, mysql, mssql or duckdb: a schema design, not a SQLite database.
+        #[arg(long)]
+        dialect: Option<String>,
+        /// A SQL file to run in the new database.
+        #[arg(long)]
+        seed: Option<PathBuf>,
+    },
+    Rename {
+        db: String,
+        name: String,
+    },
+    /// Delete a database Sequill keeps; a file opened in place only leaves the list.
+    Delete {
+        db: String,
+    },
+    /// Write a consistent copy of the database file.
+    Export {
+        db: String,
+        #[arg(long)]
+        out: PathBuf,
+    },
+}
+
+#[derive(Subcommand)]
+enum DesignCmd {
+    /// Replace the unsaved design if it is still at --version (from `schema`).
+    Set {
+        db: String,
+        #[arg(long)]
+        version: i64,
+        /// The draft as JSON, or @file to read it from a file.
+        #[arg(long)]
+        draft: String,
+    },
+}
+
+/// What a command printed: JSON, or text such as SQL or CSV.
+enum Output {
+    Json(Value),
+    Text(String),
+}
+
+type Outcome = Result<Output, String>;
+
+fn main() -> ExitCode {
+    let cli = Cli::parse();
+    let Some(dir) = cli.data_dir.clone().or_else(sequill_core::default_data_dir) else {
+        return fail(
+            &json!({ "error": "Could not find the data folder; pass --data-dir" }),
+            cli.pretty,
+        );
+    };
+    match run(cli.command, &dir) {
+        Ok(Output::Json(value)) => {
+            println!("{}", render(&value, cli.pretty));
+            ExitCode::SUCCESS
+        }
+        Ok(Output::Text(text)) => {
+            print!("{text}");
+            ExitCode::SUCCESS
+        }
+        Err(error) => fail(&json!({ "error": error }), cli.pretty),
+    }
+}
+
+fn render(value: &Value, pretty: bool) -> String {
+    if pretty {
+        serde_json::to_string_pretty(value)
+    } else {
+        serde_json::to_string(value)
+    }
+    .expect("JSON renders")
+}
+
+fn fail(error: &Value, pretty: bool) -> ExitCode {
+    eprintln!("{}", render(error, pretty));
+    ExitCode::FAILURE
+}
+
+fn read_file(path: &Path) -> Result<Vec<u8>, String> {
+    if path == Path::new("-") {
+        let mut bytes = Vec::new();
+        std::io::stdin()
+            .read_to_end(&mut bytes)
+            .map_err(|e| format!("Can't read stdin: {e}"))?;
+        return Ok(bytes);
+    }
+    std::fs::read(path).map_err(|e| format!("Can't read {}: {e}", path.display()))
+}
+
+fn read_text(path: &Path) -> Result<String, String> {
+    String::from_utf8(read_file(path)?).map_err(|_| format!("{} isn't UTF-8 text", path.display()))
+}
+
+/// Writes `bytes` to `out` and says so, or returns the text to print.
+fn write_or_print(text: String, out: Option<&Path>) -> Outcome {
+    match out {
+        Some(out) => write_file(out, text.as_bytes()),
+        None => Ok(Output::Text(text)),
+    }
+}
+
+fn write_file(out: &Path, bytes: &[u8]) -> Outcome {
+    std::fs::write(out, bytes).map_err(|e| format!("Can't write {}: {e}", out.display()))?;
+    Ok(Output::Json(
+        json!({ "written": out, "bytes": bytes.len() }),
+    ))
+}
+
+/// A `--param`: JSON when it parses as a cell value, otherwise the text itself.
+fn param(raw: &str) -> CellValue {
+    serde_json::from_str(raw).unwrap_or_else(|_| CellValue::Text(raw.to_owned()))
+}
+
+fn sort(raw: &str) -> Sort {
+    match raw.rsplit_once(':') {
+        Some((column, dir))
+            if dir.eq_ignore_ascii_case("desc") || dir.eq_ignore_ascii_case("asc") =>
+        {
+            Sort {
+                column: column.to_owned(),
+                desc: dir.eq_ignore_ascii_case("desc"),
+            }
+        }
+        _ => Sort {
+            column: raw.to_owned(),
+            desc: false,
+        },
+    }
+}
+
+/// Runs a data command and adds it to the activity history the web UI shows.
+fn recorded(
+    dir: &Path,
+    tool: &str,
+    db: Option<&str>,
+    sql: Option<&str>,
+    details: Option<Value>,
+    work: impl FnOnce() -> Outcome,
+) -> Outcome {
+    let outcome = work();
+    let result = outcome.as_ref().map(|_| ()).map_err(Clone::clone);
+    ops::record(dir, tool, db, sql, details, result);
+    outcome
+}
+
+fn json_out(result: sequill_core::Result<Value>) -> Outcome {
+    result.map(Output::Json).map_err(|e| e.to_string())
+}
+
+fn run(command: Cmd, dir: &Path) -> Outcome {
+    match command {
+        Cmd::Version => Ok(Output::Json(json!({
+            "name": "sequill-cli",
+            "version": env!("CARGO_PKG_VERSION"),
+            "sqliteVersion": sequill_core::sqlite_version(),
+            "dataDir": dir,
+        }))),
+        Cmd::Status => Ok(Output::Json(daemon::status(dir))),
+        Cmd::Start { port } => daemon::start(dir, port).map(Output::Json),
+        Cmd::Stop => daemon::stop(dir).map(Output::Json),
+        Cmd::Restart { port } => {
+            daemon::stop(dir)?;
+            daemon::start(dir, port).map(Output::Json)
+        }
+        Cmd::Serve { port } => {
+            let runtime = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
+            runtime.block_on(server::serve(dir.to_owned(), port))?;
+            Ok(Output::Json(json!({ "stopped": true })))
+        }
+        Cmd::Ui { port } => {
+            let url = match daemon::url(dir) {
+                Some(url) => url,
+                None => {
+                    daemon::start(dir, port)?;
+                    daemon::url(dir).ok_or("The server started but doesn't answer")?
+                }
+            };
+            daemon::open_browser(&url)?;
+            Ok(Output::Json(json!({ "opened": url })))
+        }
+        Cmd::Db(DbCmd::List) => recorded(dir, "list_databases", None, None, None, || {
+            json_out(ops::list(dir))
+        }),
+        Cmd::Db(DbCmd::Create {
+            name,
+            dialect,
+            seed,
+        }) => {
+            let details = json!({ "name": name, "dialect": dialect });
+            recorded(dir, "create_database", None, None, Some(details), || {
+                let seed = seed.as_deref().map(read_text).transpose()?;
+                json_out(ops::create(dir, &name, dialect.as_deref(), seed.as_deref()))
+            })
+        }
+        Cmd::Db(DbCmd::Rename { db, name }) => recorded(
+            dir,
+            "rename_database",
+            Some(&db),
+            None,
+            Some(json!({ "name": name })),
+            || json_out(ops::rename(dir, &db, &name)),
+        ),
+        Cmd::Db(DbCmd::Delete { db }) => {
+            recorded(dir, "delete_database", Some(&db), None, None, || {
+                json_out(ops::delete(dir, &db))
+            })
+        }
+        Cmd::Db(DbCmd::Export { db, out }) => recorded(
+            dir,
+            "export_database",
+            Some(&db),
+            None,
+            Some(json!({ "out": out })),
+            || {
+                write_file(
+                    &out,
+                    &ops::export_file(dir, &db).map_err(|e| e.to_string())?,
+                )
+            },
+        ),
+        Cmd::Open { path } => recorded(
+            dir,
+            "open_database",
+            None,
+            None,
+            Some(json!({ "path": path })),
+            || json_out(ops::open(dir, &path)),
+        ),
+        Cmd::Query {
+            db,
+            sql,
+            params,
+            max_rows,
+        } => {
+            let params: Vec<CellValue> = params.iter().map(|p| param(p)).collect();
+            recorded(dir, "query", Some(&db), Some(&sql), None, || {
+                json_out(ops::query(dir, &db, &sql, &params, Some(max_rows)))
+            })
+        }
+        Cmd::Exec {
+            db,
+            sql,
+            file,
+            max_rows,
+        } => {
+            let script = match (sql, file) {
+                (Some(sql), _) => sql,
+                (None, Some(file)) => read_text(&file)?,
+                (None, None) => {
+                    return Err("Give the SQL, or --file <path> (\"-\" for stdin)".into());
+                }
+            };
+            recorded(dir, "execute", Some(&db), Some(&script), None, || {
+                json_out(ops::exec(dir, &db, &script, Some(max_rows)))
+            })
+        }
+        Cmd::Schema { db } => recorded(dir, "get_schema", Some(&db), None, None, || {
+            json_out(ops::schema(dir, &db))
+        }),
+        Cmd::Design(DesignCmd::Set { db, version, draft }) => {
+            let text = match draft.strip_prefix('@') {
+                Some(path) => read_text(Path::new(path))?,
+                None => draft,
+            };
+            let draft = serde_json::from_str(&text).map_err(|e| format!("Bad draft: {e}"))?;
+            recorded(
+                dir,
+                "set_design",
+                Some(&db),
+                None,
+                Some(json!({ "version": version })),
+                || json_out(ops::design_set(dir, &db, version, &draft)),
+            )
+        }
+        Cmd::Dump { db, out } => recorded(dir, "dump", Some(&db), None, None, || {
+            write_or_print(
+                ops::dump(dir, &db).map_err(|e| e.to_string())?,
+                out.as_deref(),
+            )
+        }),
+        Cmd::Import {
+            db,
+            table,
+            file,
+            format,
+        } => {
+            let format = format.unwrap_or_else(|| Format::of(&file));
+            recorded(
+                dir,
+                "import_rows",
+                Some(&db),
+                None,
+                Some(json!({ "table": table, "file": file })),
+                || {
+                    json_out(ops::import_rows(
+                        dir,
+                        &db,
+                        &table,
+                        &read_file(&file)?,
+                        format,
+                    ))
+                },
+            )
+        }
+        Cmd::Export {
+            db,
+            sql,
+            format,
+            out,
+        } => recorded(dir, "export_rows", Some(&db), Some(&sql), None, || {
+            write_or_print(
+                ops::export_rows(dir, &db, &sql, format).map_err(|e| e.to_string())?,
+                out.as_deref(),
+            )
+        }),
+        Cmd::SchemaImport {
+            name,
+            file,
+            dialect,
+        } => recorded(
+            dir,
+            "import_schema",
+            Some(&name),
+            None,
+            Some(json!({ "dialect": dialect, "file": file })),
+            || json_out(ops::import_schema(dir, &name, &dialect, &read_file(&file)?)),
+        ),
+        Cmd::SchemaExport { db, target, out } => recorded(
+            dir,
+            "export_schema",
+            Some(&db),
+            None,
+            Some(json!({ "target": target })),
+            || {
+                write_or_print(
+                    ops::export_schema(dir, &db, &target).map_err(|e| e.to_string())?,
+                    out.as_deref(),
+                )
+            },
+        ),
+        Cmd::Show {
+            db,
+            view,
+            table,
+            sql,
+            filters,
+            matching,
+            search,
+            sort: sorts,
+        } => {
+            let filters = filters
+                .iter()
+                .map(|f| {
+                    serde_json::from_str::<Filter>(f).map_err(|e| format!("Bad --filter {f}: {e}"))
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            let matching: FilterMatch =
+                serde_json::from_value(json!(matching)).map_err(|_| "--match is all or any")?;
+            let view = view.unwrap_or(if table.is_some() {
+                ShowView::Table
+            } else if sql.is_some() {
+                ShowView::Query
+            } else {
+                ShowView::Editor
+            });
+            let args = ShowArgs {
+                database: db,
+                view,
+                table,
+                filters,
+                matching,
+                search,
+                sort: sorts.iter().map(|s| sort(s)).collect(),
+                sql,
+            };
+            let details = json!({ "view": view, "table": args.table });
+            recorded(
+                dir,
+                "show_in_app",
+                Some(&args.database),
+                args.sql.as_deref(),
+                Some(details),
+                || {
+                    let checked = ops::show_request(dir, &args).map_err(|e| e.to_string())?;
+                    daemon::show(dir, &checked["request"])?;
+                    Ok(Output::Json(
+                        json!({ "shown": true, "database": checked["database"], "view": view }),
+                    ))
+                },
+            )
+        }
+        Cmd::Activity { limit, clear } => json_out(if clear {
+            ops::clear_activity(dir)
+        } else {
+            ops::activity(dir, limit)
+        }),
+        Cmd::Guide => Ok(Output::Text(SKILL.to_owned())),
+        Cmd::InstallSkill { dir: skills } => {
+            let skills = match skills {
+                Some(skills) => skills,
+                None => std::env::home_dir()
+                    .ok_or("Can't find the home folder; pass --dir")?
+                    .join(".claude")
+                    .join("skills"),
+            };
+            let folder = skills.join("sequill-cli");
+            std::fs::create_dir_all(&folder)
+                .map_err(|e| format!("Can't create {}: {e}", folder.display()))?;
+            let file = folder.join("SKILL.md");
+            std::fs::write(&file, SKILL)
+                .map_err(|e| format!("Can't write {}: {e}", file.display()))?;
+            Ok(Output::Json(json!({ "installed": file })))
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_params_as_json_or_text() {
+        assert_eq!(param("5"), CellValue::Integer(5));
+        assert_eq!(param("\"5\""), CellValue::Text("5".into()));
+        assert_eq!(param("null"), CellValue::Null);
+        assert_eq!(param("Delhi"), CellValue::Text("Delhi".into()));
+    }
+
+    #[test]
+    fn reads_sort_keys() {
+        assert!(sort("name:desc").desc);
+        assert!(!sort("name").desc);
+        assert_eq!(
+            sort("time:12").column,
+            "time:12",
+            "only asc/desc are directions"
+        );
+    }
+
+    #[test]
+    fn the_cli_definition_is_valid() {
+        use clap::CommandFactory;
+        Cli::command().debug_assert();
+    }
+}

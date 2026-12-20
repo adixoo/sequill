@@ -1,0 +1,543 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/*
+ * Pastel Quill tokens (DESIGN.md, section 7). Light is :root, dark is .dark.
+ * Components use roles (canvas, surface, ink, mint-ink…) and density tokens, never raw values.
+ */
+:root {
+  /* Pastels: fills, washes, strokes. Same in both themes. */
+  --peach: #ffb3a1;
+  --butter: #f5e1a4;
+  --mint: #a6e3c4;
+  --sky: #a9c9ff;
+  --lilac: #cbb6ff;
+  --rose: #f6a8c6;
+
+  /* Change marks for unsaved edits: brighter than mint and sky so they read apart. */
+  --added: #6ee7a1;
+  --edited: #7cacff;
+
+  /* Radius scale; Tailwind's rounded-* and shadcn read these. Nothing above 16px. */
+  --radius-xs: 4px; /* keys, checkboxes, skeleton bars */
+  --radius-sm: 6px; /* menu items, tooltips */
+  --radius-md: 8px; /* buttons, inputs, selects, notices */
+  --radius-lg: 8px; /* the shadcn control radius (--radius) */
+  --radius-xl: 12px; /* cards, dialogs, menus, popovers */
+  --radius-frame: 16px; /* the app's working sheet */
+  --radius-pill: 9999px; /* chips, badges, switches, segmented track */
+
+  --dur-instant: 100ms;
+  --dur-quick: 200ms;
+  --dur-base: 400ms;
+  --dur-slow: 700ms;
+  --dur-draw: 600ms;
+  --dur-write: 800ms;
+  --dur-scene: 1200ms;
+  --dur-hold: 2500ms;
+  --stagger-row: 70ms;
+  --stagger-char: 28ms;
+
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-move: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-exit: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-draw: cubic-bezier(0.45, 0, 0.2, 1);
+
+  /* Stacking order: popovers sit above dialogs because they open from them. */
+  --z-sticky: 10;
+  --z-header: 20;
+  --z-overlay: 40;
+  --z-popover: 50;
+  --z-toast: 60;
+  --z-tooltip: 70;
+
+  --on-accent: #18181b;
+  --on-inverse: #ececef;
+  --on-inverse-soft: #a1a1a9;
+}
+
+/* Light (default) */
+:root {
+  --canvas: #f7f7f8;
+  --surface: #ffffff;
+  --raised: #f1f1f3;
+  --active: #eaeaed;
+  --rule: #ebebee;
+  --hairline: #dedee3;
+  --strong: #aeaeb6; /* control borders: soft (2.2:1 on surface); focus adds the Cobalt border */
+  --decor: #a1a1a9;
+  --inverse: #26262b;
+  --ink: #18181b;
+  --ink-soft: #45454c;
+  --ink-muted: #63636b;
+
+  --peach-ink: #a8432b;
+  --butter-ink: #7d6200;
+  --mint-ink: #1d7550;
+  --sky-ink: #2d5cad;
+  --lilac-ink: #6646c2;
+  --rose-ink: #a83866;
+  --added-ink: #146c36;
+  --edited-ink: #1d4fc4;
+
+  --peach-wash: #ffb3a147;
+  --butter-wash: #f5e1a466;
+  --mint-wash: #a6e3c44d;
+  --sky-wash: #a9c9ff4d;
+  --lilac-wash: #cbb6ff4d;
+  --rose-wash: #f6a8c64d;
+  --added-wash: #6ee7a140;
+  --edited-wash: #7cacff40;
+
+  --row-selected: #e4edfd;
+  /* Scrollbar thumb: gray structure, 3:1 against every surface it can sit on. */
+  --scrollbar-thumb: #7e7e86;
+  --scrollbar-thumb-hover: var(--ink-muted);
+  --annotate: var(--butter-ink);
+  --annotate-stroke: #96750a;
+  --backdrop: rgb(10 10 10 / 32%);
+  --shadow-sm: 0 1px 2px rgb(24 24 27 / 5%);
+  --shadow-md: 0 4px 12px rgb(24 24 27 / 8%);
+  --shadow-float: 0 12px 32px rgb(24 24 27 / 12%);
+  color-scheme: light;
+}
+
+/* Dark: neutral charcoal, never black; the working sheet sits one step darker than its frame. */
+.dark {
+  --canvas: #202020;
+  --surface: #191919;
+  --raised: #262626;
+  --active: #2e2e2e;
+  --rule: #242424;
+  --hairline: #303030;
+  --strong: #505050;
+  --decor: #6b6b6b;
+  --inverse: #232323;
+  --ink: #ededed;
+  --ink-soft: #c4c4c4;
+  --ink-muted: #a0a0a0;
+
+  --peach-ink: var(--peach);
+  --butter-ink: var(--butter);
+  --mint-ink: var(--mint);
+  --sky-ink: var(--sky);
+  --lilac-ink: var(--lilac);
+  --rose-ink: var(--rose);
+  --added-ink: var(--added);
+  --edited-ink: var(--edited);
+
+  --peach-wash: #ffb3a124;
+  --butter-wash: #f5e1a424;
+  --mint-wash: #a6e3c424;
+  --sky-wash: #a9c9ff24;
+  --lilac-wash: #cbb6ff24;
+  --rose-wash: #f6a8c624;
+  --added-wash: #6ee7a124;
+  --edited-wash: #7cacff24;
+
+  --row-selected: #212b38;
+  --scrollbar-thumb: #6b6b6b;
+  --scrollbar-thumb-hover: #a0a0a0;
+  --annotate: var(--butter);
+  --annotate-stroke: var(--butter);
+  --backdrop: rgb(0 0 0 / 55%);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 30%);
+  --shadow-md: 0 4px 12px rgb(0 0 0 / 35%);
+  --shadow-float: 0 12px 32px rgb(0 0 0 / 45%);
+  color-scheme: dark;
+}
+
+/* Density: comfortable by default; compact inside [data-density="compact"]. Only sizes change. */
+:root,
+[data-density="comfortable"] {
+  --control-sm: 32px;
+  --control: 36px;
+  --control-lg: 40px;
+  --control-px: 14px;
+  --control-gap: 8px;
+  --control-fs: 0.875rem;
+  --control-weight: 600;
+  /* default button height: comfortable areas (dialogs, empty states) use the sm control */
+  --button: var(--control-sm);
+  --icon: 16px;
+  --check: 16px;
+  --switch-h: 20px;
+  --row: 40px;
+  --row-head: 36px;
+  --cell-px: 12px;
+  --nav-row: 32px;
+  --pill-h: 22px;
+  --pad-panel: 24px;
+  --pad-card: 24px;
+  --gap: 16px;
+  --text-ui: 0.875rem;
+  --text-small: 0.75rem;
+  --text-cell: 0.875rem;
+  --title-app: 1.375rem;
+}
+[data-density="compact"] {
+  --control-sm: 26px;
+  --control: 30px;
+  --control-lg: 34px;
+  --control-px: 12px;
+  --control-gap: 6px;
+  --control-fs: 0.8125rem;
+  --control-weight: 500;
+  --button: var(--control);
+  --icon: 14px;
+  --check: 14px;
+  --switch-h: 16px;
+  --row: 30px;
+  --row-head: 28px;
+  --cell-px: 8px;
+  --nav-row: 28px;
+  --pill-h: 18px;
+  --pad-panel: 16px;
+  --pad-card: 16px;
+  --gap: 12px;
+  --text-ui: 0.8125rem;
+  --text-small: 0.6875rem;
+  --text-cell: 0.8125rem;
+  --title-app: 1.125rem;
+}
+/* Compact is a desktop density: touch targets stay at least 40px. */
+@media (pointer: coarse) {
+  [data-density="compact"] {
+    --control-sm: 32px;
+    --control: 40px;
+    --control-lg: 40px;
+  }
+  /* fields and calm-area buttons are comfortable sm, so it carries the touch target too */
+  [data-density="comfortable"] {
+    --control-sm: 40px;
+  }
+}
+
+/* Meaning aliases */
+:root,
+.dark {
+  --positive: var(--mint-ink);
+  --negative: var(--rose-ink);
+  --caution: var(--butter-ink);
+  --code-keyword: var(--lilac-ink);
+  --code-string: var(--mint-ink);
+  --code-number: var(--peach-ink);
+  --code-fn: var(--sky-ink);
+  --code-comment: var(--ink-muted);
+  --code-punct: var(--ink-soft);
+}
+
+@custom-variant dark (&:is(.dark *));
+
+/* shadcn/ui variables mapped onto Quill roles */
+:root,
+.dark {
+  --background: var(--canvas);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--raised);
+  --popover-foreground: var(--ink);
+  --primary: var(--ink);
+  --primary-foreground: var(--canvas);
+  --secondary: var(--raised);
+  --secondary-foreground: var(--ink);
+  --muted: var(--active);
+  --muted-foreground: var(--ink-muted);
+  --accent: var(--active);
+  --accent-foreground: var(--ink);
+  --destructive: var(--rose-ink);
+  --border: var(--hairline);
+  --input: var(--strong);
+  --ring: var(--sky-ink);
+  --chart-1: var(--peach);
+  --chart-2: var(--sky);
+  --chart-3: var(--mint);
+  --chart-4: var(--lilac);
+  --chart-5: var(--rose);
+  --radius: var(--radius-lg);
+  --sidebar: var(--canvas);
+  --sidebar-foreground: var(--ink);
+  --sidebar-primary: var(--ink);
+  --sidebar-primary-foreground: var(--canvas);
+  --sidebar-accent: var(--active);
+  --sidebar-accent-foreground: var(--ink);
+  --sidebar-border: var(--hairline);
+  --sidebar-ring: var(--sky-ink);
+}
+
+@theme inline {
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --font-hand: "Caveat", "Segoe Print", "Bradley Hand", cursive;
+  --font-heading: var(--font-sans);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Quill roles as Tailwind colours: bg-surface, text-ink-soft, bg-mint-wash… */
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-active: var(--active);
+  --color-rule: var(--rule);
+  --color-hairline: var(--hairline);
+  --color-inverse: var(--inverse);
+  --color-on-inverse: var(--on-inverse);
+  --color-on-inverse-soft: var(--on-inverse-soft);
+  --color-strong: var(--strong);
+  --color-decor: var(--decor);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-muted: var(--ink-muted);
+  --color-on-accent: var(--on-accent);
+  --color-row-selected: var(--row-selected);
+  --color-annotate: var(--annotate);
+  --color-positive: var(--positive);
+  --color-negative: var(--negative);
+  --color-caution: var(--caution);
+  --color-peach: var(--peach);
+  --color-butter: var(--butter);
+  --color-mint: var(--mint);
+  --color-sky: var(--sky);
+  --color-lilac: var(--lilac);
+  --color-rose: var(--rose);
+  --color-added: var(--added);
+  --color-edited: var(--edited);
+  --color-peach-ink: var(--peach-ink);
+  --color-butter-ink: var(--butter-ink);
+  --color-mint-ink: var(--mint-ink);
+  --color-sky-ink: var(--sky-ink);
+  --color-lilac-ink: var(--lilac-ink);
+  --color-rose-ink: var(--rose-ink);
+  --color-added-ink: var(--added-ink);
+  --color-edited-ink: var(--edited-ink);
+  --color-peach-wash: var(--peach-wash);
+  --color-butter-wash: var(--butter-wash);
+  --color-mint-wash: var(--mint-wash);
+  --color-sky-wash: var(--sky-wash);
+  --color-lilac-wash: var(--lilac-wash);
+  --color-rose-wash: var(--rose-wash);
+  --color-added-wash: var(--added-wash);
+  --color-edited-wash: var(--edited-wash);
+
+  /* rounded-xs…xl come from the radius tokens above (unlayered, so they win). */
+  --radius-frame: var(--radius-frame);
+
+  /* Elevation: shadow-sm (active segment), shadow-md (hero card), shadow-float (menus, dialogs). */
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-float);
+  --shadow-float: var(--shadow-float);
+
+  --ease-enter: var(--ease-enter);
+  --ease-move: var(--ease-move);
+  --ease-exit: var(--ease-exit);
+  --ease-pop: var(--ease-pop);
+  --ease-draw: var(--ease-draw);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  ::selection {
+    background: var(--sky-wash);
+  }
+
+  /*
+   * Scrollbars: thin, pill thumb in the gray ladder, transparent track. On
+   * pointer devices a scrollbar only shows while its own scroll area is hovered
+   * or holds keyboard focus. Touch devices keep the browser's overlay bars.
+   */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
+  @media (hover: hover) {
+    * {
+      scrollbar-color: transparent transparent;
+      transition: scrollbar-color var(--dur-quick) var(--ease-enter);
+    }
+    *:hover,
+    *:focus-within {
+      scrollbar-color: var(--scrollbar-thumb) transparent;
+    }
+    /* Dialogs take focus when they open, so they show scrollbars on hover only. */
+    :is([role="dialog"], [role="alertdialog"]):not(:hover),
+    :is([role="dialog"], [role="alertdialog"]):not(:hover) * {
+      scrollbar-color: transparent transparent;
+    }
+  }
+  /* Browsers without scrollbar-color (older Safari) use the WebKit pseudo-elements. */
+  @supports not (scrollbar-color: auto) {
+    ::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      border: 2px solid transparent;
+      border-radius: var(--radius-pill);
+      background-clip: padding-box;
+      background-color: var(--scrollbar-thumb);
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background-color: var(--scrollbar-thumb-hover);
+    }
+    @media (hover: hover) {
+      ::-webkit-scrollbar-thumb {
+        background-color: transparent;
+      }
+      :hover::-webkit-scrollbar-thumb,
+      :focus-within::-webkit-scrollbar-thumb {
+        background-color: var(--scrollbar-thumb);
+      }
+      :is([role="dialog"], [role="alertdialog"]):not(:hover)::-webkit-scrollbar-thumb,
+      :is([role="dialog"], [role="alertdialog"]):not(:hover) ::-webkit-scrollbar-thumb {
+        background-color: transparent;
+      }
+    }
+  }
+}
+
+@layer components {
+  /* Sentence-case group label (menus, panels); never an eyebrow above a heading. */
+  .q-label {
+    font-size: var(--text-small);
+    line-height: 1.3;
+    font-weight: 500;
+  }
+  /* Table and grid header labels: small, sentence case, Ink Muted. */
+  .q-table-head {
+    font-size: var(--text-small);
+    line-height: 1.3;
+    font-weight: 500;
+    color: var(--ink-muted);
+  }
+  .q-num {
+    font-variant-numeric: tabular-nums;
+  }
+  .pn-hand {
+    font-family: var(--font-hand);
+    color: var(--annotate);
+  }
+  .pn-stroke {
+    fill: none;
+    stroke: var(--annotate-stroke);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+/* Choreography helpers (landing). Final state is the resting state, so reduced motion just skips them. */
+@keyframes pn-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes pn-write {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes pn-wash {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes pn-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+.pn-rise {
+  animation: pn-rise var(--dur-base) var(--ease-enter) both;
+  animation-delay: calc(var(--i, 0) * var(--stagger-row) + 80ms);
+}
+@keyframes pn-loader-draw {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+  55%,
+  80% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+.pn-loader-path {
+  animation: pn-loader-draw 1.6s var(--ease-draw) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pn-loader-path {
+    animation: none !important;
+    stroke-dasharray: none;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+  }
+}
