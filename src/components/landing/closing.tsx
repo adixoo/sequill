@@ -127,7 +127,7 @@ export function SiteFooter({ sections = LANDING_SECTIONS }: { sections?: [string
         />
         <div className="flex flex-col gap-2">
           <p className="font-semibold">Runs in your browser</p>
-          <p className="text-ink-soft">No server, no account. Works offline once loaded.</p>
+          <p className="text-ink-soft">Your databases stay in this browser. Works offline once loaded.</p>
           <span className="-ml-2.5">
             <ThemeToggle />
           </span>

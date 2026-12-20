@@ -18,7 +18,7 @@ import "lenis/dist/lenis.css";
 
 export const metadata: Metadata = {
   title: "Download",
-  description: `Download ${APP_NAME} for Windows, macOS and Linux, or install it from the browser. Your databases stay on your computer.`,
+  description: `${APP_NAME} for Windows, macOS and Linux opens large SQLite files in place and lets your AI assistant work in them over MCP. Or install it from the browser.`,
 };
 
 const NAV: [string, string][] = [

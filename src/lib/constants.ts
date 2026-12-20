@@ -2,6 +2,9 @@
 
 export const APP_NAME = "Sequill";
 export const APP_TAGLINE = "Your SQLite files, edited right in the browser";
+/** The site's meta description, also the web app's description in structured data. Keep it under ~155 characters. */
+export const APP_DESCRIPTION =
+  "Open a .sqlite or .db file in your browser to edit it, query it or redesign its tables. It stays on your device, and the app works offline after one visit.";
 /** The production site. The sitemap, robots.txt and structured data use it when the build has no address of its own (see lib/site-url.ts). */
 export const SITE_URL = "https://sequill.adibitz.com";
 /** Other names people search for the app by, given to search engines as alternate names in structured data. */

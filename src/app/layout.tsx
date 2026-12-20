@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Caveat, DM_Sans, JetBrains_Mono } from "next/font/google";
 import Script from "next/script";
 import { Providers } from "@/components/providers";
-import { APP_NAME, APP_TAGLINE, CLOUDFLARE_ANALYTICS, SEO_KEYWORDS } from "@/lib/constants";
+import { APP_DESCRIPTION, APP_NAME, CLOUDFLARE_ANALYTICS, SEO_KEYWORDS } from "@/lib/constants";
 import { resolveSiteUrl } from "@/lib/site-url";
 import "./globals.css";
 
@@ -29,21 +29,20 @@ const caveat = Caveat({
   preload: false,
 });
 
-const TITLE = `${APP_NAME} · offline SQLite editor`;
-const DESCRIPTION = `${APP_TAGLINE}. Open, browse and edit SQLite databases with nothing uploaded: SQLite runs in your browser and works offline.`;
+const TITLE = `${APP_NAME} · SQLite editor that runs in your browser`;
 
 const SITE_URL = resolveSiteUrl(process.env);
 
 export const metadata: Metadata = {
   ...(SITE_URL && { metadataBase: SITE_URL }),
   title: { default: TITLE, template: `%s · ${APP_NAME}` },
-  description: DESCRIPTION,
+  description: APP_DESCRIPTION,
   keywords: [...SEO_KEYWORDS],
   applicationName: APP_NAME,
   appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "black-translucent" },
   // The share image itself comes from app/opengraph-image.tsx.
-  openGraph: { type: "website", siteName: APP_NAME, title: TITLE, description: DESCRIPTION },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
+  openGraph: { type: "website", siteName: APP_NAME, title: TITLE, description: APP_DESCRIPTION },
+  twitter: { card: "summary_large_image", title: TITLE, description: APP_DESCRIPTION },
 };
 
 export const viewport: Viewport = {

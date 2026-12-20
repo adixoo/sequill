@@ -16,6 +16,14 @@ export const QUESTIONS: [string, string][] = [
     "Yes: the official SQLite build for WebAssembly, version 3.54, running in a background worker. Files it writes open in any other SQLite tool, and files from any other tool open here.",
   ],
   [
+    "Does this site track me?",
+    "It counts page visits with Cloudflare Web Analytics, which sets no cookies. Your databases and the queries you run never go to it or to any other server.",
+  ],
+  [
+    "Can I change a column’s type?",
+    "Yes. SQLite can’t change a column’s type, add a constraint or add a foreign key to an existing column in place, so the schema designer rebuilds the table for you and keeps its rows, indexes, triggers and views. It shows the SQL before anything that would drop a rule.",
+  ],
+  [
     "What do the editor and the schema designer share?",
     "The same databases and the same database menu. Open a file in either one and it is there in the other. A design you haven’t saved yet is kept as a draft for its database.",
   ],

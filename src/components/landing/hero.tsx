@@ -21,10 +21,10 @@ const KINDS = [
 
 /** Facts on the gray run, light to dark. */
 export const FACTS = [
-  "0 bytes uploaded",
-  "Works with no connection",
+  "0 bytes of your data uploaded",
+  "Works offline after one visit",
   "SQLite 3.54, in WebAssembly",
-  "No account, no server",
+  "No account needed",
   "Opens .sqlite and .db files",
 ];
 const RUN_TILE = [
@@ -48,8 +48,8 @@ export function Hero() {
           {APP_NAME}
         </h1>
         <p className="ln-statement max-w-[34ch]">
-          Browse, edit, query and draw SQLite databases in this tab, with nothing uploaded. In the
-          desktop app, your AI assistant can work in them too, over MCP.
+          Open a SQLite file in this tab to edit it, query it or redesign its tables, and it never
+          leaves your device. The desktop app lets your AI assistant work in it too, over MCP.
         </p>
       </Tile>
 

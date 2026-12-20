@@ -6,6 +6,7 @@
  */
 import {
   APP_ALT_NAMES,
+  APP_DESCRIPTION,
   APP_NAME,
   APP_TAGLINE,
   BUILT_ON,
@@ -71,7 +72,7 @@ export function homeJsonLd(origin: URL, questions: readonly [string, string][]):
       "@id": id.webApp,
       name: APP_NAME,
       ...NAMES,
-      description: `${APP_TAGLINE}. Open, browse and edit SQLite databases with nothing uploaded.`,
+      description: APP_DESCRIPTION,
       url: at(origin, "/app"),
       applicationCategory: CATEGORY,
       operatingSystem: "Any",

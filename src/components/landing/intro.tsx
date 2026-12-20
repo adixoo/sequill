@@ -20,7 +20,7 @@ export function Intro() {
         <Tile
           tone="peach"
           className="flex aspect-square items-end lg:col-span-4 lg:aspect-auto"
-          aria-label="Zero bytes leave your device"
+          aria-label="Zero bytes of your database leave your device"
           role="img"
         >
           <span aria-hidden className="ln-display pn-tnum whitespace-nowrap">
@@ -44,7 +44,7 @@ export function Intro() {
         <Tile className="col-span-2 bg-canvas px-(--ln-margin) lg:col-span-6 lg:p-10" data-reveal>
           <p className="ln-statement max-w-[44ch] font-normal">
             Opening a file copies it into this browser’s private storage, where the official SQLite
-            engine reads it. There is no server behind this page.
+            engine reads it. No server ever receives the file.
           </p>
           <p className="mt-6 max-w-[52ch]">
             The page is static files, and after your first visit it loads with no connection at all.
