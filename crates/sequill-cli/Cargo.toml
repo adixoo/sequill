@@ -4,6 +4,7 @@ description = "Sequill from the command line: SQLite databases for people (web U
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+repository = "https://github.com/adixoo/sequill-cli"
 publish = false
 
 [[bin]]

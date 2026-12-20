@@ -18,14 +18,15 @@ A database is named by its **id or its exact name** (any case). Run `db list` fi
 
 ## Check and run the web UI
 
-| Command                           | What it does                                                                                                                                    |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sequill-cli version`             | `{name, version, sqliteVersion, dataDir}`                                                                                                       |
-| `sequill-cli status`              | `{running: false, ...}` or `{running: true, pid, port, url, version, versionMatches, uptimeSeconds, openTabs, ui: {page, databaseId}, dataDir}` |
-| `sequill-cli start [--port 7380]` | Starts the server in the background; it keeps running until `stop`. Returns the status (`alreadyRunning: true` if it was).                      |
-| `sequill-cli stop`                | `{stopped, wasRunning}`                                                                                                                         |
-| `sequill-cli restart`             | Stop, then start.                                                                                                                               |
-| `sequill-cli ui`                  | Opens the web UI in the user's browser, starting the server if needed.                                                                          |
+| Command                           | What it does                                                                                                                                                                                 |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sequill-cli version`             | `{name, version, sqliteVersion, dataDir}`                                                                                                                                                    |
+| `sequill-cli info`                | `{name, version, description, about, repository, sqliteVersion, dataDir, globalOptions, commands: [{name, about, usage, args: [{name, help, default?}]}]}`: every command this build accepts |
+| `sequill-cli status`              | `{running: false, ...}` or `{running: true, pid, port, url, version, versionMatches, uptimeSeconds, openTabs, ui: {page, databaseId}, dataDir}`                                              |
+| `sequill-cli start [--port 7380]` | Starts the server in the background; it keeps running until `stop`. Returns the status (`alreadyRunning: true` if it was).                                                                   |
+| `sequill-cli stop`                | `{stopped, wasRunning}`                                                                                                                                                                      |
+| `sequill-cli restart`             | Stop, then start.                                                                                                                                                                            |
+| `sequill-cli ui`                  | Opens the web UI in the user's browser, starting the server if needed.                                                                                                                       |
 
 `openTabs` is how many browser tabs have the UI open; `ui` says which page and database the
 last one shows. Run `status` before telling the user the UI is up. If `versionMatches` is false,

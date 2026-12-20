@@ -13,6 +13,7 @@ sequill-cli db list
 sequill-cli query Shop "SELECT * FROM customer WHERE city = ?" -p Delhi
 sequill-cli exec Shop "UPDATE stock SET n = n - 1 WHERE id = 3"
 sequill-cli show Shop --table customer
+sequill-cli info           # version, what it is, and every command with its options
 sequill-cli guide          # the full manual for agents
 ```
 
@@ -50,7 +51,7 @@ There is no permission switch: whoever can run `sequill-cli` can read and change
 
 | Group     | Commands                                                                                                |
 | --------- | ------------------------------------------------------------------------------------------------------- |
-| Server    | `version`, `status`, `start [--port]`, `stop`, `restart`, `serve` (foreground), `ui`                    |
+| Server    | `version`, `info`, `status`, `start [--port]`, `stop`, `restart`, `serve` (foreground), `ui`            |
 | Databases | `db list`, `db create [--dialect] [--seed]`, `db rename`, `db delete`, `db export --out`, `open <path>` |
 | Data      | `query`, `exec [--file]`, `schema`, `dump`, `import --file`, `export --sql`                             |
 | Schemas   | `design set`, `schema-import`, `schema-export --target`                                                 |

@@ -40,6 +40,8 @@ struct Cli {
 enum Cmd {
     /// Versions of the CLI and SQLite, and the data folder.
     Version,
+    /// About sequill-cli: version, what it is, and every command with its usage.
+    Info,
     /// Whether the web server runs: pid, port, URL, version, uptime, open tabs.
     Status,
     /// Start the web server in the background (it runs until `stop`).
@@ -340,6 +342,70 @@ fn json_out(result: sequill_core::Result<Value>) -> Outcome {
     result.map(Output::Json).map_err(|e| e.to_string())
 }
 
+/// Every command, as `{name, about, usage}`, read from the command-line definition itself so
+/// the list can't drift from what the CLI accepts. Groups (`db`, `design`) list their commands.
+fn commands() -> Vec<Value> {
+    use clap::CommandFactory;
+    fn walk(command: &clap::Command, out: &mut Vec<Value>) {
+        for sub in command.get_subcommands().filter(|s| s.get_name() != "help") {
+            if sub.has_subcommands() {
+                walk(sub, out);
+                continue;
+            }
+            let name = sub.get_bin_name().unwrap_or(sub.get_name());
+            let usage = sub.clone().render_usage().to_string();
+            out.push(json!({
+                "name": name.trim_start_matches("sequill-cli "),
+                "about": sub.get_about().map(ToString::to_string),
+                "usage": usage.trim_start_matches("Usage: "),
+                "args": sub.get_arguments().filter(|a| !a.is_global_set() && a.get_id() != "help").map(arg).collect::<Vec<_>>(),
+            }));
+        }
+    }
+    /// One argument as `{name, help, default?}`: "<DB>" for a positional one, "--port <PORT>" for an option.
+    fn arg(a: &clap::Arg) -> Value {
+        let value = a
+            .get_value_names()
+            .and_then(|v| v.first())
+            .map(ToString::to_string)
+            .unwrap_or_else(|| a.get_id().as_str().to_uppercase());
+        let name = match a.get_long() {
+            Some(long) if a.get_num_args().is_some_and(|n| n.takes_values()) => {
+                format!("--{long} <{value}>")
+            }
+            Some(long) => format!("--{long}"),
+            None => format!("<{value}>"),
+        };
+        let mut out = json!({ "name": name, "help": a.get_help().map(ToString::to_string) });
+        if let Some(default) = a.get_default_values().first() {
+            out["default"] = json!(default.to_string_lossy());
+        }
+        out
+    }
+    let mut cli = Cli::command();
+    // Fills in each command's full name ("sequill-cli db create").
+    cli.build();
+    let mut out = Vec::new();
+    walk(&cli, &mut out);
+    out
+}
+
+/// What `info` prints: the project, its version and every command.
+fn info(dir: &Path) -> Value {
+    json!({
+        "name": "sequill-cli",
+        "version": env!("CARGO_PKG_VERSION"),
+        "description": env!("CARGO_PKG_DESCRIPTION"),
+        "about": "Sequill's SQLite browser and editor as one program: a web UI for people (`start`, then `ui`) and JSON commands for AI agents. It works on the same databases as the Sequill desktop app. Every command prints one JSON value on stdout; errors are {\"error\": ...} on stderr with exit code 1. Data commands work whether or not the web server runs.",
+        "repository": env!("CARGO_PKG_REPOSITORY"),
+        "sqliteVersion": sequill_core::sqlite_version(),
+        "dataDir": dir,
+        "globalOptions": ["--data-dir <PATH>", "--pretty", "--help", "--version"],
+        "manual": "sequill-cli guide",
+        "commands": commands(),
+    })
+}
+
 fn run(command: Cmd, dir: &Path) -> Outcome {
     match command {
         Cmd::Version => Ok(Output::Json(json!({
@@ -348,6 +414,7 @@ fn run(command: Cmd, dir: &Path) -> Outcome {
             "sqliteVersion": sequill_core::sqlite_version(),
             "dataDir": dir,
         }))),
+        Cmd::Info => Ok(Output::Json(info(dir))),
         Cmd::Status => Ok(Output::Json(daemon::status(dir))),
         Cmd::Start { port } => daemon::start(dir, port).map(Output::Json),
         Cmd::Stop => daemon::stop(dir).map(Output::Json),
@@ -610,6 +677,48 @@ fn run(command: Cmd, dir: &Path) -> Outcome {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn info_lists_every_command_with_its_usage() {
+        let info = info(Path::new("data"));
+        assert_eq!(info["version"], env!("CARGO_PKG_VERSION"));
+        let commands = info["commands"].as_array().unwrap();
+        let names: Vec<&str> = commands
+            .iter()
+            .map(|c| c["name"].as_str().unwrap())
+            .collect();
+        for name in [
+            "info",
+            "start",
+            "status",
+            "db create",
+            "design set",
+            "query",
+            "show",
+            "install-skill",
+        ] {
+            assert!(names.contains(&name), "{name} missing from {names:?}");
+        }
+        assert!(!names.contains(&"db"), "groups list their commands instead");
+        let create = commands.iter().find(|c| c["name"] == "db create").unwrap();
+        assert!(
+            create["usage"]
+                .as_str()
+                .unwrap()
+                .starts_with("sequill-cli db create"),
+            "{create}"
+        );
+        assert!(create["about"].is_string());
+        let args: Vec<&str> = create["args"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|a| a["name"].as_str().unwrap())
+            .collect();
+        assert_eq!(args, ["<NAME>", "--dialect <DIALECT>", "--seed <SEED>"]);
+        let start = commands.iter().find(|c| c["name"] == "start").unwrap();
+        assert_eq!(start["args"][0]["default"], "7380");
+    }
 
     #[test]
     fn reads_params_as_json_or_text() {
