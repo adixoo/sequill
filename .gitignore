@@ -52,3 +52,6 @@ next-env.d.ts
 
 # Claude Code local settings, skills and launch config
 /.claude/
+
+/.walklab
+
