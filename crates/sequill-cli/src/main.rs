@@ -19,6 +19,17 @@ use std::process::ExitCode;
 /// The manual for agents, printed by `guide` and installed by `install-skill`.
 const SKILL: &str = include_str!("../../../skills/sequill-cli/SKILL.md");
 
+/// Agents `install-skill --agent` knows: name, home folder, and the folder whose `skills` it
+/// reads, both in the user's home. Checked against each agent's docs in December 2026.
+const AGENTS: [(&str, &str, &str); 5] = [
+    ("claude", ".claude", ".claude"),
+    // Codex reads user skills from ~/.agents/skills (developers.openai.com/codex/skills).
+    ("codex", ".codex", ".agents"),
+    ("gemini", ".gemini", ".gemini"),
+    ("cursor", ".cursor", ".cursor"),
+    ("agents", ".agents", ".agents"),
+];
+
 #[derive(Parser)]
 #[command(
     name = "sequill-cli",
@@ -182,6 +193,9 @@ enum Cmd {
         /// The skills folder to install into (a `sequill-cli` folder is made in it).
         #[arg(long)]
         dir: Option<PathBuf>,
+        /// The agent whose skills folder to use; `all` is every agent whose home folder exists.
+        #[arg(long, conflicts_with = "dir", value_parser = clap::builder::PossibleValuesParser::new(AGENTS.map(|a| a.0).into_iter().chain(["all"])))]
+        agent: Option<String>,
     },
 }
 
@@ -655,23 +669,70 @@ fn run(command: Cmd, dir: &Path) -> Outcome {
             ops::activity(dir, limit)
         }),
         Cmd::Guide => Ok(Output::Text(SKILL.to_owned())),
-        Cmd::InstallSkill { dir: skills } => {
-            let skills = match skills {
-                Some(skills) => skills,
-                None => std::env::home_dir()
-                    .ok_or("Can't find the home folder; pass --dir")?
-                    .join(".claude")
-                    .join("skills"),
-            };
-            let folder = skills.join("sequill-cli");
-            std::fs::create_dir_all(&folder)
-                .map_err(|e| format!("Can't create {}: {e}", folder.display()))?;
-            let file = folder.join("SKILL.md");
-            std::fs::write(&file, SKILL)
-                .map_err(|e| format!("Can't write {}: {e}", file.display()))?;
-            Ok(Output::Json(json!({ "installed": file })))
+        Cmd::InstallSkill {
+            dir: Some(skills), ..
+        } => Ok(Output::Json(json!({ "installed": write_skill(&skills)? }))),
+        Cmd::InstallSkill { dir: None, agent } => {
+            let home = std::env::home_dir().ok_or("Can't find the home folder; pass --dir")?;
+            match agent {
+                None => Ok(Output::Json(
+                    json!({ "installed": write_skill(&home.join(".claude").join("skills"))? }),
+                )),
+                Some(agent) => {
+                    let codex_home = std::env::var_os("CODEX_HOME").map(PathBuf::from);
+                    Ok(Output::Json(install_skill_for(
+                        &agent,
+                        &home,
+                        codex_home.as_deref(),
+                    )?))
+                }
+            }
         }
     }
+}
+
+/// Writes the manual to `<skills>/sequill-cli/SKILL.md`, replacing an older copy.
+fn write_skill(skills: &Path) -> Result<PathBuf, String> {
+    let folder = skills.join("sequill-cli");
+    std::fs::create_dir_all(&folder)
+        .map_err(|e| format!("Can't create {}: {e}", folder.display()))?;
+    let file = folder.join("SKILL.md");
+    std::fs::write(&file, SKILL).map_err(|e| format!("Can't write {}: {e}", file.display()))?;
+    Ok(file)
+}
+
+/// Installs the skill for one agent in `AGENTS`, or with `all` for each one whose home folder
+/// exists, so it never makes a home folder for an agent the user doesn't have.
+fn install_skill_for(agent: &str, home: &Path, codex_home: Option<&Path>) -> Result<Value, String> {
+    // Checked before writing: installing for Codex makes ~/.agents, the `agents` home folder.
+    let targets: Vec<_> = AGENTS
+        .into_iter()
+        .filter(|(name, ..)| agent == "all" || agent == *name)
+        .map(|(name, own_home, skills_parent)| {
+            let own_home = match codex_home {
+                Some(codex_home) if name == "codex" => codex_home.to_path_buf(),
+                _ => home.join(own_home),
+            };
+            (
+                name,
+                agent != "all" || own_home.is_dir(),
+                own_home,
+                skills_parent,
+            )
+        })
+        .collect();
+    let mut installed = Vec::new();
+    let mut skipped = Vec::new();
+    for (name, present, own_home, skills_parent) in targets {
+        if !present {
+            let reason = format!("{} not found", own_home.display());
+            skipped.push(json!({ "agent": name, "reason": reason }));
+            continue;
+        }
+        let file = write_skill(&home.join(skills_parent).join("skills"))?;
+        installed.push(json!({ "agent": name, "file": file }));
+    }
+    Ok(json!({ "installed": installed, "skipped": skipped }))
 }
 
 #[cfg(test)]
@@ -737,6 +798,93 @@ mod tests {
             "time:12",
             "only asc/desc are directions"
         );
+    }
+
+    fn files(result: &Value) -> Vec<(String, PathBuf)> {
+        result["installed"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|i| {
+                (
+                    i["agent"].as_str().unwrap().to_owned(),
+                    i["file"].as_str().unwrap().into(),
+                )
+            })
+            .collect()
+    }
+
+    #[test]
+    fn installs_the_skill_in_each_agents_folder() {
+        let home = tempfile::tempdir().unwrap();
+        let home = home.path();
+        for (agent, folder) in [
+            ("claude", ".claude"),
+            ("codex", ".agents"),
+            ("gemini", ".gemini"),
+            ("cursor", ".cursor"),
+            ("agents", ".agents"),
+        ] {
+            let result = install_skill_for(agent, home, None).unwrap();
+            let file = home.join(folder).join("skills/sequill-cli/SKILL.md");
+            assert_eq!(files(&result), [(agent.to_owned(), file.clone())]);
+            assert_eq!(std::fs::read_to_string(file).unwrap(), SKILL);
+        }
+    }
+
+    #[test]
+    fn install_skill_all_skips_agents_without_a_home_folder() {
+        let home = tempfile::tempdir().unwrap();
+        let home = home.path();
+        std::fs::create_dir(home.join(".claude")).unwrap();
+        std::fs::create_dir(home.join(".gemini")).unwrap();
+        let skills = home.join(".gemini/skills/sequill-cli");
+        std::fs::create_dir_all(&skills).unwrap();
+        std::fs::write(skills.join("SKILL.md"), "old").unwrap();
+
+        let result = install_skill_for("all", home, None).unwrap();
+        let agents: Vec<String> = files(&result).into_iter().map(|(a, _)| a).collect();
+        assert_eq!(agents, ["claude", "gemini"]);
+        let skipped: Vec<&str> = result["skipped"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|s| s["agent"].as_str().unwrap())
+            .collect();
+        assert_eq!(skipped, ["codex", "cursor", "agents"]);
+        assert!(
+            result["skipped"][0]["reason"]
+                .as_str()
+                .unwrap()
+                .ends_with(".codex not found")
+        );
+        assert!(!home.join(".codex").exists() && !home.join(".agents").exists());
+        assert_eq!(
+            std::fs::read_to_string(skills.join("SKILL.md")).unwrap(),
+            SKILL,
+            "re-running updates it"
+        );
+    }
+
+    #[test]
+    fn install_skill_all_finds_codex_in_codex_home() {
+        let home = tempfile::tempdir().unwrap();
+        let codex_home = tempfile::tempdir().unwrap();
+        let result = install_skill_for("all", home.path(), Some(codex_home.path())).unwrap();
+        let file = home.path().join(".agents/skills/sequill-cli/SKILL.md");
+        assert_eq!(files(&result), [("codex".to_owned(), file)]);
+    }
+
+    #[test]
+    fn install_skill_takes_agent_or_dir_not_both() {
+        let parse = |args: &[&str]| {
+            Cli::try_parse_from(["sequill-cli", "install-skill"].iter().chain(args))
+        };
+        let both = parse(&["--agent", "codex", "--dir", "x"]).err().unwrap();
+        assert_eq!(both.kind(), clap::error::ErrorKind::ArgumentConflict);
+        assert_eq!(both.exit_code(), 2);
+        assert!(parse(&["--agent", "nobody"]).is_err());
+        assert!(parse(&["--agent", "all"]).is_ok());
     }
 
     #[test]

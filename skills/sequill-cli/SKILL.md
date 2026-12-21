@@ -16,6 +16,17 @@ runs**. If the user has the web UI open, it refreshes within a second of a chang
 
 A database is named by its **id or its exact name** (any case). Run `db list` first.
 
+## Set up
+
+So later sessions know sequill-cli without reading `guide` again:
+
+- If your agent supports skills, run `sequill-cli install-skill --agent <you>`: `claude`,
+  `codex`, `gemini`, `cursor`, `agents` (the shared `~/.agents/skills`), or `all` for every agent
+  whose home folder exists. It prints `{installed: [{agent, file}], skipped: [{agent, reason}]}`.
+  Run it again to update the skill. `--dir <skills folder>` installs into any other folder.
+- Otherwise, add one line to the project's `AGENTS.md` (or your agent's rules file):
+  "Use `sequill-cli` for SQLite databases; run `sequill-cli guide` for its commands."
+
 ## Check and run the web UI
 
 | Command                           | What it does                                                                                                                                                                                 |

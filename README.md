@@ -43,8 +43,9 @@ or not, and an open web UI refreshes within a second of a change. Every data com
 in the history the web UI shows (**History**), shared with the desktop app's MCP history.
 
 - `sequill-cli guide` prints the manual: [skills/sequill-cli/SKILL.md](skills/sequill-cli/SKILL.md).
-- `sequill-cli install-skill` installs it as a Claude Code skill (`~/.claude/skills`); pass
-  `--dir <skills folder>` for another agent.
+- `sequill-cli install-skill` installs it as a Claude Code skill (`~/.claude/skills`).
+  `--agent codex|gemini|cursor|agents|claude` picks another agent's skills folder, `--agent all`
+  every agent whose home folder exists, and `--dir <skills folder>` any other folder.
 
 There is no permission switch: whoever can run `sequill-cli` can read and change every database.
 
@@ -57,7 +58,7 @@ There is no permission switch: whoever can run `sequill-cli` can read and change
 | Data      | `query`, `exec [--file]`, `schema`, `dump`, `import --file`, `export --sql`                             |
 | Schemas   | `design set`, `schema-import`, `schema-export --target`                                                 |
 | UI        | `show [--table] [--sql] [--view schema] [--filter] [--sort] [--search]`, `activity [--clear]`           |
-| Agents    | `guide`, `install-skill [--dir]`                                                                        |
+| Agents    | `guide`, `install-skill [--agent] [--dir]`                                                              |
 
 `sequill-cli <command> --help` lists every option. Global options: `--data-dir <path>` (default:
 the desktop app's data folder, or `$SEQUILL_DATA_DIR`) and `--pretty`.

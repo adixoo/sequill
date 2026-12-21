@@ -64,8 +64,8 @@ export function GuideDialog({ onClose }: { onClose(): void }) {
           <Step n={4} title="Work with an AI agent">
             Agents use the same databases through <code>sequill-cli</code>: they query, change data,
             draft schema designs for you to review and show things here. Run{" "}
-            <code>sequill-cli install-skill</code> to teach Claude Code how, and see what they did
-            under History.
+            <code>sequill-cli install-skill --agent all</code> to teach your agents how, and see
+            what they did under History.
           </Step>
         </ol>
         <DialogFooter>
