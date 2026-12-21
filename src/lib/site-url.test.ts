@@ -1,7 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import { canonical, resolveSiteUrl } from "./site-url";
+import { canonical, resolveSiteUrl, siteOrigin } from "./site-url";
 
 const href = (env: Parameters<typeof resolveSiteUrl>[0]) => resolveSiteUrl(env)?.href;
+
+describe("siteOrigin", () => {
+  test("is always the production domain", () => {
+    expect(siteOrigin().href).toBe("https://sequilldb.app/");
+  });
+});
 
 describe("canonical", () => {
   test("always points at the production domain", () => {
@@ -21,14 +27,14 @@ describe("resolveSiteUrl", () => {
     expect(href({ NEXT_PUBLIC_SITE_URL: "sequilldb.app" })).toBe("https://sequilldb.app/");
   });
 
-  test("a Vercel production build uses the production domain", () => {
+  test("a Vercel production build uses SITE_URL, not Vercel's production address", () => {
     expect(
       href({
         VERCEL_ENV: "production",
         VERCEL_PROJECT_PRODUCTION_URL: "sequill.vercel.app",
         VERCEL_URL: "sequill-abc123.vercel.app",
       }),
-    ).toBe("https://sequill.vercel.app/");
+    ).toBe("https://sequilldb.app/");
   });
 
   test("a Vercel preview build uses its branch address, then its deployment address", () => {

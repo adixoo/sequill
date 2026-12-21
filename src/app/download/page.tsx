@@ -51,7 +51,7 @@ export default async function DownloadPage() {
   const date = release && formatDate(release.publishedAt);
   return (
     <div id="top" className="ln flex min-h-dvh flex-col overflow-x-clip bg-canvas">
-      <JsonLd data={downloadJsonLd(siteOrigin(process.env), release)} />
+      <JsonLd data={downloadJsonLd(siteOrigin(), release)} />
       <ScrollReveal />
       <SmoothScroll />
       <header className="ln-board pt-(--ln-margin)">

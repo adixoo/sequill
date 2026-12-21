@@ -23,7 +23,7 @@ export const metadata: Metadata = { alternates: canonical("/") };
 export default function Home() {
   return (
     <div id="top" className="ln flex min-h-dvh flex-col overflow-x-clip bg-canvas">
-      <JsonLd data={homeJsonLd(siteOrigin(process.env), QUESTIONS)} />
+      <JsonLd data={homeJsonLd(siteOrigin(), QUESTIONS)} />
       <WarmEditor />
       <ScrollReveal />
       <SmoothScroll />
