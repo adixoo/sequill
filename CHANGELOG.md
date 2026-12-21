@@ -1,5 +1,12 @@
 # sqlite-browser-editor
 
+## 0.4.5
+
+### Patch Changes
+
+- 6a091fb: On sequill.adibitz.com and sequill.vercel.app, "Move my databases to sequilldb.app" in the banner copies every saved database and setting to sequilldb.app in one click, keeping their layouts and drafts. Visitors with nothing saved there, or who already moved, are sent straight to the same page on sequilldb.app.
+- 2010de4: The sitemap, robots.txt and the structured data for search engines always give sequilldb.app as the site's address, matching the canonical links, even when the site is served from an old domain or Vercel's own address.
+
 ## 0.4.4
 
 ### Patch Changes
