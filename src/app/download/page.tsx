@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { JsonLd } from "@/components/common/json-ld";
+import { Logo } from "@/components/common/logo";
 import { BrowserInstall } from "@/components/download/browser-install";
+import { CliInstall } from "@/components/download/cli-install";
+import { OsActions } from "@/components/download/os-actions";
 import { Platforms } from "@/components/download/platforms";
 import { PrimaryDownload } from "@/components/download/primary-download";
 import { ReleaseNotes } from "@/components/download/release-notes";
@@ -18,7 +21,7 @@ import "lenis/dist/lenis.css";
 
 export const metadata: Metadata = {
   title: "Download",
-  description: `${APP_NAME} for Windows, macOS and Linux opens large SQLite files in place and lets your AI assistant work in them over MCP. Or install it from the browser.`,
+  description: `${APP_NAME} for Windows, macOS and Linux opens large SQLite files in place, with MCP for your AI assistant. Or get the command line, or install it from the browser.`,
 };
 
 const NAV: [string, string][] = [
@@ -28,6 +31,7 @@ const NAV: [string, string][] = [
 
 const PAGE_SECTIONS: [string, string][] = [
   ["#platforms", "Every system"],
+  ["#cli", "Command line"],
   ["#browser", "Install from the browser"],
   ["#whats-new", "What’s new"],
 ];
@@ -54,7 +58,8 @@ export default async function DownloadPage() {
           aria-label="Main"
           className="col-span-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-(--ln-pad) py-3 lg:col-span-12"
         >
-          <Link href="/" className="text-xl font-semibold tracking-tight">
+          <Link href="/" className="flex items-center gap-2.5 text-xl font-semibold tracking-tight">
+            <Logo size={28} className="rounded-md" />
             {APP_NAME}
           </Link>
           <ul className="flex gap-6">
@@ -70,9 +75,13 @@ export default async function DownloadPage() {
 
         <Tile className="col-span-2 flex flex-col gap-4 lg:col-span-12 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
           <h1 className="ln-display">Download {APP_NAME}</h1>
-          <p className="ln-statement max-w-[30ch]">
-            The desktop app for Windows, macOS and Linux. Your databases stay on your computer.
-          </p>
+          <div className="flex shrink-0 flex-col gap-6">
+            <p className="ln-statement max-w-[30ch]">
+              The desktop app for Windows, macOS and Linux, and the command line. Your databases
+              stay on your computer.
+            </p>
+            <OsActions files={files} />
+          </div>
         </Tile>
 
         <div className="col-span-2 flex flex-col gap-(--ln-gap) lg:col-span-5">
@@ -107,6 +116,7 @@ export default async function DownloadPage() {
 
       <main className="flex flex-1 flex-col gap-(--ln-gap) pt-(--ln-gap)">
         <Platforms files={files} />
+        <CliInstall />
         <BrowserInstall />
         {release && date && <ReleaseNotes release={release} date={date} />}
         <SameApp />

@@ -1,16 +1,13 @@
 "use client";
 
 import { ArrowDown02Icon, Download01Icon } from "@hugeicons/core-free-icons";
-import { useSyncExternalStore } from "react";
 import { Tile } from "@/components/landing/tile";
 import { Icon } from "@/components/ui/icon";
 import { DESKTOP_REPO } from "@/lib/constants";
 import { formatBytes } from "@/lib/data/format";
-import { type DeviceOs, detectOs } from "@/lib/platform";
+import type { DeviceOs } from "@/lib/platform";
 import { filesFor, OS_NAMES, type ReleaseFile } from "@/lib/releases";
-
-const noSubscribe = () => () => {};
-const readOs = () => detectOs(navigator.userAgent, navigator.platform, navigator.maxTouchPoints);
+import { useDeviceOs } from "./use-device-os";
 
 interface Offer {
   href: string;
@@ -65,7 +62,7 @@ function offerFor(os: DeviceOs | null, files: readonly ReleaseFile[]): Offer {
  * gets the jump to every system instead.
  */
 export function PrimaryDownload({ files }: { files: ReleaseFile[] }) {
-  const os = useSyncExternalStore(noSubscribe, readOs, () => null);
+  const os = useDeviceOs();
   const offer = offerFor(os, files);
   const icon = offer.download ? Download01Icon : ArrowDown02Icon;
   return (
