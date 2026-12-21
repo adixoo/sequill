@@ -15,6 +15,20 @@ describe("detectOs", () => {
     ["Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile Safari/537.36", "Linux armv8l", 5, "mobile"],
     ["Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)", "iPhone", 5, "mobile"],
     ["Mozilla/5.0 (X11; CrOS x86_64 14541.0.0)", "Linux x86_64", 0, null],
+    // Android Chrome with "Desktop site" on, and a Linux laptop with a touch screen.
+    [
+      "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0",
+      "Linux armv81",
+      5,
+      "mobile",
+    ],
+    [
+      "Mozilla/5.0 (X11; Linux aarch64) AppleWebKit/537.36 Chrome/131.0",
+      "Linux aarch64",
+      5,
+      "mobile",
+    ],
+    ["Mozilla/5.0 (X11; Linux x86_64) Gecko/20100101 Firefox/140.0", "Linux x86_64", 10, "linux"],
     ["", "", 0, null],
   ] as const)("%s → %s", (ua, platform, touch, os) => {
     expect(detectOs(ua, platform, touch)).toBe(os);
