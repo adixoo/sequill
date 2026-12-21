@@ -159,6 +159,19 @@ fn spawn_detached(command: &mut Command) -> std::io::Result<std::process::Child>
     // Out of the caller's job, which some shells kill as a whole when they close.
     const CREATE_BREAKAWAY_FROM_JOB: u32 = 0x0100_0000;
     let flags = DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP;
+    // Windows passes every inheritable handle to the child, including this process's own
+    // stdout pipe; the server would keep it open and a caller reading `start`'s output would
+    // wait for EOF until the server stops. The child gets the log file as stdout instead.
+    unsafe extern "system" {
+        fn GetStdHandle(which: u32) -> *mut std::ffi::c_void;
+        fn SetHandleInformation(handle: *mut std::ffi::c_void, mask: u32, flags: u32) -> i32;
+    }
+    const HANDLE_FLAG_INHERIT: u32 = 1;
+    // STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, STD_ERROR_HANDLE
+    for which in [-10i32, -11, -12] {
+        // SAFETY: plain Win32 calls; a missing or invalid handle only makes them fail.
+        unsafe { SetHandleInformation(GetStdHandle(which as u32), HANDLE_FLAG_INHERIT, 0) };
+    }
     command
         .creation_flags(flags | CREATE_BREAKAWAY_FROM_JOB)
         .spawn()
