@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown01Icon, ArrowUp01Icon } from "@hugeicons/core-free-icons";
+import { ArrowDown01Icon, ArrowUp01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
@@ -19,6 +19,7 @@ import { readJson, writeJson } from "@/lib/storage";
 
 const subscribeNoop = () => () => {};
 const readCollapsed = () => readJson(STORAGE_KEYS.moveBannerCollapsed, false);
+const readDismissed = () => readJson(STORAGE_KEYS.moveBannerDismissed, false);
 const readOnOldSite = () =>
   (OLD_SITE_HOSTS as readonly string[]).includes(window.location.hostname);
 
@@ -41,12 +42,17 @@ async function hasUnmovedData(): Promise<boolean> {
   }
 }
 
-/** A notice pinned to the bottom of every page: the app moved domains. Folds down to a pill, and remembers it. */
+/**
+ * A notice pinned to the bottom of every page: the app moved domains. Folds down to a pill,
+ * and on the new domain can be closed for good; both are remembered.
+ */
 export function DomainMoveBanner() {
   // Stored choice and host are only known in the browser, so nothing renders on the server.
   const stored = useSyncExternalStore(subscribeNoop, readCollapsed, () => null);
   const onOldSite = useSyncExternalStore(subscribeNoop, readOnOldSite, () => false);
+  const dismissedBefore = useSyncExternalStore(subscribeNoop, readDismissed, () => false);
   const [choice, setChoice] = useState<boolean | null>(null);
+  const [dismissed, setDismissed] = useState(false);
   const [moving, setMoving] = useState(false);
   const [moveError, setMoveError] = useState<string | null>(null);
 
@@ -58,11 +64,17 @@ export function DomainMoveBanner() {
     });
   }, [onOldSite]);
 
-  if (stored === null) return null;
+  // The old domains keep it: closing it there would hide the only way to move the databases.
+  const closable = !onOldSite;
+  if (stored === null || (closable && (dismissed || dismissedBefore))) return null;
   const collapsed = choice ?? stored;
   const setCollapsed = (next: boolean) => {
     writeJson(STORAGE_KEYS.moveBannerCollapsed, next);
     setChoice(next);
+  };
+  const dismiss = () => {
+    writeJson(STORAGE_KEYS.moveBannerDismissed, true);
+    setDismissed(true);
   };
 
   const move = () => {
@@ -166,6 +178,17 @@ export function DomainMoveBanner() {
       >
         <Icon icon={ArrowDown01Icon} />
       </Button>
+      {closable && (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Close the notice for good"
+          title="Close for good"
+          onClick={dismiss}
+        >
+          <Icon icon={Cancel01Icon} />
+        </Button>
+      )}
     </aside>
   );
 }

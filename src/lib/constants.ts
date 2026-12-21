@@ -189,6 +189,8 @@ export const STORAGE_KEYS = {
   visOutline: "sbe:vis-outline",
   /** Whether the "we moved" banner is folded down to its pill. */
   moveBannerCollapsed: "sbe:move-banner-collapsed",
+  /** Whether the "we moved" banner was closed for good (on SITE_URL only). */
+  moveBannerDismissed: "sbe:move-banner-dismissed",
   /** Set on an old domain once its databases were moved to SITE_URL; it then redirects there. */
   movedToNewSite: "sbe:moved-to-new-site",
 } as const;
