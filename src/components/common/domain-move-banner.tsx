@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import {
   OLD_SITE_HOSTS,
+  OLD_SITE_REDIRECT_DATE,
   OLD_SITE_URL,
   SITE_URL,
   STORAGE_KEYS,
@@ -71,8 +72,9 @@ export function DomainMoveBanner() {
           {onOldSite ? "" : ")"}, so we&apos;re SequillDB now.{" "}
           {onOldSite ? (
             <>
-              Your saved databases stay on this site: download them, then open the files on{" "}
-              {host(SITE_URL)}.
+              From {OLD_SITE_REDIRECT_DATE} this address redirects to {host(SITE_URL)}, and
+              databases saved here can&apos;t be opened after that. Download the ones you&apos;re
+              working on before then, and open the files on {host(SITE_URL)}.
             </>
           ) : (
             <>
@@ -80,7 +82,8 @@ export function DomainMoveBanner() {
               <a href={OLD_SITE_URL} rel="noopener" className="underline underline-offset-2">
                 {host(OLD_SITE_URL)}
               </a>{" "}
-              are still there: open it, download them, and open the files here.
+              are still there until {OLD_SITE_REDIRECT_DATE}: open it, download them, and open the
+              files here.
             </>
           )}{" "}
           We apologise for the inconvenience.

@@ -13,6 +13,8 @@ export const SITE_URL = "https://sequilldb.app";
 export const OLD_SITE_URL = "https://sequill.adibitz.com";
 /** Old addresses that still serve the app: there the banner says we are moving, not that we moved. */
 export const OLD_SITE_HOSTS = ["sequill.adibitz.com", "sequill.vercel.app"] as const;
+/** When the old addresses start redirecting to SITE_URL; databases still saved there can't be opened after it. */
+export const OLD_SITE_REDIRECT_DATE = "1 February 2027";
 /** The site that took the Sequill name, the reason for the move. */
 export const TAKEN_NAME_URL = "https://sequill.app/";
 /** Other names people search for the app by, given to search engines as alternate names in structured data. */
