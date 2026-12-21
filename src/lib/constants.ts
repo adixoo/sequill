@@ -15,6 +15,8 @@ export const OLD_SITE_URL = "https://sequill.adibitz.com";
 export const OLD_SITE_HOSTS = ["sequill.adibitz.com", "sequill.vercel.app"] as const;
 /** When the old addresses start redirecting to SITE_URL; databases still saved there can't be opened after it. */
 export const OLD_SITE_REDIRECT_DATE = "1 February 2027";
+/** The page on SITE_URL that receives databases moved from an old domain. */
+export const MOVE_PATH = "/move";
 /** The site that took the Sequill name, the reason for the move. */
 export const TAKEN_NAME_URL = "https://sequill.app/";
 /** Other names people search for the app by, given to search engines as alternate names in structured data. */
@@ -187,6 +189,8 @@ export const STORAGE_KEYS = {
   visOutline: "sbe:vis-outline",
   /** Whether the "we moved" banner is folded down to its pill. */
   moveBannerCollapsed: "sbe:move-banner-collapsed",
+  /** Set on an old domain once its databases were moved to SITE_URL; it then redirects there. */
+  movedToNewSite: "sbe:moved-to-new-site",
 } as const;
 
 export const SQLITE_TYPES = ["INTEGER", "REAL", "TEXT", "BLOB", "NUMERIC", "ANY"] as const;

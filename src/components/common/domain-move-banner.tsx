@@ -1,17 +1,20 @@
 "use client";
 
 import { ArrowDown01Icon, ArrowUp01Icon } from "@hugeicons/core-free-icons";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import {
+  MOVE_PATH,
   OLD_SITE_HOSTS,
   OLD_SITE_REDIRECT_DATE,
   OLD_SITE_URL,
   SITE_URL,
   STORAGE_KEYS,
   TAKEN_NAME_URL,
+  VFS_DIRECTORY,
 } from "@/lib/constants";
+import { errorMessage } from "@/lib/sqlite/errors";
 import { readJson, writeJson } from "@/lib/storage";
 
 const subscribeNoop = () => () => {};
@@ -21,17 +24,68 @@ const readOnOldSite = () =>
 
 const host = (url: string) => new URL(url).host;
 
+/** This page's address on the new domain. */
+const onNewSite = () =>
+  new URL(window.location.pathname + window.location.search + window.location.hash, SITE_URL).href;
+
+/** True when this domain may hold databases that haven't been moved to the new one yet. */
+async function hasUnmovedData(): Promise<boolean> {
+  if (readJson(STORAGE_KEYS.movedToNewSite, false)) return false;
+  try {
+    // The app makes this folder the first time it opens its storage.
+    await (await navigator.storage.getDirectory()).getDirectoryHandle(VFS_DIRECTORY);
+    return true;
+  } catch {
+    // No folder (NotFoundError), or no browser storage at all: nothing was ever saved here.
+    return false;
+  }
+}
+
 /** A notice pinned to the bottom of every page: the app moved domains. Folds down to a pill, and remembers it. */
 export function DomainMoveBanner() {
   // Stored choice and host are only known in the browser, so nothing renders on the server.
   const stored = useSyncExternalStore(subscribeNoop, readCollapsed, () => null);
   const onOldSite = useSyncExternalStore(subscribeNoop, readOnOldSite, () => false);
   const [choice, setChoice] = useState<boolean | null>(null);
+  const [moving, setMoving] = useState(false);
+  const [moveError, setMoveError] = useState<string | null>(null);
+
+  // Old domains send visitors (and search engines) to the new one, unless they have databases to move.
+  useEffect(() => {
+    if (!onOldSite) return;
+    void hasUnmovedData().then((unmoved) => {
+      if (!unmoved) window.location.replace(onNewSite());
+    });
+  }, [onOldSite]);
+
   if (stored === null) return null;
   const collapsed = choice ?? stored;
   const setCollapsed = (next: boolean) => {
     writeJson(STORAGE_KEYS.moveBannerCollapsed, next);
     setChoice(next);
+  };
+
+  const move = () => {
+    // Opened right in the click, or the browser blocks it as a pop-up.
+    const target = window.open(new URL(MOVE_PATH, SITE_URL).href, "_blank");
+    if (!target) {
+      setMoveError("Your browser blocked the new tab. Allow pop-ups for this site and try again.");
+      return;
+    }
+    setMoving(true);
+    setMoveError(null);
+    import("@/lib/site-move")
+      .then(({ sendToNewSite }) => sendToNewSite(target))
+      .then(
+        () => {
+          writeJson(STORAGE_KEYS.movedToNewSite, true);
+          window.location.replace(onNewSite());
+        },
+        (error) => {
+          setMoving(false);
+          setMoveError(errorMessage(error));
+        },
+      );
   };
 
   if (collapsed) {
@@ -43,7 +97,7 @@ export function DomainMoveBanner() {
         aria-expanded={false}
         onClick={() => setCollapsed(false)}
       >
-        We moved to {host(SITE_URL)}
+        {onOldSite ? "We're moving to" : "We moved to"} {host(SITE_URL)}
         <Icon icon={ArrowUp01Icon} data-icon="inline-end" />
       </Button>
     );
@@ -73,8 +127,8 @@ export function DomainMoveBanner() {
           {onOldSite ? (
             <>
               From {OLD_SITE_REDIRECT_DATE} this address redirects to {host(SITE_URL)}, and
-              databases saved here can&apos;t be opened after that. Download the ones you&apos;re
-              working on before then, and open the files on {host(SITE_URL)}.
+              databases saved here can&apos;t be opened after that. Move them there before then: it
+              takes one click and keeps your settings too.
             </>
           ) : (
             <>
@@ -82,12 +136,24 @@ export function DomainMoveBanner() {
               <a href={OLD_SITE_URL} rel="noopener" className="underline underline-offset-2">
                 {host(OLD_SITE_URL)}
               </a>{" "}
-              are still there until {OLD_SITE_REDIRECT_DATE}: open it, download them, and open the
-              files here.
+              are still there until {OLD_SITE_REDIRECT_DATE}: open it and use &ldquo;Move my
+              databases&rdquo; to bring them here in one click.
             </>
           )}{" "}
           We apologise for the inconvenience.
         </p>
+        {onOldSite && (
+          <div className="flex flex-col items-start gap-1.5 pt-1.5">
+            <Button size="sm" onClick={move} disabled={moving}>
+              {moving ? "Moving your databases…" : `Move my databases to ${host(SITE_URL)}`}
+            </Button>
+            {moveError && (
+              <p role="alert" className="text-destructive">
+                {moveError}
+              </p>
+            )}
+          </div>
+        )}
       </div>
       <Button
         variant="ghost"

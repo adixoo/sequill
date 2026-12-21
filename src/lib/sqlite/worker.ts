@@ -349,20 +349,22 @@ const api = {
     }
   }),
 
-  importDatabase: op(async (name: string, bytes: Uint8Array): Promise<DbInfo> => {
-    const { pool } = await getEngine();
-    await reserveSlotForOneMore();
-    const id = crypto.randomUUID();
-    try {
-      await pool.importDb(filePath(id), bytes);
-    } catch (error) {
-      pool.unlink(filePath(id));
-      throw new Error(
-        `This file does not look like a SQLite database (${error instanceof Error ? error.message : String(error)})`,
-      );
-    }
-    return register(id, name, bytes.byteLength);
-  }),
+  /** `id` keeps a database's id when it is moved from another site, so its saved layouts still match. */
+  importDatabase: op(
+    async (name: string, bytes: Uint8Array, id: string = crypto.randomUUID()): Promise<DbInfo> => {
+      const { pool } = await getEngine();
+      await reserveSlotForOneMore();
+      try {
+        await pool.importDb(filePath(id), bytes);
+      } catch (error) {
+        pool.unlink(filePath(id));
+        throw new Error(
+          `This file does not look like a SQLite database (${error instanceof Error ? error.message : String(error)})`,
+        );
+      }
+      return register(id, name, bytes.byteLength);
+    },
+  ),
 
   exportDatabase: op(async (id: string): Promise<Uint8Array> => {
     const { pool } = await getEngine();
