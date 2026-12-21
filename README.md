@@ -32,7 +32,8 @@ curl -fsSL https://raw.githubusercontent.com/adixoo/sequill-cli/master/scripts/i
 ```
 
 Or download an archive from the releases page. Each binary has the web UI built in.
-To upgrade, run `sequill-cli stop` first: Windows can't replace a running program.
+Run the same command again to update: it stops a running web server first and starts it again
+on the new version.
 
 ## For AI agents
 
