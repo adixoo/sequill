@@ -1,5 +1,12 @@
 # sqlite-browser-editor
 
+## 0.4.3
+
+### Patch Changes
+
+- 74bd71e: A banner at the bottom of every page explains the move to sequilldb.app and where databases saved on sequill.adibitz.com are. On the old addresses it says the site is moving. It folds down to a small pill and stays folded.
+- 74bd71e: Sequill is now SequillDB, at sequilldb.app. The page titles, app name and texts say SequillDB, while the big lettered wordmarks on the home page still read Sequill. Every page names its sequilldb.app address as the canonical one, and search engines are given Sequill, Sequill DB and Sequill app as other names for it.
+
 ## 0.4.2
 
 ### Patch Changes
