@@ -4,6 +4,7 @@ import { LazyMotion, MotionConfig } from "motion/react";
 import { ThemeProvider } from "next-themes";
 import { SerwistProvider } from "@serwist/next/react";
 import type { ReactNode } from "react";
+import { DomainMoveBanner } from "@/components/common/domain-move-banner";
 import { RemoveServiceWorkers } from "@/components/common/pwa";
 import { ThemeMigration, THEMES } from "@/components/common/theme-toggle";
 import { SERVICE_WORKER_URL } from "@/lib/constants";
@@ -37,7 +38,10 @@ export function Providers({ children }: { children: ReactNode }) {
         <ThemeMigration />
         {!SERVICE_WORKER_ENABLED && <RemoveServiceWorkers />}
         <LazyMotion features={loadMotionFeatures} strict>
-          <MotionConfig reducedMotion="user">{children}</MotionConfig>
+          <MotionConfig reducedMotion="user">
+            {children}
+            <DomainMoveBanner />
+          </MotionConfig>
         </LazyMotion>
       </ThemeProvider>
     </SerwistProvider>

@@ -1,5 +1,5 @@
 /**
- * Renders the Sequill logo (src/lib/logo.ts) into every icon the app ships:
+ * Renders the SequillDB logo (src/lib/logo.ts) into every icon the app ships:
  * public/logo.svg, the web manifest PNGs, and the files Next.js links from
  * every page by convention: src/app/favicon.ico, icon.ico, apple-icon.png and
  * the share image opengraph-image.png (with its alt text). Run: bun run icons

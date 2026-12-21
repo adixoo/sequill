@@ -40,7 +40,7 @@ export function McpPanel() {
     <div data-ui className="flex flex-col gap-6 rounded-md bg-surface p-5 lg:p-6">
       <div className="flex flex-col gap-4">
         <SwitchRow
-          label="Let assistants use Sequill"
+          label="Let assistants use SequillDB"
           detail="Assistants can read your databases and show you what they find."
           checked={access}
           onChange={setAccess}
@@ -64,7 +64,7 @@ export function McpPanel() {
       </div>
 
       <p className="rounded-md bg-raised px-4 py-3">
-        Try it: ask your assistant to “list my Sequill databases”.
+        Try it: ask your assistant to “list my SequillDB databases”.
       </p>
     </div>
   );

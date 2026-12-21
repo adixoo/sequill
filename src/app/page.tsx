@@ -12,10 +12,13 @@ import { Intro } from "@/components/landing/intro";
 import { Marquee, ScrollReveal, SmoothScroll, WarmEditor } from "@/components/landing/lazy";
 import { OrdersBoard } from "@/components/landing/orders-board";
 import { Tile } from "@/components/landing/tile";
-import { siteOrigin } from "@/lib/site-url";
+import type { Metadata } from "next";
+import { canonical, siteOrigin } from "@/lib/site-url";
 import { homeJsonLd } from "@/lib/structured-data";
 import "@/components/landing/landing.css";
 import "lenis/dist/lenis.css";
+
+export const metadata: Metadata = { alternates: canonical("/") };
 
 export default function Home() {
   return (

@@ -25,7 +25,7 @@ const PAGES = [
 ] as const;
 
 interface AppHeaderProps {
-  /** The page shown, picked in the "Sequill / page" switcher. */
+  /** The page shown, picked in the "SequillDB / page" switcher. */
   page: AppPage;
   /** Goes to another page; by default straight there. The schema page asks first if a design is unsaved. */
   onPageChange?(page: AppPage): void;
@@ -37,7 +37,7 @@ interface AppHeaderProps {
   actions?: ReactNode;
 }
 
-/** The one bar across the top of every app page: "Sequill / page" switcher, the page's own controls, actions and settings. */
+/** The one bar across the top of every app page: "SequillDB / page" switcher, the page's own controls, actions and settings. */
 export function AppHeader({ page, onPageChange, leading, children, actions }: AppHeaderProps) {
   const router = useRouter();
   const current = PAGES.find((p) => p.value === page)!;

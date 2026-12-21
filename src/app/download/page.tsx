@@ -14,12 +14,13 @@ import { ScrollReveal, SmoothScroll } from "@/components/landing/lazy";
 import { Shot, Tile } from "@/components/landing/tile";
 import { APP_NAME } from "@/lib/constants";
 import { fetchLatestRelease } from "@/lib/releases";
-import { siteOrigin } from "@/lib/site-url";
+import { canonical, siteOrigin } from "@/lib/site-url";
 import { downloadJsonLd } from "@/lib/structured-data";
 import "@/components/landing/landing.css";
 import "lenis/dist/lenis.css";
 
 export const metadata: Metadata = {
+  alternates: canonical("/download"),
   title: "Download",
   description: `${APP_NAME} for Windows, macOS and Linux opens large SQLite files in place, with MCP for your AI assistant. Or get the command line, or install it from the browser.`,
 };

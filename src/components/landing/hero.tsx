@@ -1,7 +1,7 @@
 import { Download01Icon, GithubIcon } from "@hugeicons/core-free-icons";
 import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
-import { APP_NAME, WEB_REPO_URL } from "@/lib/constants";
+import { APP_WORDMARK, WEB_REPO_URL } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { LinkTile, Shot, Tile } from "./tile";
 
@@ -45,7 +45,7 @@ export function Hero() {
     <header className="ln-board pt-(--ln-margin) lg:min-h-[calc(100svh-var(--ln-margin))] lg:grid-rows-[auto_auto_1fr]">
       <Tile className="col-span-2 flex flex-col gap-4 overflow-hidden pt-[clamp(48px,7vw,136px)] lg:col-span-12 lg:flex-row lg:items-baseline-last lg:justify-between lg:gap-12">
         <h1 className="ln-name whitespace-nowrap max-lg:text-[clamp(48px,18vw,180px)]">
-          {APP_NAME}
+          {APP_WORDMARK}
         </h1>
         <p className="ln-statement max-w-[34ch]">
           Open a SQLite file in this tab to edit it, query it or redesign its tables, and it never

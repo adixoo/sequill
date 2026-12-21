@@ -1,10 +1,10 @@
-# Sequill
+# SequillDB
 
-**Try it at [sequill.adibitz.com](https://sequill.adibitz.com/)**, no install or account needed.
+**Try it at [sequilldb.app](https://sequilldb.app/)**, no install or account needed.
 
-[![Sequill's landing page: the editor open on the sample shop's products table](docs/screenshot.webp)](https://sequill.adibitz.com/)
+[![SequillDB's landing page: the editor open on the sample shop's products table](docs/screenshot.webp)](https://sequilldb.app/)
 
-Sequill is a SQLite browser and editor that runs in your browser. Your database never leaves your
+SequillDB is a SQLite browser and editor that runs in your browser. Your database never leaves your
 device: nothing is uploaded, and it keeps working offline.
 
 ## What you can do
@@ -22,7 +22,7 @@ device: nothing is uploaded, and it keeps working offline.
 
 ## How to use it
 
-1. Open [sequill.adibitz.com/app](https://sequill.adibitz.com/app).
+1. Open [sequilldb.app/app](https://sequilldb.app/app).
 2. Drop a database file on the page, or pick **New empty** or **Try the sample**.
 3. Click a table in the sidebar to browse it. Double-click a cell to edit it.
 4. Open the SQL console to run queries (Ctrl/Cmd+Enter runs them).
@@ -34,14 +34,14 @@ anything important.
 
 ## Desktop app
 
-[Sequill Desktop](https://github.com/adixoo/sequill-desktop) is the same editor for Windows, macOS and
-Linux ([download](https://sequill.adibitz.com/download)). It edits files right where they sit on your
+[SequillDB Desktop](https://github.com/adixoo/sequill-desktop) is the same editor for Windows, macOS and
+Linux ([download](https://sequilldb.app/download)). It edits files right where they sit on your
 disk, handles databases too big for a browser, and has an MCP server so AI assistants like Claude,
 Cursor and VS Code can query your databases (and change them, if you allow it).
 
 ## CLI
 
-[sequill-cli](https://github.com/adixoo/sequill-cli) is Sequill as one command: a web UI you open in
+[sequill-cli](https://github.com/adixoo/sequill-cli) is SequillDB as one command: a web UI you open in
 your browser, plus JSON commands that AI agents can run. It shares databases with the desktop app.
 
 ```sh

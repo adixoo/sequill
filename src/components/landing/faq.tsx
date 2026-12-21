@@ -37,7 +37,7 @@ export const QUESTIONS: [string, string][] = [
   ],
   [
     "Can an AI assistant use my databases?",
-    "Yes, in the desktop app. Its built-in MCP server lets Claude, Cursor, VS Code and other assistants read your databases, run queries and show you a table, and edit rows and schema once you allow changes. Access is off until you turn it on, Sequill must be open while the assistant works, and every call is listed in its History.",
+    "Yes, in the desktop app. Its built-in MCP server lets Claude, Cursor, VS Code and other assistants read your databases, run queries and show you a table, and edit rows and schema once you allow changes. Access is off until you turn it on, SequillDB must be open while the assistant works, and every call is listed in its History.",
   ],
   [
     "Does it work on a phone?",

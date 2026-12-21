@@ -1,18 +1,37 @@
 /** App-wide constants. Values used in more than one place live here. */
 
-export const APP_NAME = "Sequill";
+export const APP_NAME = "SequillDB";
+/** The big lettered wordmarks on the landing page show the name without "DB". */
+export const APP_WORDMARK = "Sequill";
 export const APP_TAGLINE = "Your SQLite files, edited right in the browser";
 /** The site's meta description, also the web app's description in structured data. Keep it under ~155 characters. */
 export const APP_DESCRIPTION =
   "Open a .sqlite or .db file in your browser to edit it, query it or redesign its tables. It stays on your device, and the app works offline after one visit.";
 /** The production site. The sitemap, robots.txt and structured data use it when the build has no address of its own (see lib/site-url.ts). */
-export const SITE_URL = "https://sequill.adibitz.com";
+export const SITE_URL = "https://sequilldb.app";
+/** Where the app lived before the move to SITE_URL; databases saved there stay in that site's browser storage. */
+export const OLD_SITE_URL = "https://sequill.adibitz.com";
+/** Old addresses that still serve the app: there the banner says we are moving, not that we moved. */
+export const OLD_SITE_HOSTS = ["sequill.adibitz.com", "sequill.vercel.app"] as const;
+/** The site that took the Sequill name, the reason for the move. */
+export const TAKEN_NAME_URL = "https://sequill.app/";
 /** Other names people search for the app by, given to search engines as alternate names in structured data. */
-export const APP_ALT_NAMES = ["Sequill DB", "Sequill SQLite", "Sequill AI"] as const;
+export const APP_ALT_NAMES = [
+  "Sequill",
+  "Sequill DB",
+  "Sequill app",
+  "Sequill SQLite",
+  "Sequill AI",
+] as const;
 /** Search keywords, in the keywords meta tag and structured data only: never as hidden page text, which search engines penalise. */
 export const SEO_KEYWORDS = [
+  "sequilldb",
+  "sequilldb app",
   "sequill",
   "sequill db",
+  "sequill db app",
+  "sequill app",
+  "sequill sqlite editor",
   "sequill sqlite",
   "sequill ai",
   "sequill.ai",
@@ -164,6 +183,8 @@ export const STORAGE_KEYS = {
   visShowViews: "sbe:vis-views",
   /** Whether the schema page's tables sidebar is shown (wide screens). */
   visOutline: "sbe:vis-outline",
+  /** Whether the "we moved" banner is folded down to its pill. */
+  moveBannerCollapsed: "sbe:move-banner-collapsed",
 } as const;
 
 export const SQLITE_TYPES = ["INTEGER", "REAL", "TEXT", "BLOB", "NUMERIC", "ANY"] as const;

@@ -5,6 +5,7 @@ import { ThemeToggle } from "@/components/common/theme-toggle";
 import { Icon } from "@/components/ui/icon";
 import {
   APP_NAME,
+  APP_WORDMARK,
   BUILT_ON,
   DESKTOP_REPO,
   LEARN_URL,
@@ -86,7 +87,7 @@ export function Closing() {
   );
 }
 
-const WORDMARK = APP_NAME.toUpperCase().split(" ");
+const WORDMARK = APP_WORDMARK.toUpperCase().split(" ");
 
 /** The landing page's own sections, listed in the footer's "This page" column. */
 const LANDING_SECTIONS: [string, string][] = [

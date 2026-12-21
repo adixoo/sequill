@@ -1,20 +1,24 @@
 import { describe, expect, test } from "bun:test";
-import { resolveSiteUrl } from "./site-url";
+import { canonical, resolveSiteUrl } from "./site-url";
 
 const href = (env: Parameters<typeof resolveSiteUrl>[0]) => resolveSiteUrl(env)?.href;
+
+describe("canonical", () => {
+  test("always points at the production domain", () => {
+    expect(canonical("/app")).toEqual({ canonical: "https://sequilldb.app/app" });
+  });
+});
 
 describe("resolveSiteUrl", () => {
   test("an explicit NEXT_PUBLIC_SITE_URL wins everywhere", () => {
     expect(
       href({
-        NEXT_PUBLIC_SITE_URL: "https://sequill.adibitz.com",
+        NEXT_PUBLIC_SITE_URL: "https://sequilldb.app",
         VERCEL_ENV: "production",
         VERCEL_PROJECT_PRODUCTION_URL: "sequill.vercel.app",
       }),
-    ).toBe("https://sequill.adibitz.com/");
-    expect(href({ NEXT_PUBLIC_SITE_URL: "sequill.adibitz.com" })).toBe(
-      "https://sequill.adibitz.com/",
-    );
+    ).toBe("https://sequilldb.app/");
+    expect(href({ NEXT_PUBLIC_SITE_URL: "sequilldb.app" })).toBe("https://sequilldb.app/");
   });
 
   test("a Vercel production build uses the production domain", () => {

@@ -27,5 +27,11 @@ export function resolveSiteUrl(env: SiteEnv): URL | undefined {
   return host ? new URL(withScheme(host)) : undefined;
 }
 
+/**
+ * The page's canonical address, always on the production domain: old domains and
+ * preview builds still serve the site, and search engines credit this one.
+ */
+export const canonical = (path: string) => ({ canonical: new URL(path, SITE_URL).href });
+
 /** The site's origin for the sitemap, robots.txt and structured data: the resolved address, else production. */
 export const siteOrigin = (env: SiteEnv): URL => resolveSiteUrl(env) ?? new URL(SITE_URL);

@@ -1,1 +1,1 @@
-Sequill: SQLite, edited in your browser.
+SequillDB: SQLite, edited in your browser.

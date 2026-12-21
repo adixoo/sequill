@@ -1,4 +1,4 @@
-# Contributing to Sequill
+# Contributing to SequillDB
 
 Thanks for wanting to help. Bug reports, ideas, docs fixes and code are all welcome, whether it's a
 typo or a new feature. This guide covers how to get the project running and what a change needs
@@ -17,7 +17,7 @@ you know to it. Otherwise open a new one with:
 - your browser and its version, and your operating system;
 - any errors from the browser's console;
 - if a particular database triggers it, a small file that shows the problem. Your databases never
-  leave your browser while you use Sequill, so make sure anything you attach holds no private data.
+  leave your browser while you use SequillDB, so make sure anything you attach holds no private data.
 
 ## Suggesting a change
 

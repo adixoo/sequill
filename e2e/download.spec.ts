@@ -6,7 +6,7 @@ test("the download page offers this system's installer and every system's files"
   page,
 }) => {
   await page.goto("/download");
-  await expect(page.getByRole("heading", { level: 1, name: "Download Sequill" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Download SequillDB" })).toBeVisible();
 
   // The tests run on Windows in desktop Chrome's user agent, so the big tile offers the Windows installer.
   // The big tile, whose name goes on with the file; the header button is only "Download for Windows".

@@ -29,7 +29,7 @@ const caveat = Caveat({
   preload: false,
 });
 
-const TITLE = `${APP_NAME} · SQLite editor that runs in your browser`;
+const TITLE = `${APP_NAME} · SQLite editor app in your browser`;
 
 const SITE_URL = resolveSiteUrl(process.env);
 

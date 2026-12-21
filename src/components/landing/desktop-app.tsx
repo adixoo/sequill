@@ -86,7 +86,7 @@ export function DesktopApp() {
           <McpPanel />
           <p className="max-w-[56ch]">
             To connect one, click MCP in the app’s top bar and pick your assistant. It shows the
-            command or settings to copy, made for your computer. Keep Sequill open while the
+            command or settings to copy, made for your computer. Keep SequillDB open while the
             assistant works: it runs every call on the same databases you see.
           </p>
         </Tile>

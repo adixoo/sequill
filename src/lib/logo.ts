@@ -1,5 +1,5 @@
 /**
- * The Sequill brand: the mark (a pen nib whose top is stacked database disks,
+ * The SequillDB brand: the mark (a pen nib whose top is stacked database disks,
  * sequel and quill) and the block wordmark, in Pastel Noir colours on the
  * near-black ground. One source for the <Logo> component, the footer, the Open
  * Graph image and the icon files scripts/generate-icons.ts writes. Images render

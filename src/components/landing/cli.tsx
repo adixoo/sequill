@@ -126,7 +126,7 @@ export function CliSteps({ className }: { className?: string }) {
 }
 
 /** What a visitor pastes into their AI agent to have it install and learn sequill-cli. */
-const AGENT_PROMPT = `Install sequill-cli, the command-line app for my Sequill SQLite databases.
+const AGENT_PROMPT = `Install sequill-cli, the command-line app for my SequillDB SQLite databases.
 On Windows, run this in PowerShell: ${CLI_REPO.installWindows}
 On macOS or Linux, run: ${CLI_REPO.installUnix}
 Then run "sequill-cli guide", read it, and use sequill-cli whenever I ask about my databases.

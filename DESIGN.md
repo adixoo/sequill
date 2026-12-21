@@ -3,7 +3,7 @@
 **Project ID:** None
 **Code:** tokens, densities and `q-*` component classes in `src/app/test/quill.css`. Previews: `/test` (landing), `/test/app` (desktop editor, compact), `/test/components` (every component in both densities).
 
-This is Sequill's only design system. The live app still runs on the older tokens in `src/app/globals.css` until these values replace them.
+This is SequillDB's only design system. The live app still runs on the older tokens in `src/app/globals.css` until these values replace them.
 
 **Scope and inputs**
 
@@ -16,7 +16,7 @@ This is Sequill's only design system. The live app still runs on the older token
 
 A **bright, orderly workroom**. The marketing pages are confident and open: display headlines, generous but not wasteful whitespace, gray cards that hold real pieces of the product, a single near-black action per band, and a dark close at the foot of the page. The editor reads like a well-made desktop tool: a soft gray frame around one white working sheet, quiet hairlines, data in a crisp monospace, and colour only where it means something.
 
-The pastels are Sequill's voice. They never decorate chrome; each one carries a meaning (a status, a SQL token, a change, a focus) and appears in three strengths: a translucent **wash** for fills, the full **pastel** for strokes and solid marks, and a deep **ink** shade for text. A handwritten **Caveat** note in butter, always beside a hand-drawn arrow, is the one human gesture, and it lives only on marketing pages.
+The pastels are SequillDB's voice. They never decorate chrome; each one carries a meaning (a status, a SQL token, a change, a focus) and appears in three strengths: a translucent **wash** for fills, the full **pastel** for strokes and solid marks, and a deep **ink** shade for text. A handwritten **Caveat** note in butter, always beside a hand-drawn arrow, is the one human gesture, and it lives only on marketing pages.
 
 **Key characteristics**
 
@@ -881,7 +881,7 @@ Each row is one design decision record. A new foundation value, component or rul
 
 ## 10. Governance
 
-**Model.** Centralised: Sequill has one maintainer, who owns the principles, tokens and this document. Outside contributions follow `CONTRIBUTING.md`; any change to how something looks starts as an issue.
+**Model.** Centralised: SequillDB has one maintainer, who owns the principles, tokens and this document. Outside contributions follow `CONTRIBUTING.md`; any change to how something looks starts as an issue.
 
 **Adding or changing a token or component**
 

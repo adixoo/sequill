@@ -4,7 +4,7 @@ interface LogoProps {
   className?: string;
 }
 
-/** The Sequill mark on its ground tile, drawn from the same shapes as the app icons. */
+/** The SequillDB mark on its ground tile, drawn from the same shapes as the app icons. */
 export function Logo({ size, className }: LogoProps) {
   return (
     <svg
