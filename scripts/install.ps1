@@ -1,5 +1,5 @@
-# Installs or updates sequill-cli for Windows in %LOCALAPPDATA%\Programs\sequill-cli and adds it
-# to your PATH.
+# Installs or updates sequill-cli for Windows in %LOCALAPPDATA%\Programs\sequill-cli (or
+# $env:INSTALL_DIR) and adds it to your PATH.
 #   irm https://raw.githubusercontent.com/adixoo/sequill-cli/master/scripts/install.ps1 | iex
 # Runs in a script block so `iex` leaves no variables behind in your session.
 & {
@@ -8,7 +8,7 @@
   [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
   $repo = if ($env:SEQUILL_CLI_REPO) { $env:SEQUILL_CLI_REPO } else { "adixoo/sequill-cli" }
-  $dir = Join-Path $env:LOCALAPPDATA "Programs\sequill-cli"
+  $dir = if ($env:INSTALL_DIR) { $env:INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA "Programs\sequill-cli" }
   $exe = Join-Path $dir "sequill-cli.exe"
   $zip = Join-Path ([IO.Path]::GetTempPath()) "sequill-cli-$PID.zip"
 
@@ -44,6 +44,7 @@
     Write-Host ""
     Write-Host "  Install failed: $($_.Exception.Message)" -ForegroundColor Red
     Write-Host "  Check your internet connection and try again." -ForegroundColor Red
+    $global:LASTEXITCODE = 1 # how `sequill-cli update` tells a failure from "already the latest"
     return
   } finally {
     Remove-Item $zip -ErrorAction SilentlyContinue
@@ -72,5 +73,6 @@
   Write-Host "    sequill-cli ui                          " -ForegroundColor Cyan -NoNewline; Write-Host "open the web UI"
   Write-Host "    sequill-cli guide                       " -ForegroundColor Cyan -NoNewline; Write-Host "the manual for AI agents"
   Write-Host "    sequill-cli install-skill --agent all   " -ForegroundColor Cyan -NoNewline; Write-Host "teach your AI agents every command"
+  Write-Host "    sequill-cli update                      " -ForegroundColor Cyan -NoNewline; Write-Host "update to the latest release"
   Write-Host ""
 }

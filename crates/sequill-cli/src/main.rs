@@ -5,6 +5,7 @@
 mod daemon;
 mod ops;
 mod server;
+mod update;
 
 use clap::{Parser, Subcommand};
 use ops::{Format, ShowArgs, ShowView};
@@ -67,6 +68,8 @@ enum Cmd {
         #[arg(long, default_value_t = daemon::DEFAULT_PORT)]
         port: u16,
     },
+    /// Update sequill-cli to the latest release, restarting a running web server.
+    Update,
     /// Run the web server in the foreground until Ctrl+C (`start` runs this in the background).
     Serve {
         #[arg(long, default_value_t = daemon::DEFAULT_PORT)]
@@ -251,6 +254,11 @@ enum Output {
 type Outcome = Result<Output, String>;
 
 fn main() -> ExitCode {
+    if cfg!(windows)
+        && let Ok(exe) = std::env::current_exe()
+    {
+        update::remove_leftover(&exe);
+    }
     let cli = Cli::parse();
     let Some(dir) = cli.data_dir.clone().or_else(sequill_core::default_data_dir) else {
         return fail(
@@ -435,6 +443,10 @@ fn run(command: Cmd, dir: &Path) -> Outcome {
         Cmd::Restart { port } => {
             daemon::stop(dir)?;
             daemon::start(dir, port).map(Output::Json)
+        }
+        Cmd::Update => {
+            let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+            update::update(&exe).map(Output::Json)
         }
         Cmd::Serve { port } => {
             let runtime = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;

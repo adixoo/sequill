@@ -64,4 +64,5 @@ esac
 printf "\n  ${b}sequill-cli is installed. Next:${n}\n"
 printf "    ${c}%s ui${n}                          open the web UI\n" "$run"
 printf "    ${c}%s guide${n}                       the manual for AI agents\n" "$run"
-printf "    ${c}%s install-skill --agent all${n}   teach your AI agents every command\n\n" "$run"
+printf "    ${c}%s install-skill --agent all${n}   teach your AI agents every command\n" "$run"
+printf "    ${c}%s update${n}                      update to the latest release\n\n" "$run"

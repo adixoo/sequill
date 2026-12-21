@@ -32,8 +32,8 @@ curl -fsSL https://raw.githubusercontent.com/adixoo/sequill-cli/master/scripts/i
 ```
 
 Or download an archive from the releases page. Each binary has the web UI built in.
-Run the same command again to update: it stops a running web server first and starts it again
-on the new version.
+To update, run `sequill-cli update` (or the install command again): it stops a running web
+server first and starts it again on the new version.
 
 ## For AI agents
 
@@ -53,7 +53,7 @@ There is no permission switch: whoever can run `sequill-cli` can read and change
 
 | Group     | Commands                                                                                                |
 | --------- | ------------------------------------------------------------------------------------------------------- |
-| Server    | `version`, `info`, `status`, `start [--port]`, `stop`, `restart`, `serve` (foreground), `ui`            |
+| Server    | `version`, `info`, `status`, `start [--port]`, `stop`, `restart`, `serve` (foreground), `ui`, `update`  |
 | Databases | `db list`, `db create [--dialect] [--seed]`, `db rename`, `db delete`, `db export --out`, `open <path>` |
 | Data      | `query`, `exec [--file]`, `schema`, `dump`, `import --file`, `export --sql`                             |
 | Schemas   | `design set`, `schema-import`, `schema-export --target`                                                 |

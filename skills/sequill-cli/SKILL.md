@@ -38,6 +38,7 @@ So later sessions know sequill-cli without reading `guide` again:
 | `sequill-cli stop`                | `{stopped, wasRunning}`                                                                                                                                                                      |
 | `sequill-cli restart`             | Stop, then start.                                                                                                                                                                            |
 | `sequill-cli ui`                  | Opens the web UI in the user's browser, starting the server if needed.                                                                                                                       |
+| `sequill-cli update`              | Updates sequill-cli to the latest release and restarts a running web server. `{updated, from, to}`; `updated` is false if it was already the latest. Progress goes to stderr.                |
 
 `openTabs` is how many browser tabs have the UI open; `ui` says which page and database the
 last one shows. Run `status` before telling the user the UI is up. If `versionMatches` is false,
