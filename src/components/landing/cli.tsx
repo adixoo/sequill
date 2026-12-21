@@ -84,6 +84,7 @@ export function Cli() {
       </div>
 
       <CliSteps className="mt-(--ln-gap)" />
+      <AgentSetup className="mt-(--ln-gap)" />
     </section>
   );
 }
@@ -121,5 +122,44 @@ export function CliSteps({ className }: { className?: string }) {
         </p>
       </Step>
     </ol>
+  );
+}
+
+/** What a visitor pastes into their AI agent to have it install and learn sequill-cli. */
+const AGENT_PROMPT = `Install sequill-cli, the command-line app for my Sequill SQLite databases.
+On Windows, run this in PowerShell: ${CLI_REPO.installWindows}
+On macOS or Linux, run: ${CLI_REPO.installUnix}
+Then run "sequill-cli guide", read it, and use sequill-cli whenever I ask about my databases.
+If you support skills, also run "sequill-cli install-skill" (add --dir with your skills folder if you aren't Claude Code).`;
+
+/** The other way in: one prompt that has any AI agent install the CLI and learn its commands. */
+export function AgentSetup({ className }: { className?: string }) {
+  return (
+    <div className={cn("ln-board", className)}>
+      <Tile
+        tone="rose"
+        className="col-span-2 flex flex-col justify-between gap-6 lg:col-span-5 lg:p-10"
+        data-reveal
+      >
+        <h3 className="ln-heading">Or let your AI agent set it up</h3>
+        <div className="flex flex-col gap-4">
+          <p className="max-w-[44ch]">
+            Paste this into your agent. It installs sequill-cli, reads the manual and works in your
+            databases from then on.
+          </p>
+          <p className="max-w-[44ch] font-semibold">
+            Works with Claude Code, Codex, Cursor, Gemini CLI, Windsurf and any agent that can run
+            commands.
+          </p>
+        </div>
+      </Tile>
+      <Tile
+        tone="raised"
+        className="col-span-2 flex flex-col justify-center lg:col-span-7 lg:p-10"
+        data-reveal
+      >
+        <CopyCommand command={AGENT_PROMPT} label="the prompt for your AI agent" prompt />
+      </Tile>
+    </div>
   );
 }

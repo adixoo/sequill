@@ -1,5 +1,5 @@
 import { ArrowRight02Icon } from "@hugeicons/core-free-icons";
-import { CliSteps } from "@/components/landing/cli";
+import { AgentSetup, CliSteps } from "@/components/landing/cli";
 import { Tile } from "@/components/landing/tile";
 import { Icon } from "@/components/ui/icon";
 import { CLI_REPO } from "@/lib/constants";
@@ -39,6 +39,7 @@ export function CliInstall() {
         </Tile>
       </div>
       <CliSteps className="mt-(--ln-gap)" />
+      <AgentSetup className="mt-(--ln-gap)" />
     </section>
   );
 }

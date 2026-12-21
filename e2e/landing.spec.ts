@@ -94,6 +94,13 @@ test("the command-line section copies each install and run command", async ({ pa
 
   await cli.getByRole("button", { name: "Copy the start command" }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("sequill-cli start");
+
+  // The prompt for an AI agent carries both installers and the manual to read.
+  await cli.getByRole("button", { name: "Copy the prompt for your AI agent" }).click();
+  const prompt = await page.evaluate(() => navigator.clipboard.readText());
+  expect(prompt).toContain("install.ps1 | iex");
+  expect(prompt).toContain("install.sh | sh");
+  expect(prompt).toContain("sequill-cli guide");
 });
 
 test("the orders board opens one row at a time", async ({ page }) => {
