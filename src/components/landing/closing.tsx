@@ -44,10 +44,16 @@ export function Closing() {
           >
             Open the editor
           </Link>
-          <Link href="/vis" className="font-semibold underline underline-offset-4">
+          <Link
+            href="/vis"
+            className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
+          >
             or the schema designer
           </Link>
-          <Link href="/download" className="font-semibold underline underline-offset-4">
+          <Link
+            href="/download"
+            className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
+          >
             or get the desktop app
           </Link>
         </p>
@@ -86,6 +92,7 @@ const WORDMARK = APP_NAME.toUpperCase().split(" ");
 const LANDING_SECTIONS: [string, string][] = [
   ["#your-file", "Try your own file"],
   ["#desktop", "Desktop app and MCP"],
+  ["#cli", "Command line"],
   ["#questions", "Questions"],
 ];
 
@@ -127,7 +134,9 @@ export function SiteFooter({ sections = LANDING_SECTIONS }: { sections?: [string
         />
         <div className="flex flex-col gap-2">
           <p className="font-semibold">Runs in your browser</p>
-          <p className="text-ink-soft">Your databases stay in this browser. Works offline once loaded.</p>
+          <p className="text-ink-soft">
+            Your databases stay in this browser. Works offline once loaded.
+          </p>
           <span className="-ml-2.5">
             <ThemeToggle />
           </span>
@@ -176,7 +185,7 @@ export function SiteFooter({ sections = LANDING_SECTIONS }: { sections?: [string
           </a>
           <a
             href="#top"
-            className="ln-press inline-flex h-10 items-center rounded-(--ln-radius) bg-raised px-4 font-semibold"
+            className="ln-press inline-flex h-11 items-center rounded-(--ln-radius) bg-raised px-4 font-semibold"
           >
             Back to top
           </a>
@@ -216,7 +225,7 @@ function FooterColumn({ title, links }: { title: string; links: [string, string]
   return (
     <div className="flex flex-col gap-2">
       <p className="font-semibold">{title}</p>
-      <ul className="flex flex-col gap-1.5">
+      <ul className="flex flex-col lg:gap-1.5">
         {links.map(([href, label]) => (
           <li key={href}>
             {href.startsWith("http") ? (
@@ -224,14 +233,17 @@ function FooterColumn({ title, links }: { title: string; links: [string, string]
                 href={href}
                 rel="noreferrer"
                 target="_blank"
-                className="text-ink-soft hover:text-ink"
+                className="inline-flex min-h-11 items-center text-ink-soft hover:text-ink lg:min-h-0"
               >
                 {label}
                 <Icon icon={ArrowUpRight01Icon} className="ml-1 inline size-3.5 align-[-0.1em]" />
                 <span className="sr-only"> (opens in a new tab)</span>
               </a>
             ) : (
-              <Link href={href} className="text-ink-soft hover:text-ink">
+              <Link
+                href={href}
+                className="inline-flex min-h-11 items-center text-ink-soft hover:text-ink lg:min-h-0"
+              >
                 {label}
               </Link>
             )}

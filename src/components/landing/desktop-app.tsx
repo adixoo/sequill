@@ -59,7 +59,7 @@ export function DesktopApp() {
       <div className="ln-board mt-(--ln-gap)">
         <Tile
           tone="mint"
-          className="col-span-2 flex flex-col justify-between gap-6 lg:col-span-5"
+          className="col-span-2 flex flex-col justify-end gap-6 lg:col-span-5"
           data-reveal
         >
           <h3 className="ln-heading">An MCP server built in</h3>

@@ -188,7 +188,10 @@ function Facts({ file }: { file: FileFacts }) {
         <span className="text-ink-soft">
           The editor’s sample database. Choose a file to open yours.
         </span>
-        <Link href="/app" className="font-semibold underline underline-offset-4">
+        <Link
+          href="/app"
+          className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
+        >
           Open the editor
         </Link>
       </p>

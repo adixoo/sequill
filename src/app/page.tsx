@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { JsonLd } from "@/components/common/json-ld";
 import { CapabilityShelf } from "@/components/landing/capability-shelf";
+import { Cli } from "@/components/landing/cli";
 import { CloseUps } from "@/components/landing/close-ups";
 import { Closing, SiteFooter } from "@/components/landing/closing";
 import { DesignStrip } from "@/components/landing/design-strip";
@@ -39,7 +40,10 @@ export default function Home() {
                 A grid on top of the real database. Sort, filter and search run in SQLite; type over
                 a cell to change it, or write SQL with autocomplete for your own tables.
               </p>
-              <Link href="/app" className="font-semibold underline underline-offset-4">
+              <Link
+                href="/app"
+                className="inline-flex min-h-11 items-center self-start font-semibold underline underline-offset-4"
+              >
                 Open the editor
               </Link>
             </Tile>
@@ -54,6 +58,7 @@ export default function Home() {
         <DesignStrip />
         <CloseUps />
         <DesktopApp />
+        <Cli />
         <Faq />
         <Closing />
       </main>

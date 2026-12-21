@@ -51,7 +51,7 @@ test("the first screen links to both products", async ({ page }) => {
     "href",
     "/vis",
   );
-  await expect(nav.getByRole("link", { name: "Desktop app and MCP" })).toHaveAttribute(
+  await expect(nav.getByRole("link", { name: "Desktop app and CLI" })).toHaveAttribute(
     "href",
     "/download",
   );
@@ -71,6 +71,29 @@ test("the first screen links to both products", async ({ page }) => {
   await expect(
     page.getByRole("link", { name: "Learn them from beginner to advanced" }),
   ).toHaveAttribute("href", "https://database.adibitz.com/");
+});
+
+test("the command-line section copies each install and run command", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/#cli");
+  await expect(page.locator("html")).toHaveAttribute("data-reveal-ready", "");
+  const cli = page.locator("#cli");
+  await expect(cli.getByRole("heading", { level: 2, name: "Also in your terminal" })).toBeVisible();
+  await expect(cli.getByRole("link", { name: /See sequill-cli on GitHub/ })).toHaveAttribute(
+    "href",
+    "https://github.com/adixoo/sequill-cli",
+  );
+
+  await cli.getByRole("button", { name: "Copy the macOS and Linux install command" }).click();
+  await expect(
+    cli.getByRole("button", { name: "Copied: the macOS and Linux install command" }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    "curl -fsSL https://raw.githubusercontent.com/adixoo/sequill-cli/master/scripts/install.sh | sh",
+  );
+
+  await cli.getByRole("button", { name: "Copy the start command" }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("sequill-cli start");
 });
 
 test("the orders board opens one row at a time", async ({ page }) => {

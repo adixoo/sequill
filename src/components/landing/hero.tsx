@@ -83,7 +83,7 @@ export function Hero() {
               href="/download"
               className="ln-press flex h-full min-h-16 items-center justify-between gap-3 py-3"
             >
-              Desktop app and MCP
+              Desktop app and CLI
               <Icon icon={Download01Icon} aria-hidden className="size-5 shrink-0" />
             </Tile>
           </li>

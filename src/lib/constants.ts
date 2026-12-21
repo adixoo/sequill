@@ -76,6 +76,15 @@ export const DESKTOP_REPO = {
   allReleasesUrl: "https://github.com/adixoo/sequill-desktop/releases",
   latestReleaseApi: "https://api.github.com/repos/adixoo/sequill-desktop/releases/latest",
 } as const;
+/** The command-line app's repository and its one-line installers, shown on the landing page. */
+export const CLI_REPO = {
+  url: "https://github.com/adixoo/sequill-cli",
+  releasesUrl: "https://github.com/adixoo/sequill-cli/releases/latest",
+  installWindows:
+    "irm https://raw.githubusercontent.com/adixoo/sequill-cli/master/scripts/install.ps1 | iex",
+  installUnix:
+    "curl -fsSL https://raw.githubusercontent.com/adixoo/sequill-cli/master/scripts/install.sh | sh",
+} as const;
 /** Cloudflare Web Analytics beacon, loaded on every page by the root layout. */
 export const CLOUDFLARE_ANALYTICS = {
   scriptUrl: "https://static.cloudflareinsights.com/beacon.min.js",
