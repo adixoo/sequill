@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const RELEASE_FILES = /^https:\/\/github\.com\/adixoo\/sequill-desktop\/releases\/download\//;
+const RELEASE_FILES = /^https:\/\/github\.com\/adixoo\/sequill\/releases\/download\/desktop-v/;
 
 test("the download page offers this system's installer and every system's files", async ({
   page,
@@ -65,7 +65,7 @@ test("the footer links to both projects on GitHub", async ({ page }) => {
     );
     await expect(footer.getByRole("link", { name: "Desktop app on GitHub" })).toHaveAttribute(
       "href",
-      "https://github.com/adixoo/sequill-desktop",
+      "https://github.com/adixoo/sequill/tree/master/apps/desktop",
     );
   }
 });

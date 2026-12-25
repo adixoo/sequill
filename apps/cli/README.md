@@ -2,7 +2,7 @@
 
 Sequill's SQLite browser and editor as one command-line program: a **web UI** for people and
 a **JSON CLI** for AI agents. It works on the same databases as the
-[Sequill desktop app](https://github.com/adixoo/sequill-desktop) (same data folder, same engine),
+[Sequill desktop app](../desktop) (same data folder, same engine),
 so the two can be used side by side.
 
 ```sh
@@ -22,16 +22,16 @@ sequill-cli guide          # the full manual for agents
 Windows (PowerShell):
 
 ```powershell
-irm https://raw.githubusercontent.com/adixoo/sequill-cli/master/scripts/install.ps1 | iex
+irm https://raw.githubusercontent.com/adixoo/sequill/master/apps/cli/scripts/install.ps1 | iex
 ```
 
 macOS / Linux:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/adixoo/sequill-cli/master/scripts/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/adixoo/sequill/master/apps/cli/scripts/install.sh | sh
 ```
 
-Or download an archive from the releases page. Each binary has the web UI built in.
+Or download an archive from the [latest release](https://github.com/adixoo/sequill/releases/latest). Each binary has the web UI built in.
 To update, run `sequill-cli update` (or the install command again): it stops a running web
 server first and starts it again on the new version.
 
@@ -79,24 +79,24 @@ through the browser.
 
 ## Development
 
-Needs [Bun](https://bun.sh) and Rust (stable).
+Needs [Bun](https://bun.sh) and Rust (stable). From the repository root:
 
 ```sh
 bun install
-bun run build                 # the web UI, into dist/ (embedded by release builds)
+bun run --filter @sequill/cli build    # the web UI, into apps/cli/dist (embedded by release builds)
 cargo run -p sequill-cli -- start
-bun run dev                   # UI with hot reload on :5173, API proxied to :7380
+bun run dev:cli                        # UI with hot reload on :5173, API proxied to :7380
 ```
 
 Debug builds read the UI from `dist/` at run time; release builds embed it.
 
-| Check          | Command                                                          |
-| -------------- | ---------------------------------------------------------------- |
-| TypeScript     | `bun run typecheck`                                              |
-| Lint / format  | `bun run lint`, `bun run format:check`                           |
-| Frontend tests | `bun run test`                                                   |
-| Rust tests     | `cargo test --workspace`                                         |
-| Rust lint      | `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check` |
+| Check          | Command (repository root)                                                          |
+| -------------- | ---------------------------------------------------------------------------------- |
+| TypeScript     | `bun run typecheck`                                                                |
+| Lint / format  | `bun run lint`, `bun run format:check`                                             |
+| Frontend tests | `bun run test`                                                                     |
+| Rust tests     | `cargo test --workspace`                                                           |
+| Rust lint      | `cargo clippy --workspace --all-targets -- -D warnings`, `cargo fmt --all --check` |
 
 ### Layout
 
@@ -106,16 +106,18 @@ crates/sequill-cli/src/
   ops.rs      data commands over the data folder (query, exec, schema, import, show…)
   server.rs   web server: UI, /api/call/<command>, Server-Sent Events, origin check
   daemon.rs   start / stop / status of the background server
-src/          the React UI (from sequill-desktop); src/lib/sqlite/desktop.ts talks to the server
+src/          entry point and backend.ts, which gives the shared UI (packages/ui) its client of the server
 skills/       the agent manual (`guide`, `install-skill`)
 ```
 
-The engine is `sequill-core` from the desktop repository, pinned to one commit in
-`crates/sequill-cli/Cargo.toml`: both apps share the data folder, so update the pin when the
-desktop app changes its catalog format.
+The engine is `sequill-core` in the repository's [crates](../../crates), the same one the desktop
+app uses: both apps share the data folder. The UI is [packages/ui](../../packages/ui), imported as
+`@sequill/ui/<path>.<ext>`; see `packages/ui/src/types/lib/backend.ts` for what this app provides.
 
 ### Releasing
 
-Bump `version` in `Cargo.toml`, then push a tag `v<version>`. The **Release** workflow builds
+The version is `apps/cli/package.json`; Changesets bumps it and `bun run version-packages` copies it
+into `crates/sequill-cli/Cargo.toml`. When the version PR is merged, the **Release** workflow builds
 Windows x64, macOS (Apple Silicon and Intel) and Linux x64 binaries with the UI built in and
-publishes them as a GitHub release.
+publishes them as the GitHub release `cli-v<version>`, the repository's "latest" one (the install
+scripts download from `releases/latest`). See the [root README](../../README.md#releases).

@@ -8,11 +8,13 @@ Rules for changes:
 
 - Every command prints one JSON value on stdout and errors as `{"error": …}` on stderr (exit 1).
   Keep output shapes stable: agents parse them. Document any new command or field in SKILL.md.
-- Data commands go in `ops.rs` as plain functions over the data folder, with a test there, and
+- Data commands go in `ops.rs` as plain functions over the data folder (steps the MCP tools share are in `crates/sequill-ops`), with a test there, and
   are recorded in the activity history (`recorded` in `main.rs`).
-- The web API (`server.rs` `run`) keeps the desktop app's Tauri command names and arguments, so
-  the React code stays shared with sequill-desktop. `src/lib/sqlite/desktop.ts` is its client.
+- The web API (`server.rs` `run`) keeps the desktop app's Tauri command names and arguments, and calls the commands' shared logic in `crates/sequill-api`, so
+  the React code stays shared with sequill-desktop. `packages/ui/src/lib/native-backend.ts` is its client.
 - The data folder is shared with the desktop app. Don't add catalog tables or settings here;
   state that only the CLI needs lives in memory or in `cli-server.*` files.
-- Before finishing: `bun run typecheck`, `bun run lint`, `bun run format:check`, `bun run test`,
-  `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test --workspace`.
+- Before finishing, from the repository root: `bun run typecheck`, `bun run lint`,
+  `bun run format:check`, `bun run test`, `cargo fmt --all --check`,
+  `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`.
+- The UI is `packages/ui`, shared with the desktop app: change it there, not in `apps/cli/src`.

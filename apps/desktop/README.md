@@ -4,7 +4,7 @@ A SQLite browser and editor for the desktop, with a built-in MCP server so AI as
 the same databases. It is a [Tauri](https://tauri.app) app on a native SQLite engine written in Rust.
 Databases are real files on your computer; nothing is uploaded and everything works offline.
 
-Contributions are welcome; see [Contributing](#contributing) to get started.
+Part of the [Sequill monorepo](../../README.md).
 
 ## Features
 
@@ -45,95 +45,63 @@ Contributions are welcome; see [Contributing](#contributing) to get started.
 ## Getting started
 
 Needs [Bun](https://bun.sh), Rust (stable) and the
-[Tauri prerequisites](https://tauri.app/start/prerequisites/).
+[Tauri prerequisites](https://tauri.app/start/prerequisites/). From the repository root:
 
 ```bash
 bun install
-bun run desktop:dev
+bun run dev:desktop
 ```
 
-That opens the app with hot reload. `bun run desktop:build` makes a release build and installers in
-`target/release/bundle`.
+That opens the app with hot reload. `bun run --filter @sequill/desktop desktop:build` makes a release
+build and installers in `target/release/bundle` (the `target` folder at the repository root).
+
+The React UI is in [packages/ui](../../packages/ui), imported as `@sequill/ui/<path>.<ext>`. This
+app only gives it a backend (`src/backend.ts`, see `packages/ui/src/types/lib/backend.ts`) that
+calls the Rust engine through Tauri commands. Checks, tests and the contribution workflow are in the
+[root README](../../README.md) and [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
 ## Scripts
 
-| Script                        | What it does                                                                           |
-| ----------------------------- | -------------------------------------------------------------------------------------- |
-| `bun run desktop:dev`         | Desktop app with hot reload.                                                           |
-| `bun run desktop:build`       | Release build and installers in `target/release/bundle`.                               |
-| `bun run desktop:build:debug` | Debug build of the app, for desktop end-to-end tests.                                  |
-| `bun run mcp -- [options]`    | MCP server from source (see [MCP server](#mcp-server)).                                |
-| `bun run test:rust`           | Rust tests for the engine, the MCP server and the app.                                 |
-| `bun run typecheck`           | TypeScript checks.                                                                     |
-| `bun run lint`                | ESLint.                                                                                |
-| `bun run format`              | Prettier; `format:check` to verify.                                                    |
-| `bun run test`                | Vitest: all unit and integration tests (`test:unit`, `test:integration`).              |
-| `bun run test:e2e`            | Playwright on the real desktop app (run `bun run desktop:build:debug` first; Windows). |
+Run these from `apps/desktop` (or with `bun run --filter @sequill/desktop <script>`):
 
-## Tests
+| Script                        | What it does                                                                     |
+| ----------------------------- | -------------------------------------------------------------------------------- |
+| `bun run dev`                 | The Vite dev server `desktop:dev` starts; not useful alone, there is no backend. |
+| `bun run desktop:dev`         | Desktop app with hot reload.                                                     |
+| `bun run desktop:build`       | Release build and installers in `target/release/bundle`.                         |
+| `bun run desktop:build:debug` | Debug build of the app, for desktop end-to-end tests.                            |
+| `bun run test:e2e`            | Playwright on the real desktop app (run `desktop:build:debug` first; Windows).   |
 
-Every JavaScript test lives in `tests/` and runs with [Vitest](https://vitest.dev) or
-[Playwright](https://playwright.dev); Rust tests stay next to the Rust code (`bun run test:rust`).
+The UI's unit and integration tests are in `packages/ui` (`bun run test` there). Rust tests stay next
+to the Rust code (`bun run test:rust` at the root).
 
-```
-tests/
-  unit/          one function or module at a time, no SQLite (Vitest)
-  integration/   modules together against a faked desktop backend (Vitest)
-  e2e/desktop/   the compiled desktop app: UI, Tauri IPC, Rust engine and MCP (Playwright)
-  helpers/       shared test code: seeded randomness
-```
-
-Each layer has stress tests (`*.stress.test.ts` and the desktop "stress" test): data round-trips
-through clipboard and CSV, a design saved by the designer and an assistant at once thousands of
-times, and assistants writing over MCP while a person runs 200,000-row SQL. Random inputs come from a
-fixed seed, printed in each test's name; set `STRESS_SEED` to try others.
-
-End-to-end tests start `target/debug/sequill.exe` with WebView2's DevTools port open and attach
-Playwright to it (no WebDriver), on a fresh data folder (`SEQUILL_DATA_DIR`) and WebView2 profile,
-so your own databases and settings are never touched. WebView2 makes them Windows only.
+End-to-end tests (`tests/e2e/`) start `target/debug/sequill.exe` with WebView2's DevTools port open
+and attach Playwright to it (no WebDriver), on a fresh data folder (`SEQUILL_DATA_DIR`) and
+WebView2 profile, so your own databases and settings are never touched. WebView2 makes them Windows
+only. CI does not run them.
 
 ## Releasing
 
-Versions are managed with [Changesets](https://github.com/changesets/changesets). `package.json`
-holds the version; the app reads it from there, and `bun run version-packages` copies it into
-`Cargo.toml` and `Cargo.lock` (CI fails if they drift: `bun run version:check`).
+Releases are cut from the repository's **Release** workflow; see the
+[root README](../../README.md#releases). This app's version is `apps/desktop/package.json`
+(shared with `Cargo.toml`'s `[workspace.package]`), and each release is tagged `desktop-v<version>`
+with the notes from [CHANGELOG.md](CHANGELOG.md).
 
-1. With each user-facing change, run `bun run changeset`, pick patch, minor or major, describe the
-   change, and commit the new `.changeset/*.md` file with it.
-2. When that reaches `master`, the **Release** workflow opens (or updates) a "Version Packages" pull
-   request that bumps the version and writes `CHANGELOG.md`.
-3. Merging that pull request builds the app on Windows (x64), macOS (Apple Silicon and Intel) and
-   Linux (x64), uploads the installers to a GitHub release `v<version>` with the changelog as notes,
-   and publishes it. If a build fails, nothing is published; re-run the workflow to retry.
-
-The **CI** workflow runs the type, lint and format checks, the unit, integration and Rust tests, and
-the web build on every pull request and push to `master`. It doesn't run the desktop end-to-end
-tests; run `bun run test:e2e` locally when a change needs them.
-
-## Project layout
+## Layout
 
 ```
-src/                   the React 19 + TypeScript frontend (Vite)
-  app/                 entry point, providers and page switch
-  pages/               one file per route; each lazy-loads its feature
-  features/editor/     the editor: sidebar, tabs, grid, query console, command palette
-  features/vis/        the schema visualizer and designer (components/, hooks/, lib/)
-  components/          shared UI by atomic level: atoms/ (shadcn), molecules/, organisms/, templates/
-  hooks/               shared React hooks
-  lib/                 the SQLite client, platform, storage, router, theme, MCP
-  utils/               pure helpers: formatting, grid, import/export, highlighting
-  constants/ store/    app constants and zustand stores
-  styles/              global CSS
-src-tauri/             the desktop app: Tauri commands and the outside-change watcher
-tests/                 unit, integration and end-to-end tests (see [Tests](#tests))
-crates/
-  sequill-core/        the native engine: sessions, schema, filters, DDL, dump, database catalog
-  sequill-mcp/         the MCP server and its tools
+src/              entry point and the backend that gives the shared UI its Tauri commands
+src-tauri/        the desktop app: Tauri commands and the outside-change watcher
+tests/e2e/        end-to-end tests of the compiled app
 ```
 
-The frontend reaches SQLite only through `getSqlite()` in `src/lib/sqlite/client.ts`, which
-calls the Rust engine through Tauri commands. Values are always bound parameters, names are quoted,
-and destructive actions show their SQL first.
+Rust crates it uses are in [crates](../../crates): `sequill-core` (the native engine: sessions,
+schema, filters, DDL, dump, database catalog), `sequill-api` (the commands the UI calls) and
+`sequill-mcp` (the MCP server and its tools).
+
+The UI reaches SQLite only through `getSqlite()`, which calls the Rust engine through Tauri
+commands. Values are always bound parameters, names are quoted, and destructive actions show their
+SQL first.
 
 A file you open with **Open a file…** is edited where it is: Sequill remembers its path and never
 copies it, and removing it from the list leaves the file alone. A database file dropped on the window
@@ -222,47 +190,7 @@ one; for a file you opened, `delete_database` only removes it from the list and 
 
 ## Contributing
 
-Contributions are welcome: bug reports, ideas, documentation fixes and pull requests all help.
-
-### Reporting bugs and suggesting features
-
-[Open an issue](https://github.com/adixoo/sequill-desktop/issues). For a bug, include your operating
-system, the Sequill version, the steps that cause it, what you expected and what happened instead. A
-small database or SQL script that shows the problem makes it much faster to fix. For a bigger change
-or a new feature, open an issue to talk it through before you start on the code.
-
-Found a security problem? Please don't open a public issue; report it privately as described in the
-[security policy](.github/SECURITY.md).
-
-### Making a change
-
-1. Fork the repository, clone your fork and set it up as in [Getting started](#getting-started).
-2. Create a branch off `master`, for example `fix/grid-paste-nulls`.
-3. Make your change, and keep each pull request to one change. Follow the
-   [project layout](#project-layout) and the conventions already in the code you touch. In particular,
-   the frontend reaches SQLite only through `getSqlite()`, values are always bound parameters, names
-   are quoted, and destructive actions show their SQL first.
-4. Add or update tests:
-   - Rust: unit tests sit next to the code in `crates/` and `src-tauri/` (`bun run test:rust`).
-   - Frontend: `tests/unit/` and `tests/integration/` (`bun run test`), see [Tests](#tests).
-   - User flows: Playwright specs in `tests/e2e/` (`bun run test:e2e`).
-5. Run the same checks CI runs before you push:
-
-   ```bash
-   bun run typecheck
-   bun run lint
-   bun run format:check
-   bun run test
-   bun run test:rust
-   ```
-
-6. If the change is user-facing, run `bun run changeset`, pick patch, minor or major, describe the
-   change, and commit the new `.changeset/*.md` file with it (see [Releasing](#releasing)).
-7. Write commit messages in the [Conventional Commits](https://www.conventionalcommits.org) style the
-   history uses: `type(scope): subject`, for example `fix(editor): keep the sort after a refresh` or
-   `feat(mcp): add a tool for views`. Types are `feat`, `fix`, `refactor`, `perf`, `test`, `docs`,
-   `chore`, `build` and `ci`.
-8. Open a pull request against `master`. Say what changed, why, and how you tested it, link the issue
-   it closes, and add a screenshot or short clip for UI changes. CI must pass before it is merged.
-
-Not sure where to start? Look for open issues, or pick something from [Limitations](#limitations).
+Bug reports, ideas and pull requests are welcome; see [CONTRIBUTING.md](../../CONTRIBUTING.md). For
+a bug, say that it is the desktop app and include your operating system and the Sequill version.
+Found a security problem? Please don't open a public issue; see the
+[security policy](../../.github/SECURITY.md).

@@ -43,7 +43,7 @@ describe("downloadJsonLd", () => {
   const release: DesktopRelease = {
     version: "1.2.0",
     publishedAt: "2026-11-01T00:00:00Z",
-    url: "https://github.com/adixoo/sequill-desktop/releases/tag/v1.2.0",
+    url: "https://github.com/adixoo/sequill/releases/tag/desktop-v1.2.0",
     notes: [],
     files: [],
   };

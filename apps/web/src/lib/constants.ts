@@ -87,26 +87,29 @@ export const BUILT_ON = {
   sqliteWasm: "https://sqlite.org/wasm/doc/trunk/index.md",
   opfs: "https://developer.mozilla.org/en-US/docs/Web/API/File_System_API/Origin_private_file_system",
 } as const;
-/** This web app's source code, linked from the site footer. */
+/** The repository (web app, desktop app, CLI), linked from the site footer. */
 export const WEB_REPO_URL = "https://github.com/adixoo/sequill";
 /**
- * The desktop app's repository. The download page reads its latest release from the GitHub API
- * at build time; `releasesUrl` always points at whatever release is newest.
+ * The desktop app's releases. They share the repository with the other apps, so they are told
+ * apart by their `desktop-v<version>` tag, and the repository's "latest" release (the CLI's) is
+ * never used for them. The download page reads the release list from the GitHub API at build
+ * time (100 is the API's page size; a run of CLI releases that long would hide the desktop one).
  */
 export const DESKTOP_REPO = {
-  url: "https://github.com/adixoo/sequill-desktop",
-  releasesUrl: "https://github.com/adixoo/sequill-desktop/releases/latest",
-  allReleasesUrl: "https://github.com/adixoo/sequill-desktop/releases",
-  latestReleaseApi: "https://api.github.com/repos/adixoo/sequill-desktop/releases/latest",
+  url: `${WEB_REPO_URL}/tree/master/apps/desktop`,
+  tagPrefix: "desktop-v",
+  releasesUrl: `${WEB_REPO_URL}/releases?q=desktop-v&expanded=true`,
+  allReleasesUrl: `${WEB_REPO_URL}/releases?q=desktop-v&expanded=true`,
+  releasesApi: "https://api.github.com/repos/adixoo/sequill/releases?per_page=100",
 } as const;
-/** The command-line app's repository and its one-line installers, shown on the landing page. */
+/** The command-line app and its one-line installers, shown on the landing page. Its releases are the repository's "latest" one. */
 export const CLI_REPO = {
-  url: "https://github.com/adixoo/sequill-cli",
-  releasesUrl: "https://github.com/adixoo/sequill-cli/releases/latest",
+  url: `${WEB_REPO_URL}/tree/master/apps/cli`,
+  releasesUrl: `${WEB_REPO_URL}/releases/latest`,
   installWindows:
-    "irm https://raw.githubusercontent.com/adixoo/sequill-cli/master/scripts/install.ps1 | iex",
+    "irm https://raw.githubusercontent.com/adixoo/sequill/master/apps/cli/scripts/install.ps1 | iex",
   installUnix:
-    "curl -fsSL https://raw.githubusercontent.com/adixoo/sequill-cli/master/scripts/install.sh | sh",
+    "curl -fsSL https://raw.githubusercontent.com/adixoo/sequill/master/apps/cli/scripts/install.sh | sh",
 } as const;
 /** Cloudflare Web Analytics beacon, loaded on every page by the root layout. */
 export const CLOUDFLARE_ANALYTICS = {
@@ -152,41 +155,8 @@ export const DB_FILE_ACCEPT = ".sqlite,.sqlite3,.db,.db3,.s3db,.sl3";
 export const ROWID_ALIAS = "__sbe_rowid";
 export const ROWID_CANDIDATES = ["rowid", "_rowid_", "oid"] as const;
 
-/** Grid paging. */
-export const PAGE_SIZES = [100, 250, 500, 1000] as const;
-export const DEFAULT_PAGE_SIZE = 250;
-export const ROW_HEIGHT = { compact: 30, comfortable: 40 } as const;
-export const DEFAULT_COLUMN_WIDTH = 180;
-export const MIN_COLUMN_WIDTH = 64;
-export const MAX_COLUMN_WIDTH = 720;
-/** The grid's left gutter, which holds the row checkbox. */
-export const GUTTER_WIDTH = 44;
-/** Text longer than this is truncated in grid cells (full value in the inspector). */
-export const CELL_PREVIEW_CHARS = 300;
-
-/** SQLite caps bound parameters; keep batches well under the default 32766. */
-export const MAX_PARAMS_PER_STATEMENT = 500;
-export const IMPORT_BATCH_ROWS = 1000;
-export const IMPORT_PREVIEW_ROWS = 50;
-
-/** SQL console. */
-export const QUERY_HISTORY_LIMIT = 100;
-export const QUERY_RESULT_ROW_LIMIT = 10_000;
-
-/** localStorage keys (per-viewer conveniences only). */
+/** localStorage keys of the site itself; the editor's are in the shared UI's constants. */
 export const STORAGE_KEYS = {
-  tableView: "sbe:table-view:",
-  queryHistory: "sbe:query-history",
-  savedQueries: "sbe:saved-queries",
-  density: "sbe:density",
-  lastDatabase: "sbe:last-db",
-  /** Visualizer draft design and table positions, per database id (or "blank"). */
-  visDraft: "sbe:vis-draft:",
-  visLayout: "sbe:vis-layout:",
-  visColors: "sbe:vis-colors:",
-  visShowViews: "sbe:vis-views",
-  /** Whether the schema page's tables sidebar is shown (wide screens). */
-  visOutline: "sbe:vis-outline",
   /** Whether the "we moved" banner is folded down to its pill. */
   moveBannerCollapsed: "sbe:move-banner-collapsed",
   /** Whether the "we moved" banner was closed for good (on SITE_URL only). */
@@ -194,9 +164,6 @@ export const STORAGE_KEYS = {
   /** Set on an old domain once its databases were moved to SITE_URL; it then redirects there. */
   movedToNewSite: "sbe:moved-to-new-site",
 } as const;
-
-export const SQLITE_TYPES = ["INTEGER", "REAL", "TEXT", "BLOB", "NUMERIC", "ANY"] as const;
-export const FK_ACTIONS = ["NO ACTION", "RESTRICT", "SET NULL", "SET DEFAULT", "CASCADE"] as const;
 
 /** Media query for users who asked the OS for less motion. */
 export const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";

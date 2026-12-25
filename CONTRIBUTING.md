@@ -4,9 +4,9 @@ Thanks for wanting to help. Bug reports, ideas, docs fixes and code are all welc
 typo or a new feature. This guide covers how to get the project running and what a change needs
 before it's merged.
 
-This repository is the web app (the site, the editor at `/app` and the schema designer at `/vis`).
-For the Windows, macOS and Linux app and its MCP server, go to
-[sequill-desktop](https://github.com/adixoo/sequill-desktop).
+This repository holds the web app (the site, the editor at `/app` and the schema designer at
+`/vis`), the desktop app, `sequill-cli`, the UI they share and the Rust crates. The
+[README](README.md) says what is where.
 
 ## Reporting a bug
 
@@ -14,8 +14,9 @@ Search the [issues](https://github.com/adixoo/sequill/issues) first; if it's alr
 you know to it. Otherwise open a new one with:
 
 - what you did, what you expected, and what happened instead;
-- your browser and its version, and your operating system;
-- any errors from the browser's console;
+- which app (web, desktop or CLI), its version, your browser if it is the web app, and your
+  operating system;
+- any errors from the browser's console or the terminal;
 - if a particular database triggers it, a small file that shows the problem. Your databases never
   leave your browser while you use SequillDB, so make sure anything you attach holds no private data.
 
@@ -27,23 +28,29 @@ do, so we can agree on the approach before you spend time on it.
 
 ## Setting up
 
-You need [Bun](https://bun.sh) 1.2 or newer and Git. The end-to-end tests also need the
-[Brave](https://brave.com) browser.
+You need [Bun](https://bun.sh) 1.4.5 and Git. For the desktop app and the CLI you also need Rust
+(stable) and, for the desktop app, the [Tauri prerequisites](https://tauri.app/start/prerequisites/).
+The web app's end-to-end tests need the [Brave](https://brave.com) browser.
 
 ```bash
 git clone https://github.com/<your-username>/sequill.git
 cd sequill
 bun install
-bun run dev
+bun run dev:web
 ```
 
-Fork the repository first, then clone your fork. Open http://localhost:3000. `bun install` copies the
-SQLite runtime into `public/sqlite/`. The [README](README.md#scripts) lists every script, and
-[How it works](README.md#how-it-works) explains where the code lives;
-[`code-structure.html`](code-structure.html) is a fuller map of the repository.
+Fork the repository first, then clone your fork. The [README](README.md#scripts) lists the scripts
+and each app's README says how to run it. `bun run dev:web` starts the web app at
+http://localhost:3000 (`bun install` copies the SQLite runtime into `apps/web/public/sqlite/`);
+`bun run dev:desktop` and `bun run dev:cli` start the others.
 
-There is no service worker in development. To try the production build (offline mode included), run
-`bun run build` and then `bun run start`, which serves it at http://localhost:3001.
+The web app has no service worker in development. To try its production build (offline mode
+included), run `bun run build` and then, in `apps/web`, `bun run start`, which serves it at
+http://localhost:3001.
+
+Where code goes: the web app's own code is in `apps/web/src`. The desktop and CLI UI is in
+`packages/ui/src` (import it as `@sequill/ui/<path>.<ext>`); what only one app does goes in that
+app's `src/backend.ts`. Rust shared by the apps goes in `crates/`.
 
 ## Making a change
 
@@ -54,31 +61,35 @@ There is no service worker in development. To try the production build (offline 
 
 What we look for in a change:
 
-- **Reuse first.** Before writing a helper, component or hook, check whether one exists: `src/lib/`,
-  `src/components/common/` (and `common/pastel/` for the design system's pieces) and
-  `src/components/ui/`. Extend what's there rather than adding a near-copy.
+- **Reuse first.** Before writing a helper, component or hook, check whether one exists: `apps/web/src/lib/`,
+  `apps/web/src/components/common/` and `apps/web/src/components/ui/` (for the shared UI, the
+  folders in `packages/ui/src/`). Extend what's there rather than adding a near-copy.
 - **Safe SQL.** Values are always bound parameters, never pasted into SQL. Table and column names go
   through `quoteIdent`. Anything that deletes or rewrites data shows its SQL first.
 - **The design system.** Colours, radii, type and motion come from the tokens in
-  `src/app/globals.css` (see [Design system](README.md#design-system)); no hard-coded colours. Icons
+  the app's global CSS (see `DESIGN.md` in `apps/web` and `packages/ui`); no hard-coded colours. Icons
   come from the free [Hugeicons](https://hugeicons.com) set (`@hugeicons/core-free-icons`), drawn with
-  `Icon` from `src/components/ui/icon.tsx`. Check your change in both the dark and the light theme, at
+  `Icon` from `components/ui/icon.tsx`. Check your change in both the dark and the light theme, at
   phone width as well as on a desktop.
 - **Accessible.** Real buttons and links, everything reachable by keyboard with a visible focus, alt
   text on pictures, and nothing that relies on colour alone. Animations stop for
   `prefers-reduced-motion`.
-- **Light pages.** The landing page ships none of the editor's code, and heavy parts of the editor
-  load when first used. Keep it that way; `bun run analyze` shows what ends up in each bundle.
+- **Light pages.** The web app's landing page ships none of the editor's code, and heavy parts of the
+  editor load when first used. Keep it that way; `bun run analyze` in `apps/web` shows what ends up
+  in each bundle.
 - **Dependencies.** Ask in an issue before adding one. A few lines of code, or a package already in
   `package.json`, is usually the better choice.
 
 ## Tests
 
-- **Unit tests** sit next to the code they test as `*.test.ts` and run with `bun run test`. They use
-  SQLite in memory, so they're fast; add one for any logic you write or change.
-- **End-to-end tests** live in `e2e/` and run with Playwright in Brave, against the production build:
-  run `bun run build` first, then `bun run test:e2e`. If Brave isn't installed in the usual place, set
-  `BRAVE_PATH` to its executable. Add one when you change something a visitor can see or do.
+- **Unit tests** run with `bun run test` from the root. The web app's sit next to the code as
+  `*.test.ts`, `packages/ui` keeps its in `tests/` (Vitest), and Rust tests (`bun run test:rust`)
+  sit next to the Rust code. Add one for any logic you write or change.
+- **End-to-end tests** run with Playwright, never in CI. The web app's are in `apps/web/e2e/` and run
+  in Brave against the production build: run `bun run build` first, then `bun run test:e2e` in
+  `apps/web`. If Brave isn't installed in the usual place, set `BRAVE_PATH` to its executable. The
+  desktop app's are in `apps/desktop/tests/e2e/` (Windows only; build with
+  `bun run desktop:build:debug` first). Add one when you change something a person can see or do.
 - **Fixing a bug?** Start with a test that fails because of it, then make it pass.
 
 ## Before you open a pull request
@@ -90,11 +101,17 @@ bun run typecheck
 bun run lint
 bun run format:check
 bun run test
+bun run version:check
 bun run build
-bun run test:e2e
+bun run test:rust    # when you changed Rust
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
 ```
 
-`bun run format` fixes formatting for you.
+`bun run format` fixes formatting for you. CI runs the same checks; the Rust ones only when Rust or
+the UI that desktop and CLI embed changed.
+
+### Changesets
 
 If your change is something a user will notice, add a changeset:
 
@@ -102,10 +119,14 @@ If your change is something a user will notice, add a changeset:
 bun run changeset
 ```
 
-Pick **patch** for a fix and **minor** for a new feature, and write one or two sentences for the
-changelog in plain words, about what changes for the person using the app (see
-[CHANGELOG.md](CHANGELOG.md) for examples). Commit the new file in `.changeset/` with your change.
-Versions and releases are handled by the maintainer.
+Pick the packages it affects, **patch** for a fix and **minor** for a new feature, and write one or
+two sentences for the changelog in plain words, about what changes for the person using the app (see
+[apps/desktop/CHANGELOG.md](apps/desktop/CHANGELOG.md) for examples). Commit the new file in
+`.changeset/` with your change.
+
+A change in `packages/ui` bumps the apps that use it, but their changelog then only says "Updated
+dependencies". If desktop or CLI users should read about it, list those packages in the changeset
+too. Versions and releases are handled by the maintainer.
 
 ## Commits and pull requests
 

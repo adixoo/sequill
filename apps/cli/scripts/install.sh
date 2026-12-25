@@ -1,8 +1,8 @@
 #!/bin/sh
 # Installs or updates sequill-cli for macOS or Linux in ~/.local/bin (or $INSTALL_DIR).
-#   curl -fsSL https://raw.githubusercontent.com/adixoo/sequill-cli/master/scripts/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/adixoo/sequill/master/apps/cli/scripts/install.sh | sh
 set -eu
-REPO="${SEQUILL_CLI_REPO:-adixoo/sequill-cli}"
+REPO="${SEQUILL_CLI_REPO:-adixoo/sequill}"
 INSTALL_DIR="${INSTALL_DIR:-$HOME/.local/bin}"
 exe="$INSTALL_DIR/sequill-cli"
 

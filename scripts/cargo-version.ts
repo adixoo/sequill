@@ -1,5 +1,5 @@
 /**
- * Keeps the Rust workspace on the same version as package.json, which Changesets bumps.
+ * Keeps each app's Rust crates on the version in its package.json, which Changesets bumps.
  * Pure text edits on Cargo.toml and Cargo.lock; scripts/sync-cargo-version.ts does the file I/O.
  */
 
@@ -11,9 +11,9 @@ export function assertSemver(version: string): void {
   if (!SEMVER.test(version)) throw new Error(`"${version}" is not a semver version`);
 }
 
-/** Index of the `version = "…"` line inside the `[workspace.package]` table, or -1. */
-function workspaceVersionLine(lines: string[]): number {
-  const start = lines.findIndex((line) => line.trim() === "[workspace.package]");
+/** Index of the `version = "…"` line inside the `[table]` table, or -1. */
+function versionLine(lines: string[], table: string): number {
+  const start = lines.findIndex((line) => line.trim() === `[${table}]`);
   if (start === -1) return -1;
   for (let i = start + 1; i < lines.length; i++) {
     if (lines[i].trimStart().startsWith("[")) return -1;
@@ -25,7 +25,7 @@ function workspaceVersionLine(lines: string[]): number {
 /** The version in Cargo.toml's `[workspace.package]` table. */
 export function readWorkspaceVersion(cargoToml: string): string {
   const lines = cargoToml.split("\n");
-  const index = workspaceVersionLine(lines);
+  const index = versionLine(lines, "workspace.package");
   if (index === -1) throw new Error("Cargo.toml has no version in [workspace.package]");
   return lines[index].match(/"([^"]*)"/)![1];
 }
@@ -34,24 +34,37 @@ export function readWorkspaceVersion(cargoToml: string): string {
 export function setWorkspaceVersion(cargoToml: string, version: string): string {
   assertSemver(version);
   const lines = cargoToml.split("\n");
-  const index = workspaceVersionLine(lines);
+  const index = versionLine(lines, "workspace.package");
   if (index === -1) throw new Error("Cargo.toml has no version in [workspace.package]");
   lines[index] = lines[index].replace(VERSION_LINE, `$1${version}$2`);
   return lines.join("\n");
 }
 
-/**
- * Cargo.lock with every workspace crate at `version`. Workspace (path) crates are the
- * `[[package]]` entries without a `source`; registry and git crates are left alone.
- */
-export function setLocalLockVersions(cargoLock: string, version: string): string {
+/** Cargo.toml with the `[package]` version set to `version`, for a crate with its own version. */
+export function setPackageVersion(cargoToml: string, version: string): string {
   assertSemver(version);
-  let changed = 0;
+  const lines = cargoToml.split("\n");
+  const index = versionLine(lines, "package");
+  if (index === -1) throw new Error("Cargo.toml has no version in [package]");
+  lines[index] = lines[index].replace(VERSION_LINE, `$1${version}$2`);
+  return lines.join("\n");
+}
+
+/** The crate's name if its manifest takes the workspace version (`version.workspace = true`), else null. */
+export function inheritingCrateName(cargoToml: string): string | null {
+  if (!/^version\.workspace\s*=\s*true\s*$/m.test(cargoToml)) return null;
+  return /^name\s*=\s*"([^"]*)"/m.exec(cargoToml)?.[1] ?? null;
+}
+
+/** Cargo.lock with the named workspace crates at `version`; every other entry is left alone. */
+export function setLockVersions(cargoLock: string, names: string[], version: string): string {
+  assertSemver(version);
+  const missing = new Set(names);
   const blocks = cargoLock.split("\n\n").map((block) => {
-    if (!block.startsWith("[[package]]") || /^source\s*=/m.test(block)) return block;
-    changed++;
+    const name = /^name = "([^"]*)"$/m.exec(block)?.[1];
+    if (!block.startsWith("[[package]]") || !name || !missing.delete(name)) return block;
     return block.replace(/^version = "[^"]*"$/m, `version = "${version}"`);
   });
-  if (changed === 0) throw new Error("Cargo.lock has no workspace crates");
+  if (missing.size > 0) throw new Error(`Cargo.lock has no crate ${[...missing].join(", ")}`);
   return blocks.join("\n\n");
 }

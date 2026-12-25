@@ -1,13 +1,13 @@
 # Installs or updates sequill-cli for Windows in %LOCALAPPDATA%\Programs\sequill-cli (or
 # $env:INSTALL_DIR) and adds it to your PATH.
-#   irm https://raw.githubusercontent.com/adixoo/sequill-cli/master/scripts/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/adixoo/sequill/master/apps/cli/scripts/install.ps1 | iex
 # Runs in a script block so `iex` leaves no variables behind in your session.
 & {
   $ErrorActionPreference = "Stop"
   $ProgressPreference = "SilentlyContinue" # PowerShell 5.1's progress bar slows downloads a lot
   [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-  $repo = if ($env:SEQUILL_CLI_REPO) { $env:SEQUILL_CLI_REPO } else { "adixoo/sequill-cli" }
+  $repo = if ($env:SEQUILL_CLI_REPO) { $env:SEQUILL_CLI_REPO } else { "adixoo/sequill" }
   $dir = if ($env:INSTALL_DIR) { $env:INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA "Programs\sequill-cli" }
   $exe = Join-Path $dir "sequill-cli.exe"
   $zip = Join-Path ([IO.Path]::GetTempPath()) "sequill-cli-$PID.zip"

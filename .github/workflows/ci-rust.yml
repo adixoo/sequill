@@ -1,0 +1,60 @@
+# Checks the Rust crates. Web-only changes skip it.
+name: CI (Rust)
+
+on:
+  pull_request:
+    paths:
+      - "crates/**"
+      - "apps/desktop/**"
+      - "apps/cli/**"
+      - "packages/ui/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "package.json"
+      - "bun.lock"
+      - ".github/workflows/ci-rust.yml"
+  push:
+    branches: [master]
+    paths:
+      - "crates/**"
+      - "apps/desktop/**"
+      - "apps/cli/**"
+      - "packages/ui/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "package.json"
+      - "bun.lock"
+      - ".github/workflows/ci-rust.yml"
+
+concurrency:
+  group: ci-rust-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    name: Rust
+    # Tauri's Linux build needs WebKitGTK 4.1, which Ubuntu 22.04 ships.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Tauri's Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+      - run: bun install --frozen-lockfile
+      # The desktop and CLI crates embed their app's dist/ at compile time, so build both first.
+      - run: bun run --filter @sequill/desktop build
+      - run: bun run --filter @sequill/cli build
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked

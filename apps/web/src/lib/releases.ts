@@ -1,7 +1,7 @@
 /**
  * The desktop app's latest GitHub release, read at build time for the download
- * page. Parsing is pure (tested in releases.test.ts); `fetchLatestRelease` is
- * the one network call.
+ * page. Picking and parsing are pure (tested in releases.test.ts);
+ * `fetchLatestRelease` is the one network call.
  */
 import { DESKTOP_REPO } from "@/lib/constants";
 
@@ -33,7 +33,7 @@ export interface NoteGroup {
 }
 
 export interface DesktopRelease {
-  /** The version without the tag's "v", e.g. "1.1.0". */
+  /** The version without the tag's "desktop-v", e.g. "1.1.0". */
   version: string;
   /** ISO date-time the release was published. */
   publishedAt: string;
@@ -133,11 +133,29 @@ export function releaseNotes(body: string): NoteGroup[] {
   return groups.filter((g) => g.items.length > 0);
 }
 
-/** Validates the GitHub API's release JSON and keeps what the page shows. */
+/**
+ * The newest published desktop release in the API's release list, or null if there is none.
+ * Releases of the other apps share the list, so they are told apart by tag.
+ */
+export function latestDesktopRelease(list: unknown): unknown {
+  if (!Array.isArray(list)) throw new Error("Unexpected release list from GitHub");
+  const published = (r: unknown): r is Record<string, unknown> =>
+    isRecord(r) &&
+    !r.draft &&
+    !r.prerelease &&
+    typeof r.tag_name === "string" &&
+    r.tag_name.startsWith(DESKTOP_REPO.tagPrefix) &&
+    typeof r.published_at === "string";
+  const time = (r: Record<string, unknown>) => Date.parse(r.published_at as string);
+  return list.filter(published).sort((a, b) => time(b) - time(a))[0] ?? null;
+}
+
+/** Validates one release from the GitHub API and keeps what the page shows. */
 export function parseRelease(json: unknown): DesktopRelease {
   if (
     !isRecord(json) ||
     typeof json.tag_name !== "string" ||
+    !json.tag_name.startsWith(DESKTOP_REPO.tagPrefix) ||
     typeof json.html_url !== "string" ||
     typeof json.published_at !== "string" ||
     !Array.isArray(json.assets)
@@ -145,7 +163,7 @@ export function parseRelease(json: unknown): DesktopRelease {
     throw new Error("Unexpected release response from GitHub");
   }
   return {
-    version: json.tag_name.replace(/^v/i, ""),
+    version: json.tag_name.slice(DESKTOP_REPO.tagPrefix.length),
     publishedAt: json.published_at,
     url: json.html_url,
     notes: releaseNotes(typeof json.body === "string" ? json.body : ""),
@@ -160,7 +178,8 @@ export function filesFor(files: readonly ReleaseFile[], os: DesktopOs) {
 }
 
 /**
- * The latest release, fetched once during `next build` (the page is static).
+ * The latest desktop release, fetched once during `next build` (the page is static). Next keeps
+ * fetched answers for later builds too, so `prebuild` clears them: a rebuild must see a new release.
  * GITHUB_TOKEN, when set in the build environment, raises GitHub's rate limit;
  * it is read on the server only and never reaches the page. Returns null when
  * GitHub can't be reached, so the page links to the releases page instead of
@@ -171,7 +190,7 @@ export async function fetchLatestRelease(
 ): Promise<DesktopRelease | null> {
   const token = env.GITHUB_TOKEN?.trim();
   try {
-    const res = await fetch(DESKTOP_REPO.latestReleaseApi, {
+    const res = await fetch(DESKTOP_REPO.releasesApi, {
       headers: {
         Accept: "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
@@ -179,7 +198,9 @@ export async function fetchLatestRelease(
       },
     });
     if (!res.ok) throw new Error(`GitHub answered ${res.status} ${res.statusText}`);
-    return parseRelease(await res.json());
+    const latest = latestDesktopRelease(await res.json());
+    if (!latest) throw new Error("no desktop release is published yet");
+    return parseRelease(latest);
   } catch (error) {
     console.warn(
       `[download] Could not read the latest desktop release; the page links to GitHub instead. ${String(error)}`,

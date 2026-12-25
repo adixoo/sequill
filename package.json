@@ -59,7 +59,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "changeset": "changeset",
-    "version-packages": "changeset version && bun scripts/sync-cargo-version.ts",
+    "version-packages": "changeset version && bun scripts/sync-cargo-version.ts && bun install --lockfile-only",
     "version:check": "bun scripts/sync-cargo-version.ts --check"
   },
   "devDependencies": {

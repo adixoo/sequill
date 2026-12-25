@@ -2,13 +2,14 @@
 
 ## Supported versions
 
-Security fixes go into the latest release only. Please update to the newest version from the
-[releases page](https://github.com/adixoo/sequill-desktop/releases) before reporting.
+Security fixes go into the latest release of each app only: the desktop app (`desktop-v*` releases),
+`sequill-cli` (`cli-v*` releases) and the website, which is always the live version. Please update
+from the [releases page](https://github.com/adixoo/sequill/releases) before reporting.
 
-| Version          | Supported |
-| ---------------- | --------- |
-| Latest (`1.1.x`) | Yes       |
-| Older releases   | No        |
+| Version                | Supported |
+| ---------------------- | --------- |
+| Latest release of each | Yes       |
+| Older releases         | No        |
 
 ## Reporting a vulnerability
 
@@ -16,13 +17,13 @@ Security fixes go into the latest release only. Please update to the newest vers
 
 Report them privately through GitHub instead:
 
-1. Go to the repository's [Security tab](https://github.com/adixoo/sequill-desktop/security).
+1. Go to the repository's [Security tab](https://github.com/adixoo/sequill/security).
 2. Click **Report a vulnerability** and fill in the form
-   ([direct link](https://github.com/adixoo/sequill-desktop/security/advisories/new)).
+   ([direct link](https://github.com/adixoo/sequill/security/advisories/new)).
 
 Only the maintainers can see the report. Please include:
 
-- the Sequill version and your operating system;
+- which app (desktop, CLI or web), its version and your operating system;
 - what the problem is and what an attacker could do with it;
 - the steps to reproduce it, ideally with a small database file, SQL script or MCP call that shows it;
 - any idea you have for a fix.

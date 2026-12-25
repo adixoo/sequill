@@ -1,16 +1,18 @@
 # Releases from master with Changesets.
 #
 # On every push to master:
-#   - pending changesets (.changeset/*.md): opens or updates the "Version Packages" PR,
-#     which bumps package.json, Cargo.toml, Cargo.lock and CHANGELOG.md;
-#   - no pending changesets and no v<version> tag yet (the Version PR was just merged):
-#     builds the desktop app on Windows, macOS and Linux and publishes a GitHub release.
+#   - pending changesets (.changeset/*.md): opens or updates the "Version Packages" PR, which
+#     bumps package.json, Cargo.toml, Cargo.lock, bun.lock and the CHANGELOGs;
+#   - none pending: builds and publishes each app whose tag does not exist yet, i.e. right after
+#     the Version PR was merged. The desktop app is tagged desktop-v<version> and the CLI cli-v<version>.
+# The CLI's release is the repository's "latest" one (the install scripts download from
+# releases/latest); desktop releases are never marked latest. The web app is not released here.
 name: Release
 
 on:
   push:
     branches: [master]
-  # Retries a release whose build failed (the draft release is reused).
+  # Retries a release whose build failed (the desktop draft release is reused).
   workflow_dispatch:
 
 concurrency:
@@ -27,8 +29,10 @@ jobs:
       contents: write
       pull-requests: write
     outputs:
-      release: ${{ steps.check.outputs.release }}
-      version: ${{ steps.check.outputs.version }}
+      desktop: ${{ steps.check.outputs.desktop }}
+      desktop-version: ${{ steps.check.outputs.desktop-version }}
+      cli: ${{ steps.check.outputs.cli }}
+      cli-version: ${{ steps.check.outputs.cli-version }}
     steps:
       - uses: actions/checkout@v5
       - uses: oven-sh/setup-bun@v2
@@ -44,24 +48,28 @@ jobs:
           commit: "chore(release): version packages"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Check whether this version is released
+      - name: Check which apps are not released yet
         id: check
         if: steps.changesets.outputs.hasChangesets == 'false'
         run: |
-          version=$(jq -r .version package.json)
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          if git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null; then
-            echo "v$version is already released"
-            echo "release=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "Releasing v$version"
-            echo "release=true" >> "$GITHUB_OUTPUT"
-          fi
+          for app in desktop cli; do
+            version=$(jq -r .version "apps/$app/package.json")
+            echo "$app-version=$version" >> "$GITHUB_OUTPUT"
+            if git ls-remote --exit-code --tags origin "refs/tags/$app-v$version" > /dev/null; then
+              echo "$app-v$version is already released"
+              echo "$app=false" >> "$GITHUB_OUTPUT"
+            else
+              echo "Releasing $app-v$version"
+              echo "$app=true" >> "$GITHUB_OUTPUT"
+            fi
+          done
 
-  create-release:
-    name: Create draft release
+  # ---- Desktop app: installers built on three systems into a draft release, then published ----
+
+  desktop-draft:
+    name: Create desktop draft release
     needs: version
-    if: needs.version.outputs.release == 'true'
+    if: needs.version.outputs.desktop == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -73,24 +81,24 @@ jobs:
         id: draft
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: v${{ needs.version.outputs.version }}
-          VERSION: ${{ needs.version.outputs.version }}
+          TAG: desktop-v${{ needs.version.outputs.desktop-version }}
+          VERSION: ${{ needs.version.outputs.desktop-version }}
         run: |
-          # Release notes: this version's section of CHANGELOG.md.
+          # Release notes: this version's section of the changelog.
           awk -v heading="## $VERSION" '$0 == heading { found = 1; next } /^## / { found = 0 } found' \
-            CHANGELOG.md > notes.md
+            apps/desktop/CHANGELOG.md > notes.md
           id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
             --jq ".[] | select(.draft and .tag_name == \"$TAG\") | .id" | head -n 1)
           if [ -z "$id" ]; then
             id=$(gh api "repos/$GITHUB_REPOSITORY/releases" \
-              -f tag_name="$TAG" -f target_commitish="$GITHUB_SHA" -f name="Sequill $TAG" \
-              -F body=@notes.md -F draft=true --jq .id)
+              -f tag_name="$TAG" -f target_commitish="$GITHUB_SHA" -f name="Sequill desktop $VERSION" \
+              -f make_latest=false -F body=@notes.md -F draft=true --jq .id)
           fi
           echo "id=$id" >> "$GITHUB_OUTPUT"
 
-  build:
-    name: Build (${{ matrix.name }})
-    needs: create-release
+  desktop-build:
+    name: Desktop build (${{ matrix.name }})
+    needs: desktop-draft
     permissions:
       contents: write
     strategy:
@@ -131,13 +139,14 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          releaseId: ${{ needs.create-release.outputs.id }}
+          projectPath: apps/desktop
+          releaseId: ${{ needs.desktop-draft.outputs.id }}
           tauriScript: bun run tauri
           args: ${{ matrix.target && format('--target {0}', matrix.target) || '' }}
 
-  publish:
-    name: Publish release
-    needs: [version, create-release, build]
+  desktop-publish:
+    name: Publish desktop release
+    needs: [version, desktop-draft, desktop-build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -145,10 +154,103 @@ jobs:
       - name: Publish the draft (this creates the tag)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ID: ${{ needs.create-release.outputs.id }}
-          VERSION: ${{ needs.version.outputs.version }}
+          ID: ${{ needs.desktop-draft.outputs.id }}
+          VERSION: ${{ needs.version.outputs.desktop-version }}
         run: |
           # Changesets' pre mode makes versions like 1.0.0-beta.0: mark those as pre-releases.
           case "$VERSION" in *-*) prerelease=true ;; *) prerelease=false ;; esac
           gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$ID" \
-            -F draft=false -F prerelease=$prerelease > /dev/null
+            -F draft=false -F prerelease=$prerelease -f make_latest=false > /dev/null
+      # The download page reads the release at build time, so the site needs a new build now.
+      - name: Rebuild the site
+        env:
+          DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+        run: |
+          if [ -n "$DEPLOY_HOOK" ]; then
+            curl -fsS -X POST "$DEPLOY_HOOK" > /dev/null
+          else
+            echo "No VERCEL_DEPLOY_HOOK secret: redeploy the site by hand to show this release."
+          fi
+
+  # ---- CLI: one archive per platform, published together once every build has succeeded ----
+
+  cli-build:
+    name: CLI build (${{ matrix.target }})
+    needs: version
+    if: needs.version.outputs.cli == 'true'
+    strategy:
+      matrix:
+        include:
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, archive: zip }
+          - { os: macos-latest, target: aarch64-apple-darwin, archive: tar.gz }
+          - { os: macos-latest, target: x86_64-apple-darwin, archive: tar.gz }
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-gnu, archive: tar.gz }
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+      - run: bun install --frozen-lockfile
+      # The binary embeds the UI's dist/ at compile time.
+      - run: bun run --filter @sequill/cli build
+      - run: cargo build --release --locked --target ${{ matrix.target }} -p sequill-cli
+      - name: Package
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+          ARCHIVE: ${{ matrix.archive }}
+        run: |
+          name="sequill-cli-$TARGET"
+          dir="target/$TARGET/release"
+          if [ "$ARCHIVE" = zip ]; then
+            (cd "$dir" && 7z a "$GITHUB_WORKSPACE/$name.zip" sequill-cli.exe)
+          else
+            tar -czf "$name.tar.gz" -C "$dir" sequill-cli
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: sequill-cli-${{ matrix.target }}.${{ matrix.archive }}
+
+  cli-publish:
+    name: Publish CLI release
+    needs: [version, cli-build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          path: archives
+          merge-multiple: true
+      - name: Write the release notes
+        env:
+          VERSION: ${{ needs.version.outputs.cli-version }}
+        run: |
+          # This version's section of the changelog; the first release has none yet.
+          if [ -f apps/cli/CHANGELOG.md ]; then
+            awk -v heading="## $VERSION" '$0 == heading { found = 1; next } /^## / { found = 0 } found' \
+              apps/cli/CHANGELOG.md > notes.md
+          else
+            : > notes.md
+          fi
+          [ -s notes.md ] || echo "sequill-cli $VERSION" > notes.md
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: cli-v${{ needs.version.outputs.cli-version }}
+          target_commitish: ${{ github.sha }}
+          name: sequill-cli ${{ needs.version.outputs.cli-version }}
+          body_path: notes.md
+          files: archives/sequill-cli-*
+          make_latest: true
+          prerelease: ${{ contains(needs.version.outputs.cli-version, '-') }}
