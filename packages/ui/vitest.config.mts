@@ -1,23 +1,15 @@
-import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
-
-const alias = { "@": fileURLToPath(new URL("./src", import.meta.url)) };
 
 /**
  * Unit tests: one function or module at a time. Integration tests: modules together against a
- * faked backend. SQLite and the server are tested in Rust (`cargo test`). Both include stress
- * tests (large inputs, seeded random fuzzing).
+ * faked backend. SQLite itself is tested in Rust and by the desktop end-to-end tests. Both
+ * include stress tests (large inputs, seeded random fuzzing).
  */
 export default defineConfig({
-  resolve: { alias },
   test: {
     projects: [
+      { test: { name: "unit", environment: "node", include: ["tests/unit/**/*.test.ts"] } },
       {
-        resolve: { alias },
-        test: { name: "unit", environment: "node", include: ["tests/unit/**/*.test.ts"] },
-      },
-      {
-        resolve: { alias },
         test: {
           name: "integration",
           environment: "node",

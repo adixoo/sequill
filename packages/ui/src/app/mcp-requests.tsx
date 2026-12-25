@@ -1,9 +1,8 @@
 import { useEffect } from "react";
-import { isDesktop } from "@sequill/ui/lib/platform.ts";
+import { getBackend } from "@sequill/ui/lib/backend.ts";
 import { showTableView } from "@sequill/ui/lib/mcp.ts";
 import type { ShowRequest } from "@sequill/ui/types/lib/mcp.ts";
 import { navigate, ROUTES, usePathname } from "@sequill/ui/lib/router.ts";
-import { setUiState, watchShowRequests } from "@sequill/ui/lib/sqlite/desktop.ts";
 import { useWorkspace } from "@sequill/ui/store/workspace.ts";
 import { newId } from "@sequill/ui/utils/index.ts";
 
@@ -26,17 +25,18 @@ function show(request: ShowRequest): void {
 /**
  * Listens for the MCP server's `show_in_app` requests, and tells it which page and database
  * the window shows (for `app_info`). Mounted once at the app's root, so it keeps working
- * while pages change. Desktop app only; renders nothing.
+ * while pages change. Renders nothing.
  */
 export function McpRequests() {
   const page = usePathname() === ROUTES.vis ? "schema" : "editor";
   const dbId = useWorkspace((s) => s.dbId);
-  useEffect(() => (isDesktop() ? watchShowRequests(show) : undefined), []);
+  useEffect(() => getBackend().agents?.watchShowRequests(show), []);
   useEffect(() => {
-    if (!isDesktop()) return;
-    setUiState(page, dbId).catch((error: unknown) =>
-      console.error("Could not save the window's page for assistants", error),
-    );
+    getBackend()
+      .agents?.setUiState(page, dbId)
+      .catch((error: unknown) =>
+        console.error("Could not save the window's page for assistants", error),
+      );
   }, [page, dbId]);
   return null;
 }

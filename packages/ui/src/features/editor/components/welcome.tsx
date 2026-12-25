@@ -1,4 +1,11 @@
-import { Eye, FolderOpen, Plus, Sparkles, SquareTerminal, Table } from "@sequill/ui/components/atoms/icons.tsx";
+import {
+  Eye,
+  FolderOpen,
+  Plus,
+  Sparkles,
+  SquareTerminal,
+  Table,
+} from "@sequill/ui/components/atoms/icons.tsx";
 import { relations } from "@sequill/ui/lib/sqlite/introspect.ts";
 import { m } from "motion/react";
 import { Mark, Note } from "@sequill/ui/components/molecules/pastel/annotation.tsx";

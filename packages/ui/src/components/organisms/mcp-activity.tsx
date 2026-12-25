@@ -18,6 +18,7 @@ import {
 } from "@sequill/ui/lib/mcp.ts";
 import type { McpActivity } from "@sequill/ui/types/lib/mcp.ts";
 import { navigate, ROUTES } from "@sequill/ui/lib/router.ts";
+import { getBackend } from "@sequill/ui/lib/backend.ts";
 import { errorMessage } from "@sequill/ui/lib/sqlite/errors.ts";
 import { useWorkspace } from "@sequill/ui/store/workspace.ts";
 import { cn } from "@sequill/ui/utils/index.ts";
@@ -166,66 +167,76 @@ function byDay(activity: McpActivity[], now: number): [string, McpActivity[]][] 
   return [...groups];
 }
 
-/** How long the history is kept, and a way to clear it, on one line. */
-function HistorySettings({ count }: { count: number }) {
+/** How long the history is kept: a setting of the MCP server. */
+function HistoryDays() {
   const status = useMcpStatus();
   const setDays = useSetMcpHistoryDays();
-  const clear = useClearMcpActivity();
-  const [confirming, setConfirming] = useState(false);
   const days = status.data?.historyDays;
   return (
-    <div className="flex items-center justify-between gap-3">
-      <Select
-        value={days === undefined ? undefined : toChoice(days)}
-        disabled={!status.data || setDays.isPending}
-        onValueChange={(v) => setDays.mutate(fromChoice(v))}
-      >
-        <SelectTrigger aria-label="Keep history for" className="w-32">
-          <span className="text-ink-muted">Keep</span>
-          <SelectValue placeholder="…" />
-        </SelectTrigger>
-        <SelectContent>
-          {MCP_HISTORY_CHOICES.map((c) => (
-            <SelectItem key={toChoice(c.days)} value={toChoice(c.days)}>
-              {c.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      {confirming ? (
-        <div className="flex items-center gap-1">
-          <span className="text-xs text-ink-soft">Clear all?</span>
-          <Button variant="ghost" onClick={() => setConfirming(false)}>
-            Cancel
-          </Button>
+    <Select
+      value={days === undefined ? undefined : toChoice(days)}
+      disabled={!status.data || setDays.isPending}
+      onValueChange={(v) => setDays.mutate(fromChoice(v))}
+    >
+      <SelectTrigger aria-label="Keep history for" className="w-32">
+        <span className="text-ink-muted">Keep</span>
+        <SelectValue placeholder="…" />
+      </SelectTrigger>
+      <SelectContent>
+        {MCP_HISTORY_CHOICES.map((c) => (
+          <SelectItem key={toChoice(c.days)} value={toChoice(c.days)}>
+            {c.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+/** How long the history is kept, and a way to clear it, on one line. */
+function HistorySettings({ count }: { count: number }) {
+  const clear = useClearMcpActivity();
+  const [confirming, setConfirming] = useState(false);
+  return (
+    <div className="flex items-center gap-3">
+      {getBackend().mcp && <HistoryDays />}
+      <div className="ml-auto">
+        {confirming ? (
+          <div className="flex items-center gap-1">
+            <span className="text-xs text-ink-soft">Clear all?</span>
+            <Button variant="ghost" onClick={() => setConfirming(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={clear.isPending}
+              onClick={() => clear.mutate(undefined, { onSettled: () => setConfirming(false) })}
+            >
+              Clear
+            </Button>
+          </div>
+        ) : (
           <Button
-            variant="destructive"
-            disabled={clear.isPending}
-            onClick={() => clear.mutate(undefined, { onSettled: () => setConfirming(false) })}
+            variant="ghost"
+            className="text-rose-ink"
+            disabled={count === 0}
+            onClick={() => setConfirming(true)}
           >
-            Clear
+            <Trash /> Clear
           </Button>
-        </div>
-      ) : (
-        <Button
-          variant="ghost"
-          className="text-rose-ink"
-          disabled={count === 0}
-          onClick={() => setConfirming(true)}
-        >
-          <Trash /> Clear
-        </Button>
-      )}
+        )}
+      </div>
     </div>
   );
 }
 
-/** Everything assistants did over MCP, newest first, with links back to it. Desktop only. */
+/** Everything AI assistants did, newest first, with links back to it. */
 export function McpActivitySheet({ onClose }: { onClose(): void }) {
   const activity = useMcpActivity();
   const open = useOpenActivity(onClose);
   const now = useNow();
   const entries = activity.data ?? [];
+  const { agents } = getBackend();
   return (
     <Sheet open onOpenChange={(o) => !o && onClose()}>
       <SheetContent
@@ -234,9 +245,9 @@ export function McpActivitySheet({ onClose }: { onClose(): void }) {
       >
         <SheetHeader className="gap-1 border-b-2 border-hairline">
           <SheetTitle className="flex items-center gap-2">
-            <History className="size-4 text-ink-muted" /> Assistant activity
+            <History className="size-4 text-ink-muted" /> {agents?.who} activity
           </SheetTitle>
-          <SheetDescription>What assistants did over MCP. Kept on this computer.</SheetDescription>
+          <SheetDescription>{agents?.description}</SheetDescription>
           <div className="pt-2">
             <HistorySettings count={entries.length} />
           </div>

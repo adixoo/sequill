@@ -1,6 +1,13 @@
 import { useState } from "react";
-import { DialogDescription, DialogHeader, DialogTitle } from "@sequill/ui/components/atoms/dialog.tsx";
-import { ResponsiveDialog, ResponsiveDialogContent } from "@sequill/ui/components/atoms/responsive-dialog.tsx";
+import {
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@sequill/ui/components/atoms/dialog.tsx";
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+} from "@sequill/ui/components/atoms/responsive-dialog.tsx";
 import { NameDialog } from "@sequill/ui/components/organisms/dialogs/simple-dialogs.tsx";
 import { useDbActions } from "@sequill/ui/hooks/use-db-actions.ts";
 import type { Dialect } from "@sequill/ui/types/features/vis/lib/dialects.ts";

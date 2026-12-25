@@ -17,7 +17,12 @@ import type { ColumnDef } from "@sequill/ui/types/lib/sqlite/ddl.ts";
 import { OBJECTS_TABLE, REBUILD_TABLE_PREFIX } from "@sequill/ui/constants/index.ts";
 import { typeAffinity } from "@sequill/ui/utils/data/format.ts";
 import { quoteIdent, sqlLiteral } from "@sequill/ui/lib/sqlite/sql.ts";
-import type { Schema, ExtraObject, RelationInfo, ColumnInfo } from "@sequill/ui/types/lib/sqlite/types.ts";
+import type {
+  Schema,
+  ExtraObject,
+  RelationInfo,
+  ColumnInfo,
+} from "@sequill/ui/types/lib/sqlite/types.ts";
 import type {
   DraftTable,
   ColumnChange,

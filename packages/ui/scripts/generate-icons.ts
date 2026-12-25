@@ -1,7 +1,8 @@
 /**
  * Renders the Sequill logo (src/utils/logo.ts) into the icons the app ships:
  * public/logo.svg and public/favicon.ico for the page, and public/icons/icon-512.png,
- * the source for the desktop app's icons (`bun tauri icon public/icons/icon-512.png -o src-tauri/icons`).
+ * the source for the desktop app's icons (in apps/desktop:
+ * `bun tauri icon ../../packages/ui/public/icons/icon-512.png -o src-tauri/icons`).
  * Run: bun run icons
  */
 import { join } from "node:path";

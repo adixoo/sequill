@@ -25,23 +25,28 @@ const { catalog, history, catalogSave, delay } = vi.hoisted(() => {
   };
   return { catalog, history, catalogSave, delay };
 });
-vi.mock("@sequill/ui/lib/platform.ts", () => ({ isDesktop: () => true }));
 vi.mock("@sequill/ui/components/atoms/toast.tsx", () => ({
   toast: { warning: () => undefined, error: () => undefined },
 }));
-vi.mock("@sequill/ui/lib/sqlite/desktop.ts", () => ({
-  desktopDesigns: {
-    list: async () => {
-      await delay();
-      return [...catalog].map(([key, d]) => ({ key, ...structuredClone(d) }));
+vi.mock("@sequill/ui/lib/backend.ts", () => {
+  const backend = {
+    designs: {
+      list: async () => {
+        await delay();
+        return [...catalog].map(([key, d]) => ({ key, ...structuredClone(d) }));
+      },
+      save: async (key: string, draft: unknown, version: number) => {
+        await delay();
+        return catalogSave(key, draft, version);
+      },
     },
-    save: async (key: string, draft: unknown, version: number) => {
-      await delay();
-      return catalogSave(key, draft, version);
-    },
-  },
-  watchDesktopChanges: () => () => undefined,
-}));
+    watchChanges: () => () => undefined,
+  };
+  return {
+    getBackend: () => backend,
+    onBackend: (start: (b: typeof backend) => void) => start(backend),
+  };
+});
 
 let drafts: typeof import("@sequill/ui/features/vis/lib/drafts.ts");
 beforeAll(async () => {

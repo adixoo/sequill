@@ -15,7 +15,10 @@ import {
 import { ChevronDown, Plus, RotateCcw, Trash, Undo } from "@sequill/ui/components/atoms/icons.tsx";
 import { Input } from "@sequill/ui/components/atoms/input.tsx";
 import { Label } from "@sequill/ui/components/atoms/label.tsx";
-import { ResponsiveDialog, ResponsiveDialogContent } from "@sequill/ui/components/atoms/responsive-dialog.tsx";
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+} from "@sequill/ui/components/atoms/responsive-dialog.tsx";
 import { Textarea } from "@sequill/ui/components/atoms/textarea.tsx";
 import type { ExtraObject } from "@sequill/ui/types/lib/sqlite/types.ts";
 import { cn } from "@sequill/ui/utils/index.ts";

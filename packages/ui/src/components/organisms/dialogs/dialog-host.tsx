@@ -7,7 +7,6 @@ import { buildRenameColumn, buildRenameTable } from "@sequill/ui/lib/sqlite/ddl.
 import { useDialogs } from "@sequill/ui/store/dialogs.ts";
 import { McpActivitySheet } from "@sequill/ui/components/organisms/mcp-activity.tsx";
 import { GuideDialog, useFirstRunGuide } from "./guide-dialog";
-import { McpDialog } from "./mcp-dialog";
 import { ConfirmSqlDialog, DdlDialog, DeleteDatabaseDialog, NameDialog } from "./simple-dialogs";
 
 const fallback = (
@@ -16,7 +15,8 @@ const fallback = (
   </div>
 );
 
-// Heavier dialogs (CSV parser, column builder) load on first use.
+// Heavier dialogs (CSV parser, column builder, MCP guide) load on first use.
+const McpDialog = lazyComponent(() => import("./mcp-dialog").then((m) => m.McpDialog), fallback);
 const CreateTableDialog = lazyComponent(
   () => import("./schema-dialogs").then((m) => m.CreateTableDialog),
   fallback,

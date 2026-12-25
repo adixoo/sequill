@@ -1,7 +1,13 @@
 /** Settings that connect an AI assistant to the desktop app's MCP server, and its requests. */
 import type { Filter } from "@sequill/ui/types/lib/sqlite/sql.ts";
 import type { TableViewState } from "@sequill/ui/types/store/workspace.ts";
-import type { ShowRequest, McpCommand, McpActivity, McpClient, McpOs } from "@sequill/ui/types/lib/mcp.ts";
+import type {
+  ShowRequest,
+  McpCommand,
+  McpActivity,
+  McpClient,
+  McpOs,
+} from "@sequill/ui/types/lib/mcp.ts";
 
 /** Server name in the client's config; matches the server's own name. */
 export const MCP_SERVER_NAME = "sequill";
@@ -46,6 +52,13 @@ const TOOL_LABELS: Record<string, { label: string; changes?: true }> = {
   save_query: { label: "Save query", changes: true },
   delete_saved_query: { label: "Delete saved query", changes: true },
   execute: { label: "Execute SQL", changes: true },
+  open_database: { label: "Open file", changes: true },
+  export_database: { label: "Export file" },
+  dump: { label: "SQL dump" },
+  import_rows: { label: "Import rows", changes: true },
+  export_rows: { label: "Export rows" },
+  import_schema: { label: "Import schema", changes: true },
+  export_schema: { label: "Export schema" },
 };
 
 /** A tool's short label ("Query"), and whether it changes data. Unknown tools keep their name. */

@@ -7,8 +7,7 @@ import { create } from "zustand";
 import { STORAGE_KEYS } from "@sequill/ui/constants/index.ts";
 import { normalizeSavedQueries } from "@sequill/ui/utils/data/saved-queries.ts";
 import type { SavedQuery } from "@sequill/ui/types/utils/data/saved-queries.ts";
-import { isDesktop } from "@sequill/ui/lib/platform.ts";
-import { desktopSavedQueries } from "@sequill/ui/lib/sqlite/desktop.ts";
+import { getBackend, onBackend } from "@sequill/ui/lib/backend.ts";
 import { errorMessage } from "@sequill/ui/lib/sqlite/errors.ts";
 import { readJson, removeKey } from "@sequill/ui/lib/storage.ts";
 import { newId } from "@sequill/ui/utils/index.ts";
@@ -45,7 +44,7 @@ export const useSavedQueries = create<SavedQueriesState>()((set, get) => {
   const commit = (queries: SavedQuery[]) => set({ queries: newestFirst(queries) });
   const upsert = (query: SavedQuery) => {
     commit([query, ...get().queries.filter((q) => q.id !== query.id)]);
-    persist(desktopSavedQueries.upsert(query));
+    persist(getBackend().savedQueries.upsert(query));
   };
   const edit = (id: string, patch: Partial<SavedQuery>) => {
     const query = get().queries.find((q) => q.id === id);
@@ -72,7 +71,7 @@ export const useSavedQueries = create<SavedQueriesState>()((set, get) => {
     remove(id) {
       const query = get().queries.find((q) => q.id === id);
       commit(get().queries.filter((q) => q.id !== id));
-      persist(desktopSavedQueries.remove(id));
+      persist(getBackend().savedQueries.remove(id));
       return query;
     },
 
@@ -82,7 +81,7 @@ export const useSavedQueries = create<SavedQueriesState>()((set, get) => {
 
     async reload() {
       try {
-        set({ queries: newestFirst(await desktopSavedQueries.list()) });
+        set({ queries: newestFirst(await getBackend().savedQueries.list()) });
       } catch (error) {
         toast.error(`Saved queries couldn't be loaded: ${errorMessage(error)}`);
       }
@@ -94,13 +93,15 @@ export const useSavedQueries = create<SavedQueriesState>()((set, get) => {
  * Loads the shared list, first moving over any queries this window kept in its
  * own storage before saved queries moved to the catalog.
  */
-async function loadDesktop(): Promise<void> {
+async function loadShared(): Promise<void> {
   const local = loadLocal();
   if (local.length > 0) {
     try {
-      const shared = await desktopSavedQueries.list();
+      const shared = await getBackend().savedQueries.list();
       const known = new Set(shared.map((q) => q.id));
-      await Promise.all(local.filter((q) => !known.has(q.id)).map(desktopSavedQueries.upsert));
+      await Promise.all(
+        local.filter((q) => !known.has(q.id)).map((q) => getBackend().savedQueries.upsert(q)),
+      );
       removeKey(STORAGE_KEYS.savedQueries);
     } catch (error) {
       toast.error(`Saved queries couldn't be moved: ${errorMessage(error)}`);
@@ -109,5 +110,4 @@ async function loadDesktop(): Promise<void> {
   await useSavedQueries.getState().reload();
 }
 
-// Not in tests or the browser dev server, which have no catalog to load.
-if (isDesktop()) void loadDesktop();
+onBackend(() => void loadShared());

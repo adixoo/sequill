@@ -127,7 +127,7 @@ export function FormatsTable() {
       </thead>
       <tbody>
         {FORMATS.map(([format, what]) => (
-          <tr key={format} className="border-rule h-11 border-b last:border-b-0">
+          <tr key={format} className="h-11 border-b border-rule last:border-b-0">
             <td className="pr-3 pl-4 font-mono text-[0.8125rem] whitespace-nowrap">{format}</td>
             <td className="py-2 pr-4">{what}</td>
           </tr>

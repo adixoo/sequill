@@ -13,18 +13,23 @@ const { catalog, catalogSave, warnings } = vi.hoisted(() => {
   };
   return { catalog, catalogSave, warnings: [] as string[] };
 });
-vi.mock("@sequill/ui/lib/platform.ts", () => ({ isDesktop: () => true }));
 vi.mock("@sequill/ui/components/atoms/toast.tsx", () => ({
   toast: { warning: (m: string) => warnings.push(m), error: (m: string) => warnings.push(m) },
 }));
-vi.mock("@sequill/ui/lib/sqlite/desktop.ts", () => ({
-  desktopDesigns: {
-    list: async () => [...catalog].map(([key, d]) => ({ key, ...d })),
-    save: async (key: string, draft: unknown, version: number) =>
-      catalogSave(key, structuredClone(draft), version),
-  },
-  watchDesktopChanges: () => () => undefined,
-}));
+vi.mock("@sequill/ui/lib/backend.ts", () => {
+  const backend = {
+    designs: {
+      list: async () => [...catalog].map(([key, d]) => ({ key, ...d })),
+      save: async (key: string, draft: unknown, version: number) =>
+        catalogSave(key, structuredClone(draft), version),
+    },
+    watchChanges: () => () => undefined,
+  };
+  return {
+    getBackend: () => backend,
+    onBackend: (start: (b: typeof backend) => void) => start(backend),
+  };
+});
 
 const local = new Map<string, string>();
 const dropped = (table: string): Draft => ({ ...EMPTY_DRAFT, droppedTables: [table] });

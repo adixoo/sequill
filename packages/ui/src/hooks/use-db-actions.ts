@@ -3,13 +3,8 @@ import { toast } from "@sequill/ui/components/atoms/toast.tsx";
 import { STORAGE_KEYS } from "@sequill/ui/constants/index.ts";
 import { safeFileName } from "@sequill/ui/utils/data/export.ts";
 import { saveFile } from "@sequill/ui/lib/save-file.ts";
-import { getSqlite } from "@sequill/ui/lib/sqlite/client.ts";
-import {
-  canOpenDroppedFiles,
-  createDesign as createDesignFile,
-  openDatabaseFile,
-  openDroppedDatabase,
-} from "@sequill/ui/lib/sqlite/desktop.ts";
+import { getBackend } from "@sequill/ui/lib/backend.ts";
+import { getDialects, getSqlite } from "@sequill/ui/lib/sqlite/client.ts";
 import { errorMessage } from "@sequill/ui/lib/sqlite/errors.ts";
 import { SAMPLE_DB_NAME, SAMPLE_DB_SQL } from "@sequill/ui/lib/sqlite/sample.ts";
 import type { DbInfo } from "@sequill/ui/types/lib/sqlite/types.ts";
@@ -61,7 +56,7 @@ export function useDbActions() {
     activate(
       await withToast(
         "Creating design",
-        () => createDesignFile(name.trim() || "Untitled", dialect),
+        () => getDialects().createDesign(name.trim() || "Untitled", dialect),
         (i) => `Created ${i.name}`,
       ),
     );
@@ -87,15 +82,21 @@ export function useDbActions() {
     }
   };
 
-  /** "Open a file": the system's file picker. No copy is made. */
-  const pickFile = () => openInPlace(openDatabaseFile);
+  /** "Open a file": the system's file picker, or how to do it where there is none. No copy is made. */
+  const pickFile = async () => {
+    const { files } = getBackend();
+    if (files.pick) return openInPlace(files.pick);
+    toast.error(files.hint("a file"));
+  };
 
   // A dropped file is opened where it is too. Where the window can't say where it is, a
-  // copy would leave the real file unchanged: point at the picker instead.
+  // copy would leave the real file unchanged: say how to open it instead.
   const openFile = async (file: File) => {
-    if (canOpenDroppedFiles()) return openInPlace(() => openDroppedDatabase(file));
-    toast.info(`To edit ${file.name} itself, open it with "Open a file…"`, {
-      action: { label: "Open a file…", onClick: () => void pickFile() },
+    const { files } = getBackend();
+    const { openDropped } = files;
+    if (openDropped) return openInPlace(() => openDropped(file));
+    toast.info(files.hint(file.name), {
+      action: files.pick && { label: "Open a file…", onClick: () => void pickFile() },
     });
   };
 

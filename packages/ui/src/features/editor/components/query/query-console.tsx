@@ -29,7 +29,11 @@ import {
 import { Toggle } from "@sequill/ui/components/atoms/toggle.tsx";
 import { useInvalidate } from "@sequill/ui/hooks/use-db.ts";
 import { useSavedQueryActions } from "@sequill/ui/hooks/use-saved-queries.ts";
-import { QUERY_HISTORY_LIMIT, QUERY_RESULT_ROW_LIMIT, STORAGE_KEYS } from "@sequill/ui/constants/index.ts";
+import {
+  QUERY_HISTORY_LIMIT,
+  QUERY_RESULT_ROW_LIMIT,
+  STORAGE_KEYS,
+} from "@sequill/ui/constants/index.ts";
 import { formatCount, formatDuration } from "@sequill/ui/utils/data/format.ts";
 import { getSqlite } from "@sequill/ui/lib/sqlite/client.ts";
 import { errorMessage } from "@sequill/ui/lib/sqlite/errors.ts";

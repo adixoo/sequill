@@ -4,13 +4,18 @@ import { Dialog as DialogPrimitive } from "radix-ui";
 import { X } from "@sequill/ui/components/atoms/icons.tsx";
 
 import { Button } from "@sequill/ui/components/atoms/button.tsx";
-import { Dialog, DialogContent, DialogOverlay, DialogPortal } from "@sequill/ui/components/atoms/dialog.tsx";
+import {
+  Dialog,
+  DialogContent,
+  DialogOverlay,
+  DialogPortal,
+} from "@sequill/ui/components/atoms/dialog.tsx";
 import { useIsMobile } from "@sequill/ui/hooks/use-mobile.ts";
 
 /**
  * A dialog on wider screens and a bottom drawer on phones. Use it for forms and content;
  * confirmations stay in AlertDialog. Header, footer, title and description come from
- * `@/components/atoms/dialog`, since both share the same Radix primitive.
+ * `atoms/dialog`, since both share the same Radix primitive.
  */
 
 /** How far (px) or how fast (px/ms) a downward drag on the handle has to go to close. */

@@ -1,7 +1,8 @@
 [workspace]
 resolver = "3"
-members = ["crates/sequill-core", "crates/sequill-mcp", "src-tauri"]
+members = ["crates/*", "apps/desktop/src-tauri", "apps/cli/crates/sequill-cli"]
 
+# The desktop app's version, which its engine and MCP server share; sequill-cli has its own.
 [workspace.package]
 version = "1.2.7"
 edition = "2024"

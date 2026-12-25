@@ -41,7 +41,10 @@ import { cn } from "@sequill/ui/utils/index.ts";
 import { CellValueView } from "./cell-value";
 import { GridHeaderCell } from "./grid-header";
 import type { ColumnAction } from "@sequill/ui/types/features/editor/components/grid/grid-header.ts";
-import type { CellEdit, GridColumn } from "@sequill/ui/types/features/editor/components/grid/types.ts";
+import type {
+  CellEdit,
+  GridColumn,
+} from "@sequill/ui/types/features/editor/components/grid/types.ts";
 
 const HEADER_HEIGHT = 36;
 

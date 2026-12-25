@@ -1,4 +1,12 @@
-import { CopyPlus, Eye, Menu, Search, SquareTerminal, Table, X } from "@sequill/ui/components/atoms/icons.tsx";
+import {
+  CopyPlus,
+  Eye,
+  Menu,
+  Search,
+  SquareTerminal,
+  Table,
+  X,
+} from "@sequill/ui/components/atoms/icons.tsx";
 import { useEffect, useRef } from "react";
 import { Button } from "@sequill/ui/components/atoms/button.tsx";
 import {

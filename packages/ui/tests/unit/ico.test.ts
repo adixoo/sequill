@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { encodeIco } from "../../../scripts/ico";
+import { encodeIco } from "../../scripts/ico";
 
 const png = (n: number) => new Uint8Array(n).fill(n);
 

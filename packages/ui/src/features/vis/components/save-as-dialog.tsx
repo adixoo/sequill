@@ -8,7 +8,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@sequill/ui/components/atoms/dialog.tsx";
-import { ResponsiveDialog, ResponsiveDialogContent } from "@sequill/ui/components/atoms/responsive-dialog.tsx";
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+} from "@sequill/ui/components/atoms/responsive-dialog.tsx";
 import { Input } from "@sequill/ui/components/atoms/input.tsx";
 import { Label } from "@sequill/ui/components/atoms/label.tsx";
 import { getSqlite } from "@sequill/ui/lib/sqlite/client.ts";

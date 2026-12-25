@@ -1,10 +1,10 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "bun:test";
 import {
   assertSemver,
   readWorkspaceVersion,
   setLocalLockVersions,
   setWorkspaceVersion,
-} from "../../../scripts/cargo-version";
+} from "./cargo-version";
 
 const CARGO_TOML = `[workspace]
 members = ["crates/a"]

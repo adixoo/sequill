@@ -11,7 +11,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@sequill/ui/components/atoms/dialog.tsx";
-import { ResponsiveDialog, ResponsiveDialogContent } from "@sequill/ui/components/atoms/responsive-dialog.tsx";
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+} from "@sequill/ui/components/atoms/responsive-dialog.tsx";
 import { Input } from "@sequill/ui/components/atoms/input.tsx";
 import { Label } from "@sequill/ui/components/atoms/label.tsx";
 import { Textarea } from "@sequill/ui/components/atoms/textarea.tsx";
@@ -26,7 +29,12 @@ import { ToggleGroup, ToggleGroupItem } from "@sequill/ui/components/atoms/toggl
 import { useInvalidate, useSchema } from "@sequill/ui/hooks/use-db.ts";
 import { IMPORT_PREVIEW_ROWS } from "@sequill/ui/constants/index.ts";
 import { cellPreview, formatCount, textToValue } from "@sequill/ui/utils/data/format.ts";
-import { coerceCell, inferTypes, normalizeHeader, parseImportText } from "@sequill/ui/utils/data/import.ts";
+import {
+  coerceCell,
+  inferTypes,
+  normalizeHeader,
+  parseImportText,
+} from "@sequill/ui/utils/data/import.ts";
 import type { ParsedImport, ImportType } from "@sequill/ui/types/utils/data/import.ts";
 import { getSqlite } from "@sequill/ui/lib/sqlite/client.ts";
 import { buildCreateTable, buildDrop, emptyColumn } from "@sequill/ui/lib/sqlite/ddl.ts";

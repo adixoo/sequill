@@ -9,7 +9,7 @@ import {
 } from "@sequill/ui/components/atoms/dropdown-menu.tsx";
 import { FileDown } from "@sequill/ui/components/atoms/icons.tsx";
 import { DialectIcon } from "@sequill/ui/components/molecules/dialect-icon.tsx";
-import { exportSchema } from "@sequill/ui/lib/sqlite/desktop.ts";
+import { getDialects } from "@sequill/ui/lib/sqlite/client.ts";
 import { errorMessage } from "@sequill/ui/lib/sqlite/errors.ts";
 import { safeFileName } from "@sequill/ui/utils/data/export.ts";
 import { saveFile } from "@sequill/ui/lib/save-file.ts";
@@ -28,9 +28,11 @@ interface ExportSchemaMenuProps {
 export function ExportSchemaMenu({ statements, name }: ExportSchemaMenuProps) {
   const download = (target: Dialect) =>
     saveFile(`${safeFileName(name)}-${target.value}.sql`, () =>
-      exportSchema(statements(), target.value).catch((error: unknown) => {
-        throw new Error(`The schema couldn't be exported: ${errorMessage(error)}`);
-      }),
+      getDialects()
+        .exportSchema(statements(), target.value)
+        .catch((error: unknown) => {
+          throw new Error(`The schema couldn't be exported: ${errorMessage(error)}`);
+        }),
     );
   return (
     <DropdownMenu>

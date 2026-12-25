@@ -1,6 +1,13 @@
 import { describe, expect, test } from "vitest";
 import { MAX_COLUMN_WIDTH, ROWID_ALIAS } from "@sequill/ui/constants/index.ts";
-import { alignRows, layoutColumns, moveItem, parseTsv, reorder, toTsv } from "@sequill/ui/utils/data/grid.ts";
+import {
+  alignRows,
+  layoutColumns,
+  moveItem,
+  parseTsv,
+  reorder,
+  toTsv,
+} from "@sequill/ui/utils/data/grid.ts";
 
 const cols = [
   { name: "id", type: "INTEGER" },

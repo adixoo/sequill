@@ -4,7 +4,12 @@ import { Hint } from "@sequill/ui/components/atoms/tooltip.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "@sequill/ui/components/atoms/popover.tsx";
 import { cn } from "@sequill/ui/utils/index.ts";
 import { LOGO_COLORS } from "@sequill/ui/utils/logo.ts";
-import { colorFill, colorInk, colorLabel, PRESET_COLORS } from "@sequill/ui/features/vis/lib/colors.ts";
+import {
+  colorFill,
+  colorInk,
+  colorLabel,
+  PRESET_COLORS,
+} from "@sequill/ui/features/vis/lib/colors.ts";
 import type { TableColor } from "@sequill/ui/types/features/vis/lib/colors.ts";
 
 interface ColorSwatchesProps {

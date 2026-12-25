@@ -7,8 +7,7 @@
 import { useSyncExternalStore } from "react";
 import { toast } from "@sequill/ui/components/atoms/toast.tsx";
 import { STORAGE_KEYS } from "@sequill/ui/constants/index.ts";
-import { isDesktop } from "@sequill/ui/lib/platform.ts";
-import { desktopDesigns, watchDesktopChanges } from "@sequill/ui/lib/sqlite/desktop.ts";
+import { getBackend, onBackend } from "@sequill/ui/lib/backend.ts";
 import { errorMessage } from "@sequill/ui/lib/sqlite/errors.ts";
 import { readJson, removeKey } from "@sequill/ui/lib/storage.ts";
 import { EMPTY_DRAFT, isDraftEmpty, normalizeDraft } from "./model";
@@ -51,7 +50,7 @@ export async function reloadDrafts(): Promise<void> {
 
 async function load(): Promise<void> {
   try {
-    for (const { key, draft, version } of await desktopDesigns.list()) {
+    for (const { key, draft, version } of await getBackend().designs.list()) {
       if (version <= (designs.get(key)?.version ?? 0)) continue;
       const parsed = parseDraft(draft);
       designs.set(key, { draft: parsed, version });
@@ -68,7 +67,7 @@ async function save(key: string): Promise<void> {
   const design = designs.get(key);
   if (!design || stored.get(key) === design.draft) return;
   try {
-    const version = await desktopDesigns.save(key, design.draft, design.version);
+    const version = await getBackend().designs.save(key, design.draft, design.version);
     if (version === null) {
       toast.warning(
         "An assistant changed this design at the same time, so your last edit was undone. Its version is shown.",
@@ -105,14 +104,13 @@ function moveLocalDrafts(): void {
   notify();
 }
 
-// Not in tests or the browser dev server, which have no catalog to load.
-if (isDesktop()) {
+onBackend((backend) => {
   void reloadDrafts().then(moveLocalDrafts);
   // The catalog changed in another process (an assistant over MCP): its designs may have too.
-  watchDesktopChanges(({ catalog }) => {
+  backend.watchChanges(({ catalog }) => {
     if (catalog) void reloadDrafts();
   });
-}
+});
 
 export function readDraft(key: string): Draft {
   return designs.get(key)?.draft ?? EMPTY_DRAFT;

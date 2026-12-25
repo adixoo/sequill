@@ -6,9 +6,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@sequill/ui/components/atoms/dialog.tsx";
-import { ResponsiveDialog, ResponsiveDialogContent } from "@sequill/ui/components/atoms/responsive-dialog.tsx";
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+} from "@sequill/ui/components/atoms/responsive-dialog.tsx";
 import { StepNumber } from "@sequill/ui/components/molecules/step-number.tsx";
 import { APP_NAME, STORAGE_KEYS } from "@sequill/ui/constants/index.ts";
+import { getBackend } from "@sequill/ui/lib/backend.ts";
 import { readJson, writeJson } from "@sequill/ui/lib/storage.ts";
 import { useDialogs } from "@sequill/ui/store/dialogs.ts";
 
@@ -35,6 +39,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
 /** What the app does and how its parts fit together; shown on first start and from the palette. */
 export function GuideDialog({ onClose }: { onClose(): void }) {
   const openDialog = useDialogs((s) => s.open);
+  const { files, mcp } = getBackend();
   useEffect(() => writeJson(STORAGE_KEYS.guideSeen, true), []);
 
   return (
@@ -49,8 +54,17 @@ export function GuideDialog({ onClose }: { onClose(): void }) {
         </DialogHeader>
         <ol className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
           <Step n={1} title="Open or create a database">
-            Open a .sqlite file and it&apos;s edited where it is, start an empty database, or try
-            the sample shop.
+            {files.command ? (
+              <>
+                Start an empty database or try the sample shop. To edit a .sqlite file where it is,
+                run <code>{files.command}</code>.
+              </>
+            ) : (
+              <>
+                Open a .sqlite file and it&apos;s edited where it is, start an empty database, or
+                try the sample shop.
+              </>
+            )}
           </Step>
           <Step n={2} title="Browse and edit data">
             The editor shows each table as a grid: filter, sort, edit cells, import CSV or JSON, and
@@ -62,15 +76,26 @@ export function GuideDialog({ onClose }: { onClose(): void }) {
             SQL and save. Import a schema from PostgreSQL, MySQL, SQL Server and others, or export
             yours for them.
           </Step>
-          <Step n={4} title="Work with an AI assistant">
-            Connect Claude, Cursor and others with the MCP button. They can read your databases,
-            change them when you allow it, and draft schema designs for you to review.
-          </Step>
+          {mcp ? (
+            <Step n={4} title="Work with an AI assistant">
+              Connect Claude, Cursor and others with the MCP button. They can read your databases,
+              change them when you allow it, and draft schema designs for you to review.
+            </Step>
+          ) : (
+            <Step n={4} title="Work with an AI agent">
+              Agents use the same databases through <code>sequill-cli</code>: they query, change
+              data, draft schema designs for you to review and show things here. Run{" "}
+              <code>sequill-cli install-skill --agent all</code> to teach your agents how, and see
+              what they did under History.
+            </Step>
+          )}
         </ol>
         <DialogFooter>
-          <Button variant="ghost" onClick={() => openDialog({ kind: "mcp" })}>
-            Connect an assistant
-          </Button>
+          {mcp && (
+            <Button variant="ghost" onClick={() => openDialog({ kind: "mcp" })}>
+              Connect an assistant
+            </Button>
+          )}
           <Button autoFocus onClick={onClose}>
             Get started
           </Button>

@@ -1,5 +1,10 @@
 /** Pure helpers behind the data grid: column layout and clipboard text. */
-import { DEFAULT_COLUMN_WIDTH, MAX_COLUMN_WIDTH, MIN_COLUMN_WIDTH, ROWID_ALIAS } from "@sequill/ui/constants/index.ts";
+import {
+  DEFAULT_COLUMN_WIDTH,
+  MAX_COLUMN_WIDTH,
+  MIN_COLUMN_WIDTH,
+  ROWID_ALIAS,
+} from "@sequill/ui/constants/index.ts";
 import type { ColumnLayout } from "@sequill/ui/types/store/workspace.ts";
 import type { CellValue, QueryResult, Row } from "@sequill/ui/types/lib/sqlite/types.ts";
 import { typeAffinity, valueToText } from "./format";

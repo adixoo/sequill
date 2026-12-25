@@ -31,7 +31,10 @@ import {
 } from "@sequill/ui/components/atoms/icons.tsx";
 import { Kbd, KbdGroup } from "@sequill/ui/components/atoms/kbd.tsx";
 import { Label } from "@sequill/ui/components/atoms/label.tsx";
-import { ResponsiveDialog, ResponsiveDialogContent } from "@sequill/ui/components/atoms/responsive-dialog.tsx";
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+} from "@sequill/ui/components/atoms/responsive-dialog.tsx";
 import { Spinner } from "@sequill/ui/components/atoms/spinner.tsx";
 import { Switch } from "@sequill/ui/components/atoms/switch.tsx";
 import { ToggleGroup, ToggleGroupItem } from "@sequill/ui/components/atoms/toggle-group.tsx";

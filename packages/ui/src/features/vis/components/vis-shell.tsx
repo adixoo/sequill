@@ -20,9 +20,18 @@ import {
   AlertDialogTitle,
 } from "@sequill/ui/components/atoms/alert-dialog.tsx";
 import { Button } from "@sequill/ui/components/atoms/button.tsx";
-import { queryKeys, useDatabases, useRestoreLastDatabase, useSchema } from "@sequill/ui/hooks/use-db.ts";
+import {
+  queryKeys,
+  useDatabases,
+  useRestoreLastDatabase,
+  useSchema,
+} from "@sequill/ui/hooks/use-db.ts";
 import { useWorkspace } from "@sequill/ui/store/workspace.ts";
-import { hasUnsavedDesign, useDraftsLoaded, writeDraft } from "@sequill/ui/features/vis/lib/drafts.ts";
+import {
+  hasUnsavedDesign,
+  useDraftsLoaded,
+  writeDraft,
+} from "@sequill/ui/features/vis/lib/drafts.ts";
 import { EMPTY_DRAFT } from "@sequill/ui/features/vis/lib/model.ts";
 import { Designer } from "./designer";
 import { ImportSchemaDialog } from "./import-schema-dialog";

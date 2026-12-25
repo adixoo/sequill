@@ -4,7 +4,11 @@ import "prismjs/components/prism-json";
 import "prismjs/components/prism-toml";
 import "prismjs/components/prism-bash";
 import { tokenizeSql } from "@sequill/ui/lib/sqlite/highlight.ts";
-import type { CodeLanguage, CodeTokenType, CodeToken } from "@sequill/ui/types/utils/highlight-code.ts";
+import type {
+  CodeLanguage,
+  CodeTokenType,
+  CodeToken,
+} from "@sequill/ui/types/utils/highlight-code.ts";
 
 /** Prism token names (and aliases) to our token types; anything else is plain. */
 const PRISM_TYPES: Record<string, CodeTokenType> = {

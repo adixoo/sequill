@@ -10,14 +10,17 @@ import {
 import { FileCode, SquareTerminal, X } from "@sequill/ui/components/atoms/icons.tsx";
 import { Input } from "@sequill/ui/components/atoms/input.tsx";
 import { Label } from "@sequill/ui/components/atoms/label.tsx";
-import { ResponsiveDialog, ResponsiveDialogContent } from "@sequill/ui/components/atoms/responsive-dialog.tsx";
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+} from "@sequill/ui/components/atoms/responsive-dialog.tsx";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@sequill/ui/components/atoms/tabs.tsx";
 import { Textarea } from "@sequill/ui/components/atoms/textarea.tsx";
 import { CodeBlock } from "@sequill/ui/components/molecules/pastel/code-block.tsx";
 import { DB_FILE_ACCEPT } from "@sequill/ui/constants/index.ts";
 import { isDatabaseFile } from "@sequill/ui/hooks/use-db-actions.ts";
 import { useFileDrop } from "@sequill/ui/hooks/use-file-drop.ts";
-import { importSchema } from "@sequill/ui/lib/sqlite/desktop.ts";
+import { getDialects } from "@sequill/ui/lib/sqlite/client.ts";
 import { errorMessage } from "@sequill/ui/lib/sqlite/errors.ts";
 import type { DbInfo } from "@sequill/ui/types/lib/sqlite/types.ts";
 import { cn } from "@sequill/ui/utils/index.ts";
@@ -191,7 +194,7 @@ function SchemaStep({
       const bytes = file
         ? new Uint8Array(await file.arrayBuffer())
         : new TextEncoder().encode(pasted);
-      const { database, skipped } = await importSchema(
+      const { database, skipped } = await getDialects().importSchema(
         name.trim(),
         sqliteFile ? "sqlite" : dialect.value,
         bytes,

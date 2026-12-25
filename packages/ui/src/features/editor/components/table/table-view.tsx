@@ -1,7 +1,11 @@
 import { Plus, RefreshCw, Search, Trash, Upload } from "@sequill/ui/components/atoms/icons.tsx";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { Button } from "@sequill/ui/components/atoms/button.tsx";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@sequill/ui/components/atoms/input-group.tsx";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@sequill/ui/components/atoms/input-group.tsx";
 import { ScrollStrip } from "@sequill/ui/components/atoms/scroll-strip.tsx";
 import { ToggleGroup, ToggleGroupItem } from "@sequill/ui/components/atoms/toggle-group.tsx";
 import { useRowCount, useRunStatements, useTableRows } from "@sequill/ui/hooks/use-db.ts";
@@ -30,7 +34,10 @@ import { useDialogs } from "@sequill/ui/store/dialogs.ts";
 import { useWorkspace } from "@sequill/ui/store/workspace.ts";
 import type { TableViewState } from "@sequill/ui/types/store/workspace.ts";
 import { DataGrid } from "@sequill/ui/features/editor/components/grid/data-grid.tsx";
-import type { CellEdit, GridColumn } from "@sequill/ui/types/features/editor/components/grid/types.ts";
+import type {
+  CellEdit,
+  GridColumn,
+} from "@sequill/ui/types/features/editor/components/grid/types.ts";
 import { ExportMenu } from "@sequill/ui/features/editor/components/export-menu.tsx";
 import type { ExportSource } from "@sequill/ui/types/features/editor/components/export-menu.ts";
 import { ColumnsMenu } from "./columns-menu";

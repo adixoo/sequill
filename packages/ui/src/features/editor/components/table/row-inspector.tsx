@@ -1,4 +1,10 @@
-import { Braces, CornerDownRight, Download, KeyRound, Trash } from "@sequill/ui/components/atoms/icons.tsx";
+import {
+  Braces,
+  CornerDownRight,
+  Download,
+  KeyRound,
+  Trash,
+} from "@sequill/ui/components/atoms/icons.tsx";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@sequill/ui/components/atoms/button.tsx";
 import { Label } from "@sequill/ui/components/atoms/label.tsx";
@@ -26,7 +32,11 @@ import {
   textToValue,
   valueToText,
 } from "@sequill/ui/utils/data/format.ts";
-import { defaultValueText, isWritableColumn, visibleColumns } from "@sequill/ui/lib/sqlite/introspect.ts";
+import {
+  defaultValueText,
+  isWritableColumn,
+  visibleColumns,
+} from "@sequill/ui/lib/sqlite/introspect.ts";
 import type { CellValue, RelationInfo, ColumnInfo } from "@sequill/ui/types/lib/sqlite/types.ts";
 import { cn } from "@sequill/ui/utils/index.ts";
 import type { InspectorTarget } from "@sequill/ui/types/features/editor/components/table/row-inspector.ts";

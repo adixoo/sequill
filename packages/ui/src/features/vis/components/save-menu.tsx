@@ -1,5 +1,11 @@
 import { Hint } from "@sequill/ui/components/atoms/tooltip.tsx";
-import { ChevronDown, DatabaseZap, Download, FilePlus, Undo } from "@sequill/ui/components/atoms/icons.tsx";
+import {
+  ChevronDown,
+  DatabaseZap,
+  Download,
+  FilePlus,
+  Undo,
+} from "@sequill/ui/components/atoms/icons.tsx";
 import { Button } from "@sequill/ui/components/atoms/button.tsx";
 import {
   DropdownMenu,

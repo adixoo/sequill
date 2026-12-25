@@ -2,7 +2,7 @@ import { RotateCcw } from "@sequill/ui/components/atoms/icons.tsx";
 import { useCallback, useEffect, useRef, useState, type ComponentType } from "react";
 import { Loader } from "@sequill/ui/components/molecules/pastel/loader.tsx";
 import { Button } from "@sequill/ui/components/atoms/button.tsx";
-import { bootSqlite } from "@sequill/ui/lib/sqlite/client.ts";
+import { getBackend } from "@sequill/ui/lib/backend.ts";
 import { errorMessage } from "@sequill/ui/lib/sqlite/errors.ts";
 import type { BootStage } from "@sequill/ui/types/lib/sqlite/types.ts";
 
@@ -14,7 +14,7 @@ interface AppBootProps {
 }
 
 /**
- * Starts the desktop app's SQLite and downloads a page's UI in parallel,
+ * Starts the app's SQLite and downloads a page's UI in parallel,
  * showing each stage. The UI chunk never blocks the first paint.
  */
 export function AppBoot({ load, name }: AppBootProps) {
@@ -24,7 +24,7 @@ export function AppBoot({ load, name }: AppBootProps) {
   const started = useRef(false);
 
   const start = useCallback(() => {
-    const engine = bootSqlite((p) => setStage(p.stage));
+    const engine = getBackend().boot((p) => setStage(p.stage));
     Promise.all([engine, load()]).then(
       ([, shell]) => setShell(() => shell),
       (e) => setError(errorMessage(e)),

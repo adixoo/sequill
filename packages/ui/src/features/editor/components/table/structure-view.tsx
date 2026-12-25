@@ -1,4 +1,11 @@
-import { KeyRound, Link, ListPlus, Pencil, Plus, Trash } from "@sequill/ui/components/atoms/icons.tsx";
+import {
+  KeyRound,
+  Link,
+  ListPlus,
+  Pencil,
+  Plus,
+  Trash,
+} from "@sequill/ui/components/atoms/icons.tsx";
 import type { ReactNode } from "react";
 import { CodeBlock } from "@sequill/ui/components/molecules/pastel/code-block.tsx";
 import { Button } from "@sequill/ui/components/atoms/button.tsx";

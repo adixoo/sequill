@@ -8,11 +8,19 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@sequill/ui/components/atoms/dialog.tsx";
-import { ResponsiveDialog, ResponsiveDialogContent } from "@sequill/ui/components/atoms/responsive-dialog.tsx";
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+} from "@sequill/ui/components/atoms/responsive-dialog.tsx";
 import { Input } from "@sequill/ui/components/atoms/input.tsx";
 import { Label } from "@sequill/ui/components/atoms/label.tsx";
 import { useRunStatements, useSchema } from "@sequill/ui/hooks/use-db.ts";
-import { buildAddColumn, buildCreateIndex, buildCreateTable, emptyColumn } from "@sequill/ui/lib/sqlite/ddl.ts";
+import {
+  buildAddColumn,
+  buildCreateIndex,
+  buildCreateTable,
+  emptyColumn,
+} from "@sequill/ui/lib/sqlite/ddl.ts";
 import type { ColumnDef } from "@sequill/ui/types/lib/sqlite/ddl.ts";
 import { useWorkspace } from "@sequill/ui/store/workspace.ts";
 import { cn } from "@sequill/ui/utils/index.ts";

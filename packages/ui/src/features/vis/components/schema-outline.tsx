@@ -25,7 +25,11 @@ import {
   DropdownMenuTrigger,
 } from "@sequill/ui/components/atoms/dropdown-menu.tsx";
 import { Input } from "@sequill/ui/components/atoms/input.tsx";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@sequill/ui/components/atoms/input-group.tsx";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@sequill/ui/components/atoms/input-group.tsx";
 import type { TableColor } from "@sequill/ui/types/features/vis/lib/colors.ts";
 import { addColumn, dropTable, renameTable } from "@sequill/ui/features/vis/lib/model.ts";
 import type { DiagramTable, DiagramColumn } from "@sequill/ui/types/features/vis/lib/model.ts";

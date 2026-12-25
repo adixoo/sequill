@@ -4,7 +4,12 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { ColumnFields } from "@sequill/ui/components/organisms/dialogs/column-fields.tsx";
 import { Button } from "@sequill/ui/components/atoms/button.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "@sequill/ui/components/atoms/popover.tsx";
-import { columnForEditing, dropColumn, revertColumn, updateColumn } from "@sequill/ui/features/vis/lib/model.ts";
+import {
+  columnForEditing,
+  dropColumn,
+  revertColumn,
+  updateColumn,
+} from "@sequill/ui/features/vis/lib/model.ts";
 import type { DiagramTable, DiagramColumn } from "@sequill/ui/types/features/vis/lib/model.ts";
 import { cn } from "@sequill/ui/utils/index.ts";
 import type { SchemaEditor } from "@sequill/ui/types/features/vis/components/column-editor.ts";

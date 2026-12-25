@@ -10,6 +10,7 @@ import {
   useExportSettings,
   useSetExportAsk,
 } from "@sequill/ui/hooks/use-export-settings.ts";
+import { getBackend } from "@sequill/ui/lib/backend.ts";
 import { useTheme } from "@sequill/ui/lib/theme.ts";
 import { useWorkspace } from "@sequill/ui/store/workspace.ts";
 import type { ThemeName } from "@sequill/ui/types/lib/theme.ts";
@@ -96,7 +97,7 @@ export function SettingsMenu() {
             <Rows3 /> Compact
           </PillGroupItem>
         </PillGroup>
-        <ExportSettingsGroup />
+        {getBackend().exportFolder && <ExportSettingsGroup />}
       </PopoverContent>
     </Popover>
   );

@@ -2,6 +2,9 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* The apps that import this package live elsewhere, so point Tailwind at its classes. */
+@source "..";
+
 /*
  * Pastel Quill tokens (DESIGN.md, section 7). Light is :root, dark is .dark.
  * Components use roles (canvas, surface, ink, mint-ink…) and density tokens, never raw values.

@@ -1,4 +1,9 @@
-import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight } from "@sequill/ui/components/atoms/icons.tsx";
+import {
+  ChevronFirst,
+  ChevronLast,
+  ChevronLeft,
+  ChevronRight,
+} from "@sequill/ui/components/atoms/icons.tsx";
 import { Button } from "@sequill/ui/components/atoms/button.tsx";
 import {
   Select,
