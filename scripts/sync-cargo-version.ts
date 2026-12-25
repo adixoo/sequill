@@ -27,10 +27,14 @@ const cli = await versionOf("cli");
 
 // Crates that take the desktop version from [workspace.package].
 const inheriting: string[] = [];
-const manifests = new Bun.Glob("{crates/*,apps/*/src-tauri,apps/*/crates/*}/Cargo.toml");
-for (const path of manifests.scanSync(root)) {
-  const name = inheritingCrateName(await read(path));
-  if (name) inheriting.push(name);
+// One pattern each: Bun.Glob matches nothing when a "/" is inside braces.
+for (const pattern of ["crates/*/Cargo.toml", "apps/*/src-tauri/Cargo.toml"]) {
+  const found = [...new Bun.Glob(pattern).scanSync(root)];
+  if (found.length === 0) throw new Error(`No crate matches ${pattern}`);
+  for (const path of found) {
+    const name = inheritingCrateName(await read(path));
+    if (name) inheriting.push(name);
+  }
 }
 
 const files = new Map<string, string>();
