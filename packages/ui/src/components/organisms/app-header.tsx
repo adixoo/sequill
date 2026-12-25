@@ -9,14 +9,15 @@ import {
 } from "@sequill/ui/components/atoms/dropdown-menu.tsx";
 import { ChevronsUpDown, Network, Table } from "@sequill/ui/components/atoms/icons.tsx";
 import { SettingsMenu } from "@sequill/ui/components/organisms/settings-menu.tsx";
-import { APP_NAME } from "@sequill/ui/constants/index.ts";
+import { appConfig } from "@sequill/ui/lib/app-config.ts";
 import { navigate, ROUTES } from "@sequill/ui/lib/router.ts";
 import { cn } from "@sequill/ui/utils/index.ts";
 import type { AppPage } from "@sequill/ui/types/components/organisms/app-header.ts";
 
+/** The routes are read when a page is picked, since the app sets them at start. */
 const PAGES = [
-  { value: "editor", label: "Editor", icon: Table, href: ROUTES.editor },
-  { value: "schema", label: "Schema", icon: Network, href: ROUTES.vis },
+  { value: "editor", label: "Editor", icon: Table, href: () => ROUTES.editor },
+  { value: "schema", label: "Schema", icon: Network, href: () => ROUTES.vis },
 ] as const;
 
 interface AppHeaderProps {
@@ -33,10 +34,26 @@ interface AppHeaderProps {
   className?: string;
 }
 
+/** The app's mark; it links home where the app has a page of that name (the web app's landing page). */
+function Logo() {
+  const { name, homeHref } = appConfig;
+  const mark = <img src="/logo.svg" alt={homeHref ? "" : name} className="size-6" />;
+  if (!homeHref) return <span className="mx-1 flex max-md:sr-only">{mark}</span>;
+  return (
+    <a
+      href={homeHref}
+      aria-label={`${name} home`}
+      className="mx-1 flex shrink-0 items-center rounded-xs outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:hidden"
+    >
+      {mark}
+    </a>
+  );
+}
+
 /** The one bar across the top of every app page: "Sequill / page" switcher, the page's own controls, actions and settings. */
 export function AppHeader({
   page,
-  onPageChange = (p) => navigate(PAGES.find((x) => x.value === p)!.href),
+  onPageChange = (p) => navigate(PAGES.find((x) => x.value === p)!.href()),
   leading,
   children,
   actions,
@@ -52,7 +69,7 @@ export function AppHeader({
     >
       <div className="flex shrink-0 items-center gap-1">
         {leading}
-        <img src="/logo.svg" alt={APP_NAME} className="mx-1 size-6 max-md:sr-only" />
+        <Logo />
         <span aria-hidden className="text-ink-muted max-md:hidden">
           /
         </span>

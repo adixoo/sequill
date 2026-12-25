@@ -1,4 +1,4 @@
-/** Reads the schema of the open database through PRAGMA table-valued functions. */
+/** Reads the schema of the open database through PRAGMA table-valued functions (the worker's half of what the desktop engine does in Rust). */
 import { ROWID_CANDIDATES } from "@/lib/constants";
 import type {
   CellValue,
@@ -9,7 +9,7 @@ import type {
   RelationKind,
   Schema,
   SchemaObject,
-} from "./types";
+} from "@sequill/ui/types/lib/sqlite/types.ts";
 
 export type ExecObjects = (sql: string, params?: CellValue[]) => Record<string, CellValue>[];
 
@@ -126,15 +126,13 @@ export function readSchema(exec: ExecObjects): Schema {
     (kind === "view" ? views : tables).push(relation);
   }
 
-  return { tables, views, indexes: objects("index"), triggers: objects("trigger") };
-}
-
-/** Columns that a SELECT * would return (virtual-table hidden columns excluded). */
-export function visibleColumns(relation: RelationInfo): ColumnInfo[] {
-  return relation.columns.filter((c) => c.hidden !== 1);
-}
-
-/** Generated columns cannot be written. */
-export function isWritableColumn(column: ColumnInfo): boolean {
-  return column.hidden === 0;
+  // Databases here are always SQLite: no dialect and no objects SQLite can't run.
+  return {
+    tables,
+    views,
+    indexes: objects("index"),
+    triggers: objects("trigger"),
+    dialect: null,
+    objects: [],
+  };
 }

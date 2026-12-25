@@ -37,7 +37,7 @@ import { queryKeys } from "@sequill/ui/hooks/use-db.ts";
 import { STORAGE_KEYS } from "@sequill/ui/constants/index.ts";
 import { safeFileName } from "@sequill/ui/utils/data/export.ts";
 import { saveFile } from "@sequill/ui/lib/save-file.ts";
-import { getSqlite } from "@sequill/ui/lib/sqlite/client.ts";
+import { getSqlite, hasDialects } from "@sequill/ui/lib/sqlite/client.ts";
 import { errorMessage } from "@sequill/ui/lib/sqlite/errors.ts";
 import type { Schema } from "@sequill/ui/types/lib/sqlite/types.ts";
 import { readJson, writeJson } from "@sequill/ui/lib/storage.ts";
@@ -461,10 +461,12 @@ function DesignerCanvas({
                 }}
               />
             )}
-            <ExportSchemaMenu
-              statements={() => newDatabaseStatements(schema, draft)}
-              name={dbName}
-            />
+            {hasDialects() && (
+              <ExportSchemaMenu
+                statements={() => newDatabaseStatements(schema, draft)}
+                name={dbName}
+              />
+            )}
           </span>,
           badgeSlot,
         )}

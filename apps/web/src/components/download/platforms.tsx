@@ -2,7 +2,7 @@ import { Download01Icon } from "@hugeicons/core-free-icons";
 import { type TileTone, Tile } from "@/components/landing/tile";
 import { Icon } from "@/components/ui/icon";
 import { DESKTOP_REPO } from "@/lib/constants";
-import { formatBytes } from "@/lib/data/format";
+import { formatBytes } from "@sequill/ui/utils/data/format.ts";
 import { type DesktopOs, OS_NAMES, type ReleaseFile } from "@/lib/releases";
 import { cn } from "@/lib/utils";
 

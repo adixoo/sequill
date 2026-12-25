@@ -98,9 +98,12 @@ async function loadShared(): Promise<void> {
   if (local.length > 0) {
     try {
       const shared = await getBackend().savedQueries.list();
-      const known = new Set(shared.map((q) => q.id));
+      const known = new Map(shared.map((q) => [q.id, q.updatedAt]));
       await Promise.all(
-        local.filter((q) => !known.has(q.id)).map((q) => getBackend().savedQueries.upsert(q)),
+        local
+          // One the list already has is only newer if a window still ran the older version.
+          .filter((q) => q.updatedAt > (known.get(q.id) ?? -Infinity))
+          .map((q) => getBackend().savedQueries.upsert(q)),
       );
       removeKey(STORAGE_KEYS.savedQueries);
     } catch (error) {

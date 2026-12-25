@@ -20,7 +20,16 @@ const switcher = (page: Page) => page.getByRole("button", { name: /^Database: / 
 
 async function switchTo(page: Page, name: string) {
   await switcher(page).click();
-  await page.getByRole("menuitem", { name: new RegExp(`^${name}`) }).click();
+  await page.getByRole("menuitemradio", { name: new RegExp(`^${name}`) }).click();
+}
+
+/** Adds a table and gives it a name from the outline (the shared designer names it table_1 first). */
+async function addTable(page: Page, name: string) {
+  await page.getByRole("button", { name: "Add table" }).first().click();
+  await page.getByRole("button", { name: "Actions for table_1" }).click();
+  await page.getByRole("menuitem", { name: "Rename table" }).click();
+  await page.getByRole("textbox", { name: "New name for table_1" }).fill(name);
+  await page.keyboard.press("Enter");
 }
 
 async function openVisualizer(page: Page) {
@@ -34,8 +43,6 @@ test("draws a database's tables and foreign keys", async ({ page }) => {
   await expect(page.locator(".react-flow__node")).toHaveCount(5);
   await expect(edges(page)).toHaveCount(3);
   await expect(node(page, "t:order_totals")).toContainText("view");
-  // No details panel until something is selected.
-  await expect(page.getByRole("complementary", { name: "Details" })).toHaveCount(0);
 
   // The outline on the left lists every table with its columns and types.
   const outline = page.getByRole("navigation", { name: "Tables and columns" });
@@ -52,35 +59,26 @@ test("draws a database's tables and foreign keys", async ({ page }) => {
   await outline.getByRole("searchbox", { name: "Find a table or column" }).fill("");
   await outline.getByRole("button", { name: /^orders/ }).click();
   await expect(node(page, "t:orders")).toHaveClass(/selected/);
-  await expect(page.getByRole("complementary", { name: "Details" })).toContainText("150 rows");
-  await page.getByRole("button", { name: "Close details" }).click();
-  await expect(page.getByRole("complementary", { name: "Details" })).toHaveCount(0);
 
   // The sidebar can be hidden from its header and brought back from the toolbar; it stays as left.
-  await outline.getByRole("button", { name: "Hide tables sidebar" }).click();
+  await page.getByRole("button", { name: "Hide tables sidebar" }).click();
   await expect(outline).toBeHidden();
   await page.reload();
   await expect(page.locator(".react-flow__node").first()).toBeVisible({ timeout: 30_000 });
   await expect(outline).toBeHidden();
   await page.getByRole("button", { name: "Show tables sidebar" }).click();
   await expect(outline).toBeVisible();
-
-  // Selecting a table shows its details and a link into the editor.
-  await node(page, "t:customers").click();
-  await expect(page.getByRole("complementary", { name: "Details" })).toContainText("60 rows");
-  await page.getByRole("link", { name: "Open in editor" }).click();
-  await expect(page.getByRole("grid", { name: "customers rows" })).toBeVisible({ timeout: 30_000 });
 });
 
 test("designs a new related table and applies it to the database", async ({ page }) => {
   await createSample(page);
   await openVisualizer(page);
 
-  await page.getByRole("button", { name: "Add table" }).first().click();
-  await page.getByLabel("Name", { exact: true }).fill("reviews");
-  const details = page.getByRole("complementary", { name: "Details" });
-  await details.getByRole("button", { name: "Add column" }).click();
-  await details.getByRole("textbox", { name: "Column name" }).nth(1).fill("product_id");
+  await addTable(page, "reviews");
+  await page.getByRole("button", { name: "Actions for reviews" }).click();
+  await page.getByRole("menuitem", { name: "Add column" }).click();
+  await page.getByRole("dialog").getByRole("textbox", { name: "Name" }).fill("product_id");
+  await page.keyboard.press("Escape");
 
   const draftNode = page.locator('.react-flow__node[data-id^="d:"]');
   await expect(draftNode).toContainText("reviews");
@@ -117,20 +115,22 @@ test("designs a new related table and applies it to the database", async ({ page
   await expect(edges(page)).toHaveCount(4);
 });
 
-test("turns a blank design into a new database", async ({ page }) => {
+test("designs on a new empty database and saves the table into it", async ({ page }) => {
   await createSample(page);
   await openVisualizer(page);
-  await switchTo(page, "Blank design");
+  // The shared designer needs a database, so a design starts from an empty one.
+  await switcher(page).click();
+  await page.getByRole("menuitem", { name: "New empty database" }).click();
+  const newDb = page.getByRole("dialog");
+  await newDb.getByLabel("Name").fill("Designed");
+  await newDb.getByRole("button", { name: "Create" }).click();
+  await expect(switcher(page)).toHaveAccessibleName("Database: Designed");
   await expect(page.getByText("Nothing to draw yet")).toBeVisible();
 
-  await page.getByRole("button", { name: "Add table" }).first().click();
-  await page.getByLabel("Name", { exact: true }).fill("notes");
+  await addTable(page, "notes");
   await page.locator(".react-flow__pane").click({ position: { x: 20, y: 300 } });
   await unsavedBadge(page).click();
-  await page.getByLabel("Database name").fill("Designed");
-  await page.getByRole("button", { name: "Create database" }).click();
-
-  await expect(switcher(page)).toHaveAccessibleName("Database: Designed");
+  await page.getByRole("alertdialog").getByRole("button", { name: "Save to database" }).click();
   await expect(node(page, "t:notes")).toBeVisible();
 });
 
@@ -146,20 +146,29 @@ test("tables keep their own colors: presets, custom, and through apply", async (
     .getByRole("radiogroup", { name: "Color for customers" })
     .getByRole("radio", { name: "Mint" })
     .click();
-  await page.keyboard.press("Escape");
+  // The popover stays open after a pick; the trigger closes it.
+  await outline.getByRole("button", { name: /^Color for customers/ }).click();
   await expect(outline.getByRole("button", { name: "Color for customers: Mint" })).toBeVisible();
   await expect(header("t:customers")).toHaveCSS("box-shadow", /inset/);
 
-  // Custom color from the details panel.
-  await node(page, "t:orders").click();
-  const details = page.getByRole("complementary", { name: "Details" });
-  await details.getByRole("radio", { name: "Custom color" }).fill("#ff8800");
+  // Custom color from the outline's color popover.
+  await outline.getByRole("button", { name: /^Color for orders/ }).click();
+  await page
+    .getByRole("radiogroup", { name: "Color for orders" })
+    .getByRole("radio", { name: "Custom color" })
+    .fill("#ff8800");
+  await outline.getByRole("button", { name: /^Color for orders/ }).click();
   await expect(outline.getByRole("button", { name: "Color for orders: #FF8800" })).toBeVisible();
   await expect(header("t:orders")).toHaveCSS("box-shadow", /rgb\(255, 136, 0\)/);
 
   // A new table keeps its color once applied.
   await page.getByRole("button", { name: "Add table" }).first().click();
-  await details.getByRole("radio", { name: "Rose" }).click();
+  await outline.getByRole("button", { name: /^Color for table_1/ }).click();
+  await page
+    .getByRole("radiogroup", { name: "Color for table_1" })
+    .getByRole("radio", { name: "Rose" })
+    .click();
+  await outline.getByRole("button", { name: /^Color for table_1/ }).click();
   await saveToDatabase(page);
   await expect(node(page, "t:table_1")).toBeVisible();
   await expect(outline.getByRole("button", { name: "Color for table_1: Rose" })).toBeVisible();
@@ -175,8 +184,7 @@ test("tables keep their own colors: presets, custom, and through apply", async (
 test("saves a design as a new database and leaves the original untouched", async ({ page }) => {
   await createSample(page);
   await openVisualizer(page);
-  await page.getByRole("button", { name: "Add table" }).first().click();
-  await page.getByLabel("Name", { exact: true }).fill("wishlist");
+  await addTable(page, "wishlist");
 
   await page.getByRole("button", { name: "Save options" }).click();
   await page.getByRole("menuitem", { name: /Save as a new database/ }).click();
@@ -187,16 +195,12 @@ test("saves a design as a new database and leaves the original untouched", async
   await expect(switcher(page)).toHaveAccessibleName("Database: Shop v2");
   await expect(node(page, "t:wishlist")).toBeVisible();
   await expect(edges(page)).toHaveCount(3);
-  await node(page, "t:customers").click();
-  await expect(page.getByRole("complementary", { name: "Details" })).toContainText("0 rows");
 
   // The original still has its rows and no new table, and its draft is gone.
   await switchTo(page, "Sample shop");
   await expect(node(page, "t:customers")).toBeVisible();
   await expect(node(page, "t:wishlist")).toHaveCount(0);
   await expect(unsavedBadge(page)).toHaveCount(0);
-  await node(page, "t:customers").click();
-  await expect(page.getByRole("complementary", { name: "Details" })).toContainText("60 rows");
 });
 
 test("the same databases on both pages; unsaved designs stay drafts until saved", async ({
@@ -219,8 +223,8 @@ test("the same databases on both pages; unsaved designs stay drafts until saved"
 
   // Sample shop's design was kept as a draft and is marked in the menu.
   await switcher(page).click();
-  await expect(page.getByRole("menuitem", { name: /^Sample shop/ })).toContainText("draft");
-  await page.getByRole("menuitem", { name: /^Sample shop/ }).click();
+  await expect(page.getByRole("menuitemradio", { name: /^Sample shop/ })).toContainText("draft");
+  await page.getByRole("menuitemradio", { name: /^Sample shop/ }).click();
   await expect(unsaved).toBeVisible();
 
   // Leaving with unsaved changes asks first; discarding leaves the database as it was.
@@ -241,8 +245,8 @@ test("the same databases on both pages; unsaved designs stay drafts until saved"
   await expect(page).toHaveURL(/\/app$/);
   await expect(switcher(page)).toHaveAccessibleName("Database: Sample shop", { timeout: 30_000 });
   await switcher(page).click();
-  await expect(page.getByRole("menuitem", { name: /^Sample shop/ })).toContainText("draft");
-  await expect(page.getByRole("menuitem", { name: /^Other/ })).toBeVisible();
+  await expect(page.getByRole("menuitemradio", { name: /^Sample shop/ })).toContainText("draft");
+  await expect(page.getByRole("menuitemradio", { name: /^Other/ })).toBeVisible();
 });
 
 test("edits existing tables and columns from the outline, then saves with the badge", async ({
@@ -251,12 +255,12 @@ test("edits existing tables and columns from the outline, then saves with the ba
   await createSample(page);
   await openVisualizer(page);
   const outline = page.getByRole("navigation", { name: "Tables and columns" });
-  const editor = page.locator('[data-slot="popover-content"]');
+  const editor = page.getByRole("dialog");
   await outline.getByRole("button", { name: "Expand all tables" }).click();
 
   // Rename a column.
   await outline.getByRole("button", { name: "Edit column city of customers" }).click();
-  await editor.getByRole("textbox", { name: "Column name" }).fill("town");
+  await editor.getByRole("textbox", { name: "Name" }).fill("town");
   // A click on the canvas closes the editor (the canvas swallows pointer events).
   const pane = page.locator(".react-flow__pane");
   const box = (await pane.boundingBox())!;
@@ -279,21 +283,22 @@ test("edits existing tables and columns from the outline, then saves with the ba
   await expect(node(page, "t:products")).toContainText("renamed from products");
   await outline.getByRole("button", { name: "Actions for orders" }).click();
   await page.getByRole("menuitem", { name: "Add column" }).click();
-  await editor.getByRole("textbox", { name: "Column name" }).fill("channel");
+  await editor.getByRole("textbox", { name: "Name" }).fill("channel");
   // Picking from a dropdown inside the editor keeps it open.
   await editor.getByRole("combobox", { name: "Type" }).click();
-  await page.getByRole("option", { name: "INTEGER", exact: true }).click();
-  await expect(editor.getByRole("combobox", { name: "Type" })).toHaveText("INTEGER");
+  await page.getByRole("option", { name: /^INTEGER / }).click();
+  await expect(editor.getByRole("combobox", { name: "Type" }).first()).toHaveText("INTEGER");
   await page.keyboard.press("Escape");
 
-  // Nothing is in the database yet; one click on the badge saves it all.
+  // Nothing is in the database yet; the badge opens the review, which saves it all.
   await unsavedBadge(page).click();
-  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Save to database" }).click();
+  await expect(unsavedBadge(page)).toHaveCount(0);
   await expect(node(page, "t:items")).toBeVisible();
 
   // The same editor opens from a column on a table card.
   await node(page, "t:customers").getByRole("button", { name: "Edit column town" }).click();
-  await expect(editor.getByRole("textbox", { name: "Column name" })).toHaveValue("town");
+  await expect(editor.getByRole("textbox", { name: "Name" })).toHaveValue("town");
   await page.keyboard.press("Escape");
   const orders = outline.getByRole("list", { name: "orders columns" });
   await expect(orders).toContainText("channel");

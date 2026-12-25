@@ -4,21 +4,31 @@
  */
 import type { Database, PreparedStatement, Sqlite3Static } from "@sqlite.org/sqlite-wasm";
 import { dumpDatabase } from "./dump";
-import { errorMessage } from "./errors";
+import { errorMessage } from "@sequill/ui/lib/sqlite/errors.ts";
 import { readSchema } from "./introspect";
 import { splitStatements } from "./split";
-import type { CellValue, QueryResult, Row, Schema, SqlStatement, StatementResult } from "./types";
+import type {
+  CellValue,
+  QueryResult,
+  Row,
+  Schema,
+  SqlStatement,
+  StatementResult,
+} from "@sequill/ui/types/lib/sqlite/types.ts";
 
 interface CapiExtras {
   sqlite3_complete(sql: string): number;
   sqlite3_stmt_readonly(stmt: number): number;
 }
 
+/** Thrown inside a transaction to undo it; `checkDesign` catches it. */
+class RollBack extends Error {}
+
 export class SqliteSession {
   private readonly capi: CapiExtras;
 
   constructor(
-    sqlite3: Sqlite3Static,
+    private readonly sqlite3: Sqlite3Static,
     readonly db: Database,
   ) {
     this.capi = sqlite3.capi as unknown as CapiExtras;
@@ -128,8 +138,23 @@ export class SqliteSession {
    * the result has more broken foreign-key references than before.
    */
   applyDesign(statements: string[]): void {
+    this.runDesign(statements, true);
+  }
+
+  /** Runs a design exactly like `applyDesign`, then undoes it: null when saving would work. */
+  checkDesign(statements: string[]): string | null {
+    try {
+      this.runDesign(statements, false);
+      return null;
+    } catch (error) {
+      return errorMessage(error);
+    }
+  }
+
+  private runDesign(statements: string[], keep: boolean): void {
     this.db.exec("PRAGMA foreign_keys = OFF");
     try {
+      // `transaction` commits when the callback returns and rolls back when it throws.
       this.db.transaction(() => {
         const before = this.foreignKeyViolations();
         for (const sql of statements) this.db.exec(sql);
@@ -139,11 +164,67 @@ export class SqliteSession {
             `Saving would leave ${added} ${added === 1 ? "row" : "rows"} pointing at missing rows (foreign keys). Nothing was changed.`,
           );
         }
+        if (!keep) throw new RollBack();
       });
+    } catch (error) {
+      if (!(error instanceof RollBack)) throw error;
     } finally {
       this.db.exec("PRAGMA legacy_alter_table = OFF");
       this.db.exec("PRAGMA foreign_keys = ON");
     }
+  }
+
+  /** Counts every change to the database's structure (SQLite's schema cookie). */
+  schemaVersion(): number {
+    return this.count("PRAGMA schema_version", []);
+  }
+
+  /**
+   * A new in-memory database with this one's structure (tables, indexes, views, triggers) and
+   * none of its rows, so a design can be checked on it without touching this database.
+   */
+  structureCopy(): SqliteSession {
+    // Skips what SQLite makes by itself: its internal tables and virtual tables' shadow tables.
+    let pending = this.query(
+      `SELECT sql, type FROM sqlite_schema
+        WHERE sql IS NOT NULL AND substr(name, 1, 7) <> 'sqlite_'
+          AND name NOT IN (SELECT name FROM pragma_table_list WHERE schema = 'main' AND type = 'shadow')
+        ORDER BY CASE type WHEN 'table' THEN 0 WHEN 'index' THEN 1 WHEN 'view' THEN 2 ELSE 3 END, rowid`,
+    ).rows.map(([sql, type]) => ({ sql: String(sql), type }));
+    const copy = this.memoryCopy();
+    try {
+      // A view can use one made after it (after a rebuild): retry until nothing more works.
+      while (pending.length > 0) {
+        const failed: typeof pending = [];
+        let lastError: unknown;
+        for (const object of pending) {
+          try {
+            copy.db.exec(object.sql);
+          } catch (error) {
+            failed.push(object);
+            lastError = error;
+          }
+        }
+        if (failed.length === pending.length) {
+          // An index can use a collation only the app that made the file has. The design is
+          // checked without it; saving runs on the real database and still catches errors.
+          if (failed.every((object) => object.type === "index")) break;
+          throw new Error(
+            `Sequill could not copy this database's structure to check the design (${errorMessage(lastError)})`,
+          );
+        }
+        pending = failed;
+      }
+    } catch (error) {
+      copy.db.close();
+      throw error;
+    }
+    return copy;
+  }
+
+  /** An empty in-memory database on the same engine. */
+  memoryCopy(): SqliteSession {
+    return new SqliteSession(this.sqlite3, new this.sqlite3.oo1.DB(":memory:"));
   }
 
   private foreignKeyViolations(): number {

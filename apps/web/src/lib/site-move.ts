@@ -9,7 +9,7 @@
  */
 import { OLD_SITE_HOSTS, SITE_URL, STORAGE_KEYS } from "@/lib/constants";
 import { bootSqlite, getSqlite } from "@/lib/sqlite/client";
-import { errorMessage } from "@/lib/sqlite/errors";
+import { errorMessage } from "@sequill/ui/lib/sqlite/errors.ts";
 
 export const NEW_ORIGIN = new URL(SITE_URL).origin;
 export const OLD_ORIGINS: readonly string[] = OLD_SITE_HOSTS.map((host) => `https://${host}`);
@@ -26,7 +26,8 @@ const READY_INTERVAL_MS = 300;
 const SETTINGS_PREFIX = "sbe:";
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_NAME = 500;
-const MAX_SETTINGS = 1_000;
+/** Every saved query, design and customised table has its own entry. */
+const MAX_SETTINGS = 20_000;
 
 export interface MovedDatabase {
   id: string;

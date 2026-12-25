@@ -1,3 +1,4 @@
+import { storedFrom } from "@sequill/ui/lib/app-config.ts";
 import { useState } from "react";
 import { CodeBlock } from "@sequill/ui/components/molecules/pastel/code-block.tsx";
 import {
@@ -277,8 +278,8 @@ export function DeleteDatabaseDialog({ db, onClose }: Closable & { db: DbInfo })
         <AlertDialogHeader>
           <AlertDialogTitle>Delete {db.name}?</AlertDialogTitle>
           <AlertDialogDescription>
-            It is removed from this computer and can&apos;t be recovered. Download it first if you
-            need a copy.
+            It is removed {storedFrom()} and can&apos;t be recovered. Download it first if you need
+            a copy.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

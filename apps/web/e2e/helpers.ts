@@ -10,7 +10,8 @@ export async function openEditor(page: Page): Promise<void> {
 
 export async function createSample(page: Page): Promise<void> {
   await openEditor(page);
-  await page.getByRole("button", { name: "Try the sample" }).click();
+  // The sidebar offers the sample too (shared UI), so aim at the start screen.
+  await page.getByRole("main").getByRole("button", { name: "Try the sample" }).click();
   // Building the sample writes a few thousand rows; with every worker busy it can take a while.
   await expect(page.getByRole("heading", { name: /Pick a table/ })).toBeVisible({
     timeout: 30_000,

@@ -39,8 +39,12 @@ test("on phones, forms open as a bottom drawer that a drag down closes", async (
 
 test("the tab strip slides with the wheel, a mouse drag and the arrows", async ({ page }) => {
   await createSample(page);
-  for (let i = 0; i < 5; i++) await page.getByRole("button", { name: "New query" }).first().click();
-  const strip = page.getByRole("tablist", { name: "Open tabs" });
+  // On a phone the sidebar is a drawer; the shared UI keeps "New query" inside it.
+  for (let i = 0; i < 5; i++) {
+    await page.getByRole("button", { name: "Open sidebar" }).click();
+    await page.getByRole("button", { name: "New query" }).first().click();
+  }
+  const strip = page.getByRole("group", { name: "Open tabs" });
   const scrollLeft = () => strip.evaluate((el) => el.scrollLeft);
   const toStart = () => strip.evaluate((el) => (el.scrollLeft = 0));
 
@@ -61,9 +65,12 @@ test("the tab strip slides with the wheel, a mouse drag and the arrows", async (
 
   // A drag slides the strip and doesn't switch to the tab it started on.
   await toStart();
-  const active = strip.getByRole("tab", { selected: true });
+  const active = strip.locator("button[aria-current=page]");
   const before = await active.textContent();
-  const first = (await strip.getByRole("tab").first().boundingBox())!;
+  const first = (await strip
+    .getByRole("button", { name: /^(?!Close )/ })
+    .first()
+    .boundingBox())!;
   await page.mouse.move(first.x + first.width / 2 + 60, first.y + first.height / 2);
   await page.mouse.down();
   await page.mouse.move(first.x + first.width / 2 - 100, first.y + first.height / 2, { steps: 10 });
@@ -80,7 +87,7 @@ test("the table toolbar labels its buttons and scrolls to the ones that don't fi
   await openTable(page, "orders");
   await expect(page.getByRole("radio", { name: "Data" })).toHaveText("Data");
   const toolbar = page.getByRole("toolbar", { name: "orders actions" });
-  await expect(toolbar.getByRole("button", { name: "Filters" })).toContainText("Filter");
+  await expect(toolbar.getByRole("button", { name: "Filter" })).toContainText("Filter");
 
   const addRow = toolbar.getByRole("button", { name: "Add row" });
   await expect(addRow).not.toBeInViewport();

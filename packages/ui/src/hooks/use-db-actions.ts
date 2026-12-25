@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "@sequill/ui/components/atoms/toast.tsx";
-import { STORAGE_KEYS } from "@sequill/ui/constants/index.ts";
+import { DB_EXTENSION_RE, DB_FILE_ACCEPT, STORAGE_KEYS } from "@sequill/ui/constants/index.ts";
+import { chooseFile } from "@sequill/ui/lib/choose-file.ts";
 import { safeFileName } from "@sequill/ui/utils/data/export.ts";
 import { saveFile } from "@sequill/ui/lib/save-file.ts";
 import { getBackend } from "@sequill/ui/lib/backend.ts";
@@ -11,8 +12,6 @@ import type { DbInfo } from "@sequill/ui/types/lib/sqlite/types.ts";
 import { removeKey } from "@sequill/ui/lib/storage.ts";
 import { useWorkspace } from "@sequill/ui/store/workspace.ts";
 import { queryKeys } from "./use-db";
-
-const DB_EXTENSION_RE = /\.(sqlite3?|db3?|s3db|sl3)$/i;
 
 /** Database-level actions shared by the sidebar, welcome screen, drop zone and command palette. */
 export function useDbActions() {
@@ -82,19 +81,41 @@ export function useDbActions() {
     }
   };
 
-  /** "Open a file": the system's file picker, or how to do it where there is none. No copy is made. */
+  /** Keeps a copy of a file in the app's storage and opens it. */
+  const openCopy = async (file: File) => {
+    const { importCopy } = getBackend().files;
+    if (!importCopy) return;
+    return activate(
+      await withToast(
+        `Opening ${file.name}`,
+        () => importCopy(file),
+        (i) => `Opened ${i.name}`,
+      ),
+    );
+  };
+
+  /**
+   * "Open a file": the system's file picker, which opens the file where it is (no copy), or the
+   * browser's, which keeps a copy; where there is neither, how to do it.
+   */
   const pickFile = async () => {
     const { files } = getBackend();
     if (files.pick) return openInPlace(files.pick);
+    if (files.importCopy) {
+      const file = await chooseFile(DB_FILE_ACCEPT);
+      return file && openCopy(file);
+    }
     toast.error(files.hint("a file"));
   };
 
   // A dropped file is opened where it is too. Where the window can't say where it is, a
-  // copy would leave the real file unchanged: say how to open it instead.
+  // copy would leave the real file unchanged: keep a copy where the app says so, else say how
+  // to open it instead.
   const openFile = async (file: File) => {
     const { files } = getBackend();
     const { openDropped } = files;
     if (openDropped) return openInPlace(() => openDropped(file));
+    if (files.importCopy) return openCopy(file);
     toast.info(files.hint(file.name), {
       action: files.pick && { label: "Open a file…", onClick: () => void pickFile() },
     });

@@ -62,7 +62,7 @@ test("sorts, searches and filters through SQLite", async ({ page }) => {
   await expectRowCount(page, 13);
   await page.getByRole("searchbox", { name: "Search orders" }).fill("");
 
-  await page.getByRole("button", { name: "Filters" }).click();
+  await page.getByRole("button", { name: "Filter" }).click();
   await page.getByRole("combobox", { name: "Column" }).click();
   await page.getByRole("option", { name: "status" }).click();
   await page.getByRole("combobox", { name: "Condition" }).click();
@@ -117,14 +117,16 @@ test("creates a table, adds a column and shows it in the structure", async ({ pa
 
   await page.getByRole("radio", { name: "Structure" }).click();
   await page.getByRole("button", { name: "Add column" }).click();
-  await page.getByRole("textbox", { name: "Column name" }).fill("pinned");
+  await page.getByRole("dialog").getByRole("textbox", { name: "Name" }).fill("pinned");
   await page.getByRole("button", { name: "Add column" }).last().click();
   await expect(page.getByRole("table")).toContainText("pinned");
 });
 
 test("imports a CSV file into a new table with detected types", async ({ page }) => {
   await createSample(page);
-  await page.getByRole("button", { name: "Import CSV or JSON" }).click();
+  // The start of an import is a command in the palette.
+  await page.keyboard.press("Control+k");
+  await page.getByRole("option", { name: "Import CSV or JSON" }).click();
   await page
     .locator('input[type=file][accept*=".csv"]')
     .setInputFiles(join(__dirname, "fixtures", "people.csv"));
@@ -188,7 +190,11 @@ test("saves a query, keeps it across reloads, and renames and deletes it", async
   const dialog = page.getByRole("dialog", { name: "Save query" });
   await expect(dialog.getByLabel("Name")).toHaveValue("Top products");
   await dialog.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("tab", { name: "Top products", exact: true })).toBeVisible();
+  await expect(
+    page
+      .getByRole("group", { name: "Open tabs" })
+      .getByRole("button", { name: "Top products", exact: true }),
+  ).toBeVisible();
   await expect(page.getByRole("button", { name: "Saved", exact: true })).toBeDisabled();
   const sidebar = page.getByRole("navigation", { name: "Database" });
   await expect(sidebar.getByRole("button", { name: "Top products", exact: true })).toBeVisible();
@@ -197,10 +203,18 @@ test("saves a query, keeps it across reloads, and renames and deletes it", async
   await page.locator(".cm-content").click();
   await page.keyboard.press("Control+End");
   await page.keyboard.insertText("\n-- edited");
-  await expect(page.getByRole("tab", { name: "Top products (unsaved changes)" })).toBeVisible();
+  await expect(
+    page
+      .getByRole("group", { name: "Open tabs" })
+      .getByRole("button", { name: "Top products (unsaved changes)" }),
+  ).toBeVisible();
   await page.keyboard.press("Control+s");
   await expect(dialog).toBeHidden();
-  await expect(page.getByRole("tab", { name: "Top products", exact: true })).toBeVisible();
+  await expect(
+    page
+      .getByRole("group", { name: "Open tabs" })
+      .getByRole("button", { name: "Top products", exact: true }),
+  ).toBeVisible();
 
   await page.reload();
   await expect(page.getByRole("heading", { name: /Pick a table/ })).toBeVisible({
@@ -214,11 +228,40 @@ test("saves a query, keeps it across reloads, and renames and deletes it", async
   const rename = page.getByRole("dialog", { name: "Rename saved query" });
   await rename.getByLabel("Name").fill("Best sellers");
   await rename.getByRole("button", { name: "Rename" }).click();
-  await expect(page.getByRole("tab", { name: "Best sellers", exact: true })).toBeVisible();
+  await expect(
+    page
+      .getByRole("group", { name: "Open tabs" })
+      .getByRole("button", { name: "Best sellers", exact: true }),
+  ).toBeVisible();
 
   await sidebar.getByRole("button", { name: "Actions for Best sellers" }).click();
   await page.getByRole("menuitem", { name: "Delete" }).click();
   await expect(sidebar.getByRole("button", { name: "Best sellers", exact: true })).toBeHidden();
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(sidebar.getByRole("button", { name: "Best sellers", exact: true })).toBeVisible();
+});
+
+test("the title follows the page, and the density comes back after a visit to the landing page", async ({
+  page,
+}) => {
+  const density = () => page.evaluate(() => document.documentElement.dataset.density);
+  await page.goto("/");
+  await page.getByRole("link", { name: "Open the editor" }).first().click();
+  await expect(page.getByRole("heading", { name: "Open a database to begin" })).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect.poll(density).toBe("compact");
+
+  await page.getByRole("button", { name: "Page: Editor" }).click();
+  await page.getByRole("menuitemradio", { name: "Schema" }).click();
+  await expect(page).toHaveTitle(/^Schema · /);
+  await page.goBack();
+  await expect(page).toHaveTitle(/^Editor · /);
+
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sequill");
+  await expect.poll(density).toBeUndefined();
+  await page.getByRole("link", { name: "Open the editor" }).first().click();
+  await expect(page.getByRole("heading", { name: "Open a database to begin" })).toBeVisible();
+  await expect.poll(density).toBe("compact");
 });

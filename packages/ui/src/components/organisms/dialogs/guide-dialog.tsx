@@ -11,7 +11,8 @@ import {
   ResponsiveDialogContent,
 } from "@sequill/ui/components/atoms/responsive-dialog.tsx";
 import { StepNumber } from "@sequill/ui/components/molecules/step-number.tsx";
-import { APP_NAME, STORAGE_KEYS } from "@sequill/ui/constants/index.ts";
+import { STORAGE_KEYS } from "@sequill/ui/constants/index.ts";
+import { appConfig } from "@sequill/ui/lib/app-config.ts";
 import { getBackend } from "@sequill/ui/lib/backend.ts";
 import { readJson, writeJson } from "@sequill/ui/lib/storage.ts";
 import { useDialogs } from "@sequill/ui/store/dialogs.ts";
@@ -20,7 +21,9 @@ import { useDialogs } from "@sequill/ui/store/dialogs.ts";
 export function useFirstRunGuide(): void {
   const open = useDialogs((s) => s.open);
   useEffect(() => {
-    if (!readJson(STORAGE_KEYS.guideSeen, false)) open({ kind: "guide" });
+    if (appConfig.guideOnFirstRun && !readJson(STORAGE_KEYS.guideSeen, false)) {
+      open({ kind: "guide" });
+    }
   }, [open]);
 }
 
@@ -39,16 +42,16 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
 /** What the app does and how its parts fit together; shown on first start and from the palette. */
 export function GuideDialog({ onClose }: { onClose(): void }) {
   const openDialog = useDialogs((s) => s.open);
-  const { files, mcp } = getBackend();
+  const { files, mcp, agents, dialects } = getBackend();
   useEffect(() => writeJson(STORAGE_KEYS.guideSeen, true), []);
 
   return (
     <ResponsiveDialog open onOpenChange={(open) => !open && onClose()}>
       <ResponsiveDialogContent className="max-h-[92dvh] gap-6 overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Welcome to {APP_NAME}</DialogTitle>
+          <DialogTitle>Welcome to {appConfig.name}</DialogTitle>
           <DialogDescription>
-            A SQLite editor and schema designer. Everything stays on this computer and works
+            A SQLite editor and schema designer. Everything stays {appConfig.storedAt} and works
             offline.
           </DialogDescription>
         </DialogHeader>
@@ -59,10 +62,16 @@ export function GuideDialog({ onClose }: { onClose(): void }) {
                 Start an empty database or try the sample shop. To edit a .sqlite file where it is,
                 run <code>{files.command}</code>.
               </>
-            ) : (
+            ) : files.pick ? (
               <>
                 Open a .sqlite file and it&apos;s edited where it is, start an empty database, or
                 try the sample shop.
+              </>
+            ) : (
+              <>
+                Open a .sqlite file to work on a copy kept {appConfig.storedAt} (the file itself
+                isn&apos;t changed; download the copy when you&apos;re done), start an empty
+                database, or try the sample shop.
               </>
             )}
           </Step>
@@ -73,22 +82,23 @@ export function GuideDialog({ onClose }: { onClose(): void }) {
           <Step n={3} title="Design the schema">
             Schema in the top bar draws your tables as a diagram you can edit. Changes stay a draft
             you can compare with the saved schema; nothing touches the database until you review the
-            SQL and save. Import a schema from PostgreSQL, MySQL, SQL Server and others, or export
-            yours for them.
+            SQL and save.
+            {dialects &&
+              " Import a schema from PostgreSQL, MySQL, SQL Server and others, or export yours for them."}
           </Step>
           {mcp ? (
             <Step n={4} title="Work with an AI assistant">
               Connect Claude, Cursor and others with the MCP button. They can read your databases,
               change them when you allow it, and draft schema designs for you to review.
             </Step>
-          ) : (
+          ) : agents ? (
             <Step n={4} title="Work with an AI agent">
               Agents use the same databases through <code>sequill-cli</code>: they query, change
               data, draft schema designs for you to review and show things here. Run{" "}
               <code>sequill-cli install-skill --agent all</code> to teach your agents how, and see
               what they did under History.
             </Step>
-          )}
+          ) : null}
         </ol>
         <DialogFooter>
           {mcp && (

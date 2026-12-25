@@ -7,7 +7,7 @@ import {
   buildRenameColumn,
   buildRenameTable,
   emptyColumn,
-} from "./ddl";
+} from "@sequill/ui/lib/sqlite/ddl.ts";
 import { splitStatements } from "./split";
 import { memorySession } from "./test-utils";
 
@@ -89,6 +89,37 @@ describe("SqliteSession", () => {
     const rows = Array.from({ length: 500 }, (_, i) => [i, `v${i}`]);
     expect(s.insertMany("INSERT INTO t VALUES (?, ?)", rows)).toBe(500);
     expect(s.count("SELECT count(*) FROM t", [])).toBe(500);
+  });
+});
+
+describe("checking a design", () => {
+  test("runs on a copy of the structure and changes neither the copy nor the database", async () => {
+    const s = await memorySession(SAMPLE);
+    const before = s.dump();
+    const copy = s.structureCopy();
+    expect(copy.query("SELECT count(*) FROM album").rows).toEqual([[0]]);
+    expect(copy.checkDesign(["ALTER TABLE album ADD COLUMN year INTEGER"])).toBeNull();
+    // Undone, so checking the same design again still works.
+    expect(copy.checkDesign(["ALTER TABLE album ADD COLUMN year INTEGER"])).toBeNull();
+    expect(copy.checkDesign(["DROP TABLE missing"])).toContain("no such table");
+    expect(s.dump()).toBe(before);
+  });
+
+  test("the structure version changes with the structure, not with the rows", async () => {
+    const s = await memorySession(SAMPLE);
+    const version = s.schemaVersion();
+    s.db.exec("INSERT INTO artist (name) VALUES ('Ella')");
+    expect(s.schemaVersion()).toBe(version);
+    s.db.exec("ALTER TABLE artist ADD COLUMN born INTEGER");
+    expect(s.schemaVersion()).not.toBe(version);
+  });
+
+  test("an index with another app's collation doesn't stop designs from being checked", async () => {
+    const s = await memorySession("CREATE TABLE t (a TEXT); CREATE INDEX i ON t(a);");
+    s.db.exec(`PRAGMA writable_schema = ON;
+      UPDATE sqlite_schema SET sql = 'CREATE INDEX i ON t(a COLLATE LOCALIZED)' WHERE name = 'i';
+      PRAGMA writable_schema = RESET;`);
+    expect(s.structureCopy().checkDesign(["ALTER TABLE t ADD COLUMN b"])).toBeNull();
   });
 });
 

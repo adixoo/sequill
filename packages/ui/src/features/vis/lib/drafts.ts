@@ -63,24 +63,28 @@ async function load(): Promise<void> {
   notify();
 }
 
-async function save(key: string): Promise<void> {
+/** Stores the design of `key` in the catalog; true when it is there (saved now or already). */
+async function save(key: string): Promise<boolean> {
   const design = designs.get(key);
-  if (!design || stored.get(key) === design.draft) return;
+  if (!design) return false;
+  if (stored.get(key) === design.draft) return true;
   try {
     const version = await getBackend().designs.save(key, design.draft, design.version);
     if (version === null) {
       toast.warning(
-        "An assistant changed this design at the same time, so your last edit was undone. Its version is shown.",
+        "This design was changed somewhere else at the same time, so your last edit was undone. The other version is shown.",
       );
       designs.delete(key);
       await load();
-      return;
+      return false;
     }
     stored.set(key, design.draft);
     // Edits made while saving keep their draft; they are based on this new version.
     designs.set(key, { draft: designs.get(key)!.draft, version });
+    return true;
   } catch (error) {
     toast.error(`The design wasn't stored: ${errorMessage(error)}`);
+    return false;
   }
 }
 
@@ -95,11 +99,15 @@ function moveLocalDrafts(): void {
   for (const storageKey of keys) {
     const key = storageKey.slice(STORAGE_KEYS.visDraft.length);
     const draft = parseDraft(readJson<unknown>(storageKey, null));
-    if (!isDraftEmpty(draft) && !designs.has(key)) {
-      designs.set(key, { draft, version: 0 });
-      saving = saving.then(() => save(key));
+    if (isDraftEmpty(draft) || designs.has(key)) {
+      removeKey(storageKey);
+      continue;
     }
-    removeKey(storageKey);
+    designs.set(key, { draft, version: 0 });
+    // The old copy goes only once the catalog has the design, so a failed save loses nothing.
+    saving = saving.then(async () => {
+      if (await save(key)) removeKey(storageKey);
+    });
   }
   notify();
 }
@@ -120,7 +128,7 @@ export function writeDraft(key: string, draft: Draft): void {
   if (readDraft(key) === draft) return;
   designs.set(key, { draft, version: designs.get(key)?.version ?? 0 });
   notify();
-  saving = saving.then(() => save(key));
+  saving = saving.then(async () => void (await save(key)));
 }
 
 export function hasUnsavedDesign(key: string): boolean {

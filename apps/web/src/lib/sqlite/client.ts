@@ -1,7 +1,8 @@
 /** Browser-side handle to the SQLite worker. Created lazily so pages that never need it stay light. */
 import * as Comlink from "comlink";
 import type { SqliteWorkerApi } from "./worker";
-import type { BootProgress, StorageState } from "./types";
+import type { BootProgress } from "@sequill/ui/types/lib/sqlite/types.ts";
+import type { StorageState } from "./types";
 
 let remote: Comlink.Remote<SqliteWorkerApi> | null = null;
 /** Rejects if the worker script itself fails to load or crashes (Comlink calls would hang forever). */

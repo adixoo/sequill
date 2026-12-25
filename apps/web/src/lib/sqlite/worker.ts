@@ -23,8 +23,16 @@ import {
   VFS_SLOTS_PER_DB,
   SQLITE_RUNTIME_URL,
 } from "@/lib/constants";
+import type {
+  BootProgress,
+  CellValue,
+  DbInfo,
+  DesignPreview,
+  Schema,
+  SqlStatement,
+} from "@sequill/ui/types/lib/sqlite/types.ts";
 import { SqliteSession } from "./session";
-import type { BootProgress, CellValue, DbInfo, Schema, SqlStatement, StorageState } from "./types";
+import type { StorageState } from "./types";
 
 interface Engine {
   sqlite3: Sqlite3Static;
@@ -35,6 +43,14 @@ interface Engine {
 
 let engine: Promise<Engine> | null = null;
 let current: { id: string; session: SqliteSession } | null = null;
+/**
+ * The structure copy a design was last checked on, for one database (null: a blank design) at one
+ * structure version; it is rebuilt only when either changes.
+ */
+let designCopy: { id: string | null; base: number | null; session: SqliteSession } | null = null;
+
+const STRUCTURE_CHANGED =
+  "The database's structure changed since your design was checked (another window changed it). Nothing was saved; review the changes and save again.";
 
 const filePath = (id: string) => `${DB_FILE_PREFIX}${id}${DB_FILE_SUFFIX}`;
 const idFromPath = (path: string) =>
@@ -229,6 +245,9 @@ function toInfo(row: Record<string, CellValue>): DbInfo {
     sizeBytes: Number(row.size),
     createdAt: Number(row.created_at),
     updatedAt: Number(row.updated_at),
+    // Databases here are copies in browser storage, never linked files or other database types.
+    path: null,
+    dialect: null,
   };
 }
 
@@ -272,6 +291,12 @@ async function session(id: string): Promise<SqliteSession> {
 function closeCurrent(): void {
   current?.session.db.close();
   current = null;
+  closeDesignCopy();
+}
+
+function closeDesignCopy(): void {
+  designCopy?.session.db.close();
+  designCopy = null;
 }
 
 /** Records the new size and modification time after a write. */
@@ -417,8 +442,32 @@ const api = {
     return changes;
   }),
 
-  applyDesign: op(async (id: string, statements: string[]): Promise<void> => {
-    (await session(id)).applyDesign(statements);
+  /**
+   * Checks a design on a copy of the database's structure (no rows); the database itself is
+   * untouched. A null id checks a design for a new, empty database.
+   */
+  previewDesign: op(async (id: string | null, statements: string[]): Promise<DesignPreview> => {
+    const source = id === null ? null : await session(id);
+    const base = source?.schemaVersion() ?? null;
+    if (designCopy?.id !== id || designCopy.base !== base) {
+      closeDesignCopy();
+      const { sqlite3 } = await getEngine();
+      const copy = source
+        ? source.structureCopy()
+        : new SqliteSession(sqlite3, new sqlite3.oo1.DB(":memory:"));
+      designCopy = { id, base, session: copy };
+    }
+    return { base, error: designCopy.session.checkDesign(statements) };
+  }),
+
+  /**
+   * Saves a design in one transaction. With `base` (from `previewDesign`), refuses if the
+   * database's structure changed since the design was checked.
+   */
+  applyDesign: op(async (id: string, statements: string[], base?: number | null): Promise<void> => {
+    const s = await session(id);
+    if (base != null && base !== s.schemaVersion()) throw new Error(STRUCTURE_CHANGED);
+    s.applyDesign(statements);
     await touch();
   }),
 

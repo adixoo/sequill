@@ -1,15 +1,16 @@
-import { tokenizeSql, type TokenType } from "@/lib/sqlite/highlight";
+import { tokenizeSql } from "@sequill/ui/lib/sqlite/highlight.ts";
+import type { CodeTokenType } from "@sequill/ui/types/utils/highlight-code.ts";
 import { cn } from "@/lib/utils";
 
-export const TOKEN_CLASS: Record<TokenType, string> = {
+export const TOKEN_CLASS: Record<CodeTokenType, string> = {
   keyword: "text-lilac-ink",
   string: "text-mint-ink",
   number: "text-peach-ink",
   comment: "text-ink-muted italic",
   fn: "text-sky-ink",
   punct: "text-ink-soft",
-  ident: "text-ink",
-  space: "",
+  property: "text-sky-ink",
+  plain: "text-ink",
 };
 
 interface CodeBlockProps {

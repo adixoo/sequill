@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@sequill/ui/components/atoms/button.tsx";
 import { OLD_SITE_URL } from "@/lib/constants";
 import { receiveFromOldSite, type MoveResult } from "@/lib/site-move";
-import { errorMessage } from "@/lib/sqlite/errors";
+import { errorMessage } from "@sequill/ui/lib/sqlite/errors.ts";
 
 type Status =
   { kind: "waiting" } | { kind: "done"; result: MoveResult } | { kind: "error"; message: string };

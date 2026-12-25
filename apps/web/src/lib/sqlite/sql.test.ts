@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ROWID_ALIAS } from "@/lib/constants";
+import { ROWID_ALIAS } from "@sequill/ui/constants/index.ts";
 import {
   buildCount,
   buildDelete,
@@ -11,8 +11,8 @@ import {
   coerceFilterValue,
   quoteIdent,
   sqlLiteral,
-  type TableQuery,
-} from "./sql";
+} from "@sequill/ui/lib/sqlite/sql.ts";
+import type { TableQuery } from "@sequill/ui/types/lib/sqlite/sql.ts";
 import { memorySession } from "./test-utils";
 
 const base: TableQuery = {

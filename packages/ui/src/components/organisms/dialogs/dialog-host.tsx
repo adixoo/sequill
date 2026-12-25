@@ -1,3 +1,4 @@
+import { appConfig } from "@sequill/ui/lib/app-config.ts";
 import { lazyComponent } from "@sequill/ui/lib/lazy-component.tsx";
 import { Loader } from "@sequill/ui/components/molecules/pastel/loader.tsx";
 import { useDbActions } from "@sequill/ui/hooks/use-db-actions.ts";
@@ -68,7 +69,7 @@ export function DialogHost() {
       return (
         <NameDialog
           title="New database"
-          description="An empty database, stored on this computer."
+          description={`An empty database, stored ${appConfig.storedAt}.`}
           label="Name"
           initial=""
           submitLabel="Create"
@@ -118,7 +119,7 @@ export function DialogHost() {
       return (
         <NameDialog
           title="Save query"
-          description="Saved queries are kept on this computer and work with any database."
+          description={`Saved queries are kept ${appConfig.storedAt} and work with any database.`}
           label="Name"
           initial={dialog.suggested}
           allowUnchanged

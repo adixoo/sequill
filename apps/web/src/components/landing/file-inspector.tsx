@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useId, useState, type DragEvent } from "react";
 import { Mark, Note } from "./lazy";
 import { DB_FILE_ACCEPT } from "@/lib/constants";
-import { formatBytes, formatCount } from "@/lib/data/format";
+import { formatBytes, formatCount } from "@sequill/ui/utils/data/format.ts";
 import { handOffFile } from "@/lib/pending-file";
 import {
   inspectSqliteFile,

@@ -1,5 +1,5 @@
-import { ColumnIcon, ColumnName } from "@/components/common/change-marks";
-import type { DiagramColumn } from "@/lib/vis/model";
+import { ColumnIcon, ColumnName } from "@sequill/ui/features/vis/components/change-marks.tsx";
+import type { DiagramColumn } from "@sequill/ui/types/features/vis/lib/model.ts";
 import { cn } from "@/lib/utils";
 
 const column = (name: string, type: string, extra: Partial<DiagramColumn> = {}): DiagramColumn => ({

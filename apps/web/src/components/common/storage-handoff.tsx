@@ -9,10 +9,10 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
+} from "@sequill/ui/components/atoms/alert-dialog.tsx";
+import { Button } from "@sequill/ui/components/atoms/button.tsx";
 import { getSqlite, watchStorage } from "@/lib/sqlite/client";
-import { errorMessage } from "@/lib/sqlite/errors";
+import { errorMessage } from "@sequill/ui/lib/sqlite/errors.ts";
 import type { StorageState } from "@/lib/sqlite/types";
 
 /**

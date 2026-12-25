@@ -2,7 +2,7 @@
 
 import { ArrowDown01Icon, ArrowUp01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@sequill/ui/components/atoms/button.tsx";
 import { Icon } from "@/components/ui/icon";
 import {
   MOVE_PATH,
@@ -14,8 +14,8 @@ import {
   TAKEN_NAME_URL,
   VFS_DIRECTORY,
 } from "@/lib/constants";
-import { errorMessage } from "@/lib/sqlite/errors";
-import { readJson, writeJson } from "@/lib/storage";
+import { errorMessage } from "@sequill/ui/lib/sqlite/errors.ts";
+import { readJson, writeJson } from "@sequill/ui/lib/storage.ts";
 
 const subscribeNoop = () => () => {};
 const readCollapsed = () => readJson(STORAGE_KEYS.moveBannerCollapsed, false);

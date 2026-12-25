@@ -81,7 +81,7 @@ test("the command-line section copies each install and run command", async ({ pa
   await expect(cli.getByRole("heading", { level: 2, name: "Also in your terminal" })).toBeVisible();
   await expect(cli.getByRole("link", { name: /See sequill-cli on GitHub/ })).toHaveAttribute(
     "href",
-    "https://github.com/adixoo/sequill-cli",
+    "https://github.com/adixoo/sequill/tree/master/apps/cli",
   );
 
   await cli.getByRole("button", { name: "Copy the macOS and Linux install command" }).click();
@@ -89,7 +89,7 @@ test("the command-line section copies each install and run command", async ({ pa
     cli.getByRole("button", { name: "Copied: the macOS and Linux install command" }),
   ).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-    "curl -fsSL https://raw.githubusercontent.com/adixoo/sequill-cli/master/scripts/install.sh | sh",
+    "curl -fsSL https://raw.githubusercontent.com/adixoo/sequill/master/apps/cli/scripts/install.sh | sh",
   );
 
   await cli.getByRole("button", { name: "Copy the start command" }).click();

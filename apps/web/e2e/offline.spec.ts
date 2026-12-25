@@ -13,7 +13,10 @@ test("the editor loads and keeps its data with no network after the first visit"
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
 
   await page.goto("/app");
-  await page.getByRole("button", { name: "Try the sample" }).click({ timeout: 30_000 });
+  await page
+    .getByRole("main")
+    .getByRole("button", { name: "Try the sample" })
+    .click({ timeout: 30_000 });
   await expect(page.getByRole("heading", { name: /Pick a table/ })).toBeVisible();
 
   await context.setOffline(true);

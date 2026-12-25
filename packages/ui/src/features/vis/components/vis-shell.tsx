@@ -33,6 +33,7 @@ import {
   writeDraft,
 } from "@sequill/ui/features/vis/lib/drafts.ts";
 import { EMPTY_DRAFT } from "@sequill/ui/features/vis/lib/model.ts";
+import { hasDialects } from "@sequill/ui/lib/sqlite/client.ts";
 import { Designer } from "./designer";
 import { ImportSchemaDialog } from "./import-schema-dialog";
 import { NewDatabaseDialog } from "./new-database-dialog";
@@ -89,7 +90,7 @@ function Visualizer() {
             onSwitch={(id) => leave({ kind: "db", id })}
             scope="designer"
             hasDraft={hasUnsavedDesign}
-            onImportSchema={() => setImporting(true)}
+            onImportSchema={hasDialects() ? () => setImporting(true) : undefined}
             onNewDatabase={() => setCreating(true)}
           />
           {/* The designer shows its save state here: "Unsaved" (click to save), "Saved". */}
@@ -100,16 +101,18 @@ function Visualizer() {
         <div className="m-auto flex max-w-sm flex-col items-center gap-3 p-6 text-center">
           <p className="text-lg font-semibold text-ink">No database yet</p>
           <p className="text-sm text-ink-soft">
-            A design belongs to a database. Make one for the database you want to design, or import
-            an existing schema.
+            A design belongs to a database. Make one for the database you want to design
+            {hasDialects() ? ", or import an existing schema." : "."}
           </p>
           <div className="flex flex-wrap justify-center gap-2">
             <Button onClick={() => setCreating(true)}>
               <Plus /> New database
             </Button>
-            <Button variant="outline" onClick={() => setImporting(true)}>
-              <FileUp /> Import a schema
-            </Button>
+            {hasDialects() && (
+              <Button variant="outline" onClick={() => setImporting(true)}>
+                <FileUp /> Import a schema
+              </Button>
+            )}
           </div>
         </div>
       ) : ready ? (

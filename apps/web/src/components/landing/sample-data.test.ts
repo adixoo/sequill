@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { inspectSqliteFile } from "@/lib/sqlite/file-header";
-import { SAMPLE_DB_SQL } from "@/lib/sqlite/sample";
+import { SAMPLE_DB_SQL } from "@sequill/ui/lib/sqlite/sample.ts";
 import { databaseFile, memorySession } from "@/lib/sqlite/test-utils";
 import { SAMPLE_FILE, SAMPLE_ORDERS, SAMPLE_ORDERS_SQL } from "./sample-data";
 

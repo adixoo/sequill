@@ -6,7 +6,7 @@ import {
   readVarint,
   SQLITE_HEADER_SIZE,
 } from "./file-header";
-import { SAMPLE_DB_SQL } from "./sample";
+import { SAMPLE_DB_SQL } from "@sequill/ui/lib/sqlite/sample.ts";
 import { databaseFile } from "./test-utils";
 
 describe("parseSqliteHeader", () => {

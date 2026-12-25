@@ -4,9 +4,10 @@
  * when moving between the editor and the schema designer.
  */
 import { useSyncExternalStore } from "react";
+import { appConfig } from "@sequill/ui/lib/app-config.ts";
 
-/** The app's pages. */
-export const ROUTES = { editor: "/", vis: "/vis" } as const;
+/** The app's pages; the app sets where they live (`configureApp`). */
+export const ROUTES = appConfig.routes;
 
 const NAVIGATE_EVENT = "sequill:navigate";
 

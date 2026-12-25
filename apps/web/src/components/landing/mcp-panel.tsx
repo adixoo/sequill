@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Switch } from "@/components/ui/switch";
+import { Switch } from "@sequill/ui/components/atoms/switch.tsx";
 import { cn } from "@/lib/utils";
 
 /** The desktop app's MCP tools, in plain words, as its README groups them. */

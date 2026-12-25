@@ -7,6 +7,11 @@ export function getSqlite(): SqliteApi {
   return getBackend().sqlite;
 }
 
+/** Whether this app can work with other database types' schemas; the UI hides those parts if not. */
+export function hasDialects(): boolean {
+  return getBackend().dialects !== undefined;
+}
+
 /** Schemas of other database types; only parts of the UI that are shown with them ask. */
 export function getDialects(): DialectApi {
   const { dialects } = getBackend();

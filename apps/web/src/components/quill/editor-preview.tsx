@@ -24,7 +24,12 @@ import { Logo } from "@/components/common/logo";
 import { ThemeToggle } from "@/components/common/theme-toggle";
 import type { OrderStatus } from "@/components/landing/sample-data";
 import { Icon, type IconSvgElement } from "@/components/ui/icon";
-import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+  SheetTrigger,
+} from "@sequill/ui/components/atoms/sheet.tsx";
 import { APP_NAME } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import {

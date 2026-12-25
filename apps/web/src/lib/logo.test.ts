@@ -3,7 +3,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { LOGO_COLORS, LOGO_SHAPES, logoSvg } from "./logo";
 
-const tokens = readFileSync(join(import.meta.dir, "..", "app", "globals.css"), "utf8");
+// The gray ladder is the web app's own; the pastels are the shared UI's.
+const tokens = [
+  join(import.meta.dir, "..", "app", "globals.css"),
+  join(import.meta.dir, "..", "..", "..", "..", "packages", "ui", "src", "styles", "globals.css"),
+]
+  .map((file) => readFileSync(file, "utf8"))
+  .join("\n");
 const token = (name: string) => tokens.match(new RegExp(`--${name}:\\s*(#[0-9a-f]{6})`, "i"))?.[1];
 
 describe("logo", () => {

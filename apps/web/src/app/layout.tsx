@@ -29,6 +29,12 @@ const caveat = Caveat({
   preload: false,
 });
 
+/**
+ * Puts the saved theme on <html> before the first paint, so there is no flash. Same key and
+ * classes as `lib/theme.ts` in the shared UI, which takes over once the page runs.
+ */
+const THEME_SCRIPT = `try{var t=localStorage.getItem("theme")==="light"?"light":"dark"}catch(e){var t="dark"}document.documentElement.classList.add(t);document.documentElement.style.colorScheme=t`;
+
 const TITLE = `${APP_NAME} · SQLite editor app in your browser`;
 
 const SITE_URL = resolveSiteUrl(process.env);
@@ -62,6 +68,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${dmSans.variable} ${jetbrainsMono.variable} ${caveat.variable} h-full`}
     >
       <body className="flex min-h-full flex-col">
+        {/* Inline, so it runs before anything is painted; next/script would load it with the bundle. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <Providers>{children}</Providers>
         <Script
           src={CLOUDFLARE_ANALYTICS.scriptUrl}

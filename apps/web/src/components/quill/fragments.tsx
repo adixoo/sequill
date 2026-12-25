@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { TOKEN_CLASS } from "@/components/common/pastel/code-block";
 import type { OrderStatus } from "@/components/landing/sample-data";
-import { tokenizeSql } from "@/lib/sqlite/highlight";
+import { tokenizeSql } from "@sequill/ui/lib/sqlite/highlight.ts";
 import { cn } from "@/lib/utils";
 import { money, STATUS_TONE, type OrderRow, type StatusTotal } from "./data";
 

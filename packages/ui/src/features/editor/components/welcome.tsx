@@ -1,3 +1,4 @@
+import { appConfig } from "@sequill/ui/lib/app-config.ts";
 import {
   Eye,
   FolderOpen,
@@ -33,7 +34,7 @@ export function NoDatabase() {
           Open a database to begin
         </h1>
         <p className="text-base leading-relaxed text-ink-soft">
-          Files stay on this computer. Nothing is uploaded, and it all keeps working offline.
+          Files stay {appConfig.storedAt}. Nothing is uploaded, and it all keeps working offline.
         </p>
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => void actions.pickFile()}>

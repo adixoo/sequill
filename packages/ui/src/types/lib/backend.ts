@@ -77,12 +77,20 @@ export interface ExportFolderApi {
   choose(): Promise<ExportSettings | null>;
 }
 
-/** Opening database files where they are: changes are saved to the file, no copy is made. */
+/**
+ * Opening database files: where they are (changes are saved to the file, no copy is made), or,
+ * in an app that can't see where a file is, as a copy kept in the app's own storage.
+ */
 export interface FileApi {
   /** The system's file picker; null when the person cancels. */
   pick?(): Promise<DbInfo | null>;
   /** Opens a dropped file. Missing where the window can't say where the file is. */
   openDropped?(file: File): Promise<DbInfo>;
+  /**
+   * Keeps a copy of a file in the app's storage; the file itself isn't touched. Used for picked
+   * and dropped files where there is no `pick` / `openDropped`.
+   */
+  importCopy?(file: File): Promise<DbInfo>;
   /** The terminal command that opens a file, for apps with no `pick`. */
   command?: string;
   /** How to open the file `name` instead, where a method above is missing. */

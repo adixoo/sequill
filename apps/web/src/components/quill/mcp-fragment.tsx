@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Switch } from "@/components/ui/switch";
+import { Switch } from "@sequill/ui/components/atoms/switch.tsx";
 
 /** Sample calls an assistant made, as the desktop app's History lists them. */
 const HISTORY: [string, string, string][] = [

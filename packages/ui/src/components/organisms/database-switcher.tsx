@@ -1,3 +1,4 @@
+import { storedAtCapitalized } from "@sequill/ui/lib/app-config.ts";
 import {
   ChevronsUpDown,
   Download,
@@ -95,7 +96,9 @@ export function DatabaseSwitcher({
         align="start"
         className="w-(--radix-dropdown-menu-trigger-width) min-w-64"
       >
-        <DropdownMenuLabel className="q-label text-ink-muted">On this computer</DropdownMenuLabel>
+        <DropdownMenuLabel className="q-label text-ink-muted">
+          {storedAtCapitalized()}
+        </DropdownMenuLabel>
         {/* Radio items mark the open database with a check, not only a colour. */}
         <DropdownMenuRadioGroup value={current?.id ?? ""} onValueChange={switchTo}>
           {databases?.map((d) => (

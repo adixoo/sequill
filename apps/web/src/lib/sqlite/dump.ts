@@ -1,16 +1,12 @@
 /** SQL dump in the spirit of the sqlite3 shell's `.dump`. */
+import { insertStatements } from "@sequill/ui/lib/sqlite/dump.ts";
+import { quoteIdent } from "@sequill/ui/lib/sqlite/sql.ts";
+import type { CellValue, Row } from "@sequill/ui/types/lib/sqlite/types.ts";
 import type { ExecObjects } from "./introspect";
-import { quoteIdent, sqlLiteral } from "./sql";
-import type { CellValue, Row } from "./types";
 
 export type ExecRows = (sql: string, params?: CellValue[]) => Row[];
 
 const DUMP_CHUNK_ROWS = 5000;
-
-export function insertStatements(table: string, columns: string[], rows: Row[]): string[] {
-  const target = `${quoteIdent(table)} (${columns.map(quoteIdent).join(", ")})`;
-  return rows.map((row) => `INSERT INTO ${target} VALUES (${row.map(sqlLiteral).join(", ")});`);
-}
 
 export function dumpDatabase(execObjects: ExecObjects, execRows: ExecRows): string {
   const out: string[] = ["PRAGMA foreign_keys=OFF;", "BEGIN TRANSACTION;"];

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { SAMPLE_DB_SQL } from "./sample";
+import { SAMPLE_DB_SQL } from "@sequill/ui/lib/sqlite/sample.ts";
 import { memorySession } from "./test-utils";
 
 test("sample database seeds every object type", async () => {

@@ -4,6 +4,8 @@ export const APP_NAME = "Sequill";
 
 /** Accepted extensions when opening a database file. */
 export const DB_FILE_ACCEPT = ".sqlite,.sqlite3,.db,.db3,.s3db,.sl3";
+/** The same extensions at the end of a file name. */
+export const DB_EXTENSION_RE = /\.(sqlite3?|db3?|s3db|sl3)$/i;
 
 /** Column alias for the rowid we select alongside table columns to identify rows. */
 export const ROWID_ALIAS = "__sbe_rowid";

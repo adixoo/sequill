@@ -1,3 +1,4 @@
+import { storedAtCapitalized } from "@sequill/ui/lib/app-config.ts";
 import {
   Bookmark,
   ChevronDown,
@@ -306,7 +307,7 @@ function NoDatabaseList({ onNavigate }: { onNavigate?(): void }) {
       </p>
       {!dbs.isLoading && (
         <Group
-          title="On this computer"
+          title={storedAtCapitalized()}
           count={databases.length}
           icon={<DialectIcon dialect="sqlite" className="size-3.5" />}
         >

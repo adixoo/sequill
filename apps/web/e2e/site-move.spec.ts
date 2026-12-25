@@ -52,7 +52,7 @@ test("the move button copies databases and settings to the new domain", async ({
       .then((d) => d.getDirectoryHandle(".pastel-sqlite", { create: true })),
   );
   await page.goto(`${OLD}/app`);
-  await page.getByRole("button", { name: "Try the sample" }).click();
+  await page.getByRole("main").getByRole("button", { name: "Try the sample" }).click();
   await expect(page.getByRole("heading", { name: /Pick a table/ })).toBeVisible({
     timeout: 30_000,
   });

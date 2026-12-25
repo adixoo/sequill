@@ -140,7 +140,7 @@ export type RowKey =
   | { kind: "rowid"; name: string; value: CellValue }
   | { kind: "pk"; values: { column: string; value: CellValue }[] };
 
-export type BootStage = "engine" | "ready";
+export type BootStage = "engine" | "storage" | "ready";
 
 export interface BootProgress {
   stage: BootStage;

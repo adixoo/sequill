@@ -1,52 +1,31 @@
 "use client";
 
 import { Moon02Icon, Sun03Icon } from "@hugeicons/core-free-icons";
-import { useTheme } from "next-themes";
-import { useEffect, useSyncExternalStore } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@sequill/ui/components/atoms/button.tsx";
+import { useTheme } from "@sequill/ui/lib/theme.ts";
 import { Icon } from "@/components/ui/icon";
-
-/** The only themes: Pastel Noir is dark-first, with a derived light theme. */
-export const THEMES = ["dark", "light"] as const;
-type ThemeName = (typeof THEMES)[number];
 
 const NEXT = { dark: "light", light: "dark" } as const;
 const ICONS = { dark: Moon02Icon, light: Sun03Icon } as const;
 
-const subscribeNoop = () => () => {};
-const isThemeName = (theme: string | undefined): theme is ThemeName =>
-  theme === "dark" || theme === "light";
-
-/** One button that switches between dark and light. No menu, so it adds almost nothing to the bundle. */
+/**
+ * One button that switches between dark and light. No menu, so it adds almost nothing to the
+ * bundle. The theme is the shared UI's (class on <html>, saved under the key "theme"), so the
+ * landing page and the editor agree; the stored theme is read on the client only, so the server
+ * and the first client render both show the dark icon.
+ */
 export function ThemeToggle({ className }: { className?: string }) {
   const { theme, setTheme } = useTheme();
-  // The stored theme is only known in the browser; render the default icon on the server.
-  const mounted = useSyncExternalStore(
-    subscribeNoop,
-    () => true,
-    () => false,
-  );
-  const current: ThemeName = mounted && isThemeName(theme) ? theme : "dark";
-  const icon = ICONS[current];
   return (
     <Button
       variant="ghost"
       size="icon"
       className={className}
-      aria-label={`Theme: ${current}. Switch to ${NEXT[current]}`}
-      title={`Theme: ${current}`}
-      onClick={() => setTheme(NEXT[current])}
+      aria-label={`Theme: ${theme}. Switch to ${NEXT[theme]}`}
+      title={`Theme: ${theme}`}
+      onClick={() => setTheme(NEXT[theme])}
     >
-      <Icon icon={icon} />
+      <Icon icon={ICONS[theme]} />
     </Button>
   );
-}
-
-/** Earlier versions could store "system"; move anything that isn't a theme to the default. */
-export function ThemeMigration() {
-  const { theme, setTheme } = useTheme();
-  useEffect(() => {
-    if (theme !== undefined && !isThemeName(theme)) setTheme(THEMES[0]);
-  }, [theme, setTheme]);
-  return null;
 }
