@@ -1,6 +1,6 @@
 {
   "name": "@sequill/web",
-  "version": "0.4.6",
+  "version": "0.5.0",
   "private": true,
   "scripts": {
     "postinstall": "bun scripts/copy-sqlite-wasm.ts",

@@ -4,7 +4,7 @@ members = ["crates/*", "apps/desktop/src-tauri", "apps/cli/crates/sequill-cli"]
 
 # The desktop app's version, which its engine and MCP server share; sequill-cli has its own.
 [workspace.package]
-version = "1.2.7"
+version = "1.3.0"
 edition = "2024"
 rust-version = "1.85"
 

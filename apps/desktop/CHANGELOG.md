@@ -1,5 +1,11 @@
 # sqlite-browser-editor
 
+## 1.3.0
+
+### Minor Changes
+
+- fc46f4f: A change that was saved is no longer reported as "database is locked" when an assistant keeps the list of databases busy at the same moment. Running it again because of that message could make the change twice.
+
 ## 1.2.7
 
 ### Patch Changes
