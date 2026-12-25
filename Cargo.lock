@@ -3227,6 +3227,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "sequill-api"
+version = "1.2.7"
+dependencies = [
+ "percent-encoding",
+ "sequill-core",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "sequill-cli"
 version = "1.0.3"
 dependencies = [
@@ -3236,7 +3247,9 @@ dependencies = [
  "futures-util",
  "rusqlite",
  "rust-embed",
+ "sequill-api",
  "sequill-core",
+ "sequill-ops",
  "serde",
  "serde_json",
  "tempfile",
@@ -3266,7 +3279,7 @@ name = "sequill-desktop"
 version = "1.2.7"
 dependencies = [
  "dirs",
- "percent-encoding",
+ "sequill-api",
  "sequill-core",
  "sequill-mcp",
  "serde",
@@ -3287,10 +3300,22 @@ dependencies = [
  "rusqlite",
  "schemars 1.2.3",
  "sequill-core",
+ "sequill-ops",
  "serde",
  "serde_json",
  "tempfile",
  "tokio",
+]
+
+[[package]]
+name = "sequill-ops"
+version = "1.2.7"
+dependencies = [
+ "rusqlite",
+ "sequill-core",
+ "serde",
+ "serde_json",
+ "tempfile",
 ]
 
 [[package]]

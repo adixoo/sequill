@@ -60,28 +60,28 @@ Why relay instead of opening the files directly?
 
 ## 2. Where the code lives
 
-| Path                                                                                                    | Role                                                                                           |
-| ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| [`crates/sequill-mcp/src/lib.rs`](../crates/sequill-mcp/src/lib.rs)                                     | Crate overview: `cli`, `host`, `pipe`, `relay`, `server`, `tools`.                             |
-| [`crates/sequill-mcp/src/cli.rs`](../crates/sequill-mcp/src/cli.rs)                                     | Parses `sequill mcp [--data-dir <path>]` and runs the relay on stdio.                          |
-| [`crates/sequill-mcp/src/main.rs`](../crates/sequill-mcp/src/main.rs)                                   | Stand-alone `sequill-mcp` binary (used by `bun run mcp`).                                      |
-| [`crates/sequill-mcp/src/relay.rs`](../crates/sequill-mcp/src/relay.rs)                                 | `Relay`: the MCP server the assistant talks to; forwards calls to the app.                     |
-| [`crates/sequill-mcp/src/pipe.rs`](../crates/sequill-mcp/src/pipe.rs)                                   | Named pipe (Windows) / Unix socket transport between relay and app.                            |
-| [`crates/sequill-mcp/src/host.rs`](../crates/sequill-mcp/src/host.rs)                                   | App side: accepts pipe connections, one `SequillServer` per session.                           |
-| [`crates/sequill-mcp/src/server.rs`](../crates/sequill-mcp/src/server.rs)                               | `SequillServer`: tool definitions (args, descriptions, hints), history recording, server info. |
-| [`crates/sequill-mcp/src/tools/mod.rs`](../crates/sequill-mcp/src/tools/mod.rs)                         | Permission checks, `open_db`, `record_call`, `query`, `execute` (authorizer).                  |
-| [`crates/sequill-mcp/src/tools/app.rs`](../crates/sequill-mcp/src/tools/app.rs)                         | `app_info`, databases, `get_schema`/`set_design`, `show_in_app`.                               |
-| [`crates/sequill-core/src/store.rs`](../crates/sequill-core/src/store.rs)                               | Catalog: MCP switches, `mcp_activity` history, `ui_requests` queue, change detection.          |
-| [`src-tauri/src/main.rs`](../src-tauri/src/main.rs)                                                     | Dispatches `sequill mcp`; starts `host::serve` when the app launches.                          |
-| [`src-tauri/src/commands.rs`](../src-tauri/src/commands.rs)                                             | Tauri commands for the MCP switches and history.                                               |
-| [`src-tauri/src/watch.rs`](../src-tauri/src/watch.rs)                                                   | 1-second poller: external changes and show requests → Tauri events.                            |
-| [`src/lib/mcp.ts`](../src/lib/mcp.ts)                                                                   | Types, tool labels, client setup snippets, show-request mapping.                               |
-| [`src/lib/sqlite/desktop.ts`](../src/lib/sqlite/desktop.ts)                                             | `invoke` wrappers and event listeners for MCP.                                                 |
-| [`src/hooks/use-mcp.ts`](../src/hooks/use-mcp.ts)                                                       | React Query hooks for status, switches and history.                                            |
-| [`src/components/organisms/dialogs/mcp-dialog.tsx`](../src/components/organisms/dialogs/mcp-dialog.tsx) | The three-step **MCP** guide dialog.                                                           |
-| [`src/components/organisms/mcp-button.tsx`](../src/components/organisms/mcp-button.tsx)                 | **MCP** status button and **History** button in the top bar.                                   |
-| [`src/components/organisms/mcp-activity.tsx`](../src/components/organisms/mcp-activity.tsx)             | History panel and sidebar activity dot.                                                        |
-| [`src/app/mcp-requests.tsx`](../src/app/mcp-requests.tsx)                                               | Handles `show_in_app` requests in the window.                                                  |
+| Path                                                                                                                                  | Role                                                                                           |
+| ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| [`crates/sequill-mcp/src/lib.rs`](../../../crates/sequill-mcp/src/lib.rs)                                                             | Crate overview: `cli`, `host`, `pipe`, `relay`, `server`, `tools`.                             |
+| [`crates/sequill-mcp/src/cli.rs`](../../../crates/sequill-mcp/src/cli.rs)                                                             | Parses `sequill mcp [--data-dir <path>]` and runs the relay on stdio.                          |
+| [`crates/sequill-mcp/src/main.rs`](../../../crates/sequill-mcp/src/main.rs)                                                           | Stand-alone `sequill-mcp` binary (used by `bun run mcp`).                                      |
+| [`crates/sequill-mcp/src/relay.rs`](../../../crates/sequill-mcp/src/relay.rs)                                                         | `Relay`: the MCP server the assistant talks to; forwards calls to the app.                     |
+| [`crates/sequill-mcp/src/pipe.rs`](../../../crates/sequill-mcp/src/pipe.rs)                                                           | Named pipe (Windows) / Unix socket transport between relay and app.                            |
+| [`crates/sequill-mcp/src/host.rs`](../../../crates/sequill-mcp/src/host.rs)                                                           | App side: accepts pipe connections, one `SequillServer` per session.                           |
+| [`crates/sequill-mcp/src/server.rs`](../../../crates/sequill-mcp/src/server.rs)                                                       | `SequillServer`: tool definitions (args, descriptions, hints), history recording, server info. |
+| [`crates/sequill-mcp/src/tools/mod.rs`](../../../crates/sequill-mcp/src/tools/mod.rs)                                                 | Permission checks, `open_db`, `record_call`, `query`, `execute` (authorizer).                  |
+| [`crates/sequill-mcp/src/tools/app.rs`](../../../crates/sequill-mcp/src/tools/app.rs)                                                 | `app_info`, databases, `get_schema`/`set_design`, `show_in_app`.                               |
+| [`crates/sequill-core/src/store.rs`](../../../crates/sequill-core/src/store.rs)                                                       | Catalog: MCP switches, `mcp_activity` history, `ui_requests` queue, change detection.          |
+| [`apps/desktop/src-tauri/src/main.rs`](../src-tauri/src/main.rs)                                                                      | Dispatches `sequill mcp`; starts `host::serve` when the app launches.                          |
+| [`apps/desktop/src-tauri/src/commands.rs`](../src-tauri/src/commands.rs)                                                              | Tauri commands for the MCP switches and history.                                               |
+| [`apps/desktop/src-tauri/src/watch.rs`](../src-tauri/src/watch.rs)                                                                    | 1-second poller: external changes and show requests → Tauri events.                            |
+| [`packages/ui/src/lib/mcp.ts`](../../../packages/ui/src/lib/mcp.ts)                                                                   | Types, tool labels, client setup snippets, show-request mapping.                               |
+| [`packages/ui/src/lib/native-backend.ts`](../../../packages/ui/src/lib/native-backend.ts)                                             | `invoke` wrappers and event listeners for MCP.                                                 |
+| [`packages/ui/src/hooks/use-mcp.ts`](../../../packages/ui/src/hooks/use-mcp.ts)                                                       | React Query hooks for status, switches and history.                                            |
+| [`packages/ui/src/components/organisms/dialogs/mcp-dialog.tsx`](../../../packages/ui/src/components/organisms/dialogs/mcp-dialog.tsx) | The three-step **MCP** guide dialog.                                                           |
+| [`packages/ui/src/components/organisms/mcp-button.tsx`](../../../packages/ui/src/components/organisms/mcp-button.tsx)                 | **MCP** status button and **History** button in the top bar.                                   |
+| [`packages/ui/src/components/organisms/mcp-activity.tsx`](../../../packages/ui/src/components/organisms/mcp-activity.tsx)             | History panel and sidebar activity dot.                                                        |
+| [`packages/ui/src/app/mcp-requests.tsx`](../../../packages/ui/src/app/mcp-requests.tsx)                                               | Handles `show_in_app` requests in the window.                                                  |
 
 The MCP SDK is [`rmcp`](https://crates.io/crates/rmcp) (features `server`, `client`, `macros`,
 `schemars`, `transport-io`), with `tokio` as the runtime and `schemars` for input schemas.
@@ -90,7 +90,7 @@ The MCP SDK is [`rmcp`](https://crates.io/crates/rmcp) (features `server`, `clie
 
 ### Entry point
 
-[`src-tauri/src/main.rs`](../src-tauri/src/main.rs) checks the first argument:
+[`apps/desktop/src-tauri/src/main.rs`](../src-tauri/src/main.rs) checks the first argument:
 
 ```rust
 if args.first().map(String::as_str) == Some("mcp") {
@@ -104,10 +104,10 @@ Windows passes the client's pipes to GUI programs too.
 
 ### The relay (`sequill mcp`)
 
-[`cli::serve`](../crates/sequill-mcp/src/cli.rs) wraps a `Relay` around `rmcp::transport::stdio()`.
+[`cli::serve`](../../../crates/sequill-mcp/src/cli.rs) wraps a `Relay` around `rmcp::transport::stdio()`.
 **Stdout is the protocol; all logs go to stderr.**
 
-[`Relay`](../crates/sequill-mcp/src/relay.rs) implements `ServerHandler`:
+[`Relay`](../../../crates/sequill-mcp/src/relay.rs) implements `ServerHandler`:
 
 - `list_tools` returns `SequillServer::tools()` — the static list, so the assistant knows every
   tool **even while the app is closed**.
@@ -135,14 +135,14 @@ tauri::async_runtime::spawn(async move {
 });
 ```
 
-[`host::serve`](../crates/sequill-mcp/src/host.rs) binds the pipe listener for the data folder and
+[`host::serve`](../../../crates/sequill-mcp/src/host.rs) binds the pipe listener for the data folder and
 loops on `accept()`. Each connection (one per assistant session) gets its own
 `SequillServer::new(data_dir).serve(stream)` task in a `JoinSet`. If another Sequill instance
 already serves the same folder, `bind` fails and this app simply doesn't serve MCP.
 
 ## 4. The local pipe
 
-[`pipe.rs`](../crates/sequill-mcp/src/pipe.rs) derives the address from the data folder, so each
+[`pipe.rs`](../../../crates/sequill-mcp/src/pipe.rs) derives the address from the data folder, so each
 folder has exactly one serving app.
 
 |                 | Windows                                                                      | macOS / Linux                                          |
@@ -189,7 +189,7 @@ sequenceDiagram
     Note over UI,C: watch.rs polls every 1 s → history and grids refresh
 ```
 
-Inside the app, [`SequillServer`](../crates/sequill-mcp/src/server.rs):
+Inside the app, [`SequillServer`](../../../crates/sequill-mcp/src/server.rs):
 
 1. **Routes** the call through `self.tool_router` (built by `#[tool_router]` from the `#[tool]`
    methods). Arguments are deserialised into a `…Args` struct; its `JsonSchema` is the tool's
@@ -202,7 +202,7 @@ Inside the app, [`SequillServer`](../crates/sequill-mcp/src/server.rs):
 
 ## 6. Permissions: the two switches
 
-Two settings live in the catalog's `settings` table ([`store.rs`](../crates/sequill-core/src/store.rs)):
+Two settings live in the catalog's `settings` table ([`store.rs`](../../../crates/sequill-core/src/store.rs)):
 
 | Key                 | UI label                     | Default | Gates                                                     |
 | ------------------- | ---------------------------- | ------- | --------------------------------------------------------- |
@@ -212,7 +212,7 @@ Two settings live in the catalog's `settings` table ([`store.rs`](../crates/sequ
 They are **read from disk on every call**, not at startup, so flipping a switch takes effect
 immediately, even mid-conversation, without reconfiguring the assistant.
 
-Enforcement is in [`tools/mod.rs`](../crates/sequill-mcp/src/tools/mod.rs):
+Enforcement is in [`tools/mod.rs`](../../../crates/sequill-mcp/src/tools/mod.rs):
 
 ```rust
 fn open_store(dir)              // needs mcp_enabled       → else MCP_OFF_MESSAGE
@@ -232,7 +232,7 @@ destructive.
 
 ## 7. Opening databases safely
 
-`open_db` in [`tools/mod.rs`](../crates/sequill-mcp/src/tools/mod.rs):
+`open_db` in [`tools/mod.rs`](../../../crates/sequill-mcp/src/tools/mod.rs):
 
 - Resolves the database by **id or exact name** (`store.resolve`), case-insensitively for names.
 - Opens **read-only** (`Session::open_read_only`), so SQLite itself refuses writes from `query`
@@ -241,6 +241,10 @@ destructive.
   read-only connection).
 - Sets `SQLITE_LIMIT_ATTACHED` to `0`, so `ATTACH` can't reach files outside Sequill's list.
 - After a write, `record_write` updates the catalog's size and last-change time.
+
+The opening itself (`Opened::open`, `record_write`, the read-only `query` check) lives in
+[`sequill-ops`](../../../crates/sequill-ops/src/lib.rs), shared with sequill-cli; the switches above stay
+in `tools/mod.rs`, so a shared step never runs before them.
 
 Other guards:
 
@@ -276,7 +280,7 @@ apart under `designs`. Only `get_schema`, `set_design` and `show_in_app`'s `sche
 (`Store::resolve_any`); every other tool uses `Store::resolve`, which skips them.
 
 **Where the page comes from.** The window calls the `set_ui_state` command whenever its route or
-database changes ([`mcp-requests.tsx`](../src/app/mcp-requests.tsx)); it lands in the catalog's
+database changes ([`mcp-requests.tsx`](../../../packages/ui/src/app/mcp-requests.tsx)); it lands in the catalog's
 `settings` under `ui_state`. `app_info` reports it only when the server runs inside the app
 (`SequillServer::new(dir, in_app: true)` in `host.rs`); the relay's own server passes `false`, so a
 closed app never reports a stale page.
@@ -321,7 +325,7 @@ huge insert can't bloat the catalog.
 
 Retention is `mcp_history_days` (default 7; `0` = forever). Old rows are pruned when the store
 opens and when the setting changes. The UI offers 1 day, 1 week, 1 month, 3 months or forever
-(`MCP_HISTORY_CHOICES` in [`mcp.ts`](../src/lib/mcp.ts)).
+(`MCP_HISTORY_CHOICES` in [`mcp.ts`](../../../packages/ui/src/lib/mcp.ts)).
 
 Tauri commands: `mcp_activity(limit)`, `clear_mcp_activity`, `set_mcp_history_days(days)`.
 
@@ -347,12 +351,12 @@ sequenceDiagram
     S-->>S: gone from queue → {"shown": true}<br/>still there after 4 s → cancel, "Sequill isn't open"
 ```
 
-- Request shape (`ShowRequest` in [`app.rs`](../crates/sequill-mcp/src/tools/app.rs) and
-  [`mcp.ts`](../src/lib/mcp.ts)): `databaseId`, `view` (`editor` | `table` | `query` | `schema`),
+- Request shape (`ShowRequest` in [`app.rs`](../../../crates/sequill-mcp/src/tools/app.rs) and
+  [`mcp.ts`](../../../packages/ui/src/lib/mcp.ts)): `databaseId`, `view` (`editor` | `table` | `query` | `schema`),
   `table`, `filters`, `match`, `search`, `sort`, `sql`.
 - The server validates everything **before** queueing (table exists, filters build, sort columns
   exist, query view has SQL), so the window never receives a broken request.
-- In the window, [`mcp-requests.tsx`](../src/app/mcp-requests.tsx) maps the request:
+- In the window, [`mcp-requests.tsx`](../../../packages/ui/src/app/mcp-requests.tsx) maps the request:
   `schema` → visualizer route; `editor` → editor route; `table` → `workspace.openTable(...)` with `showTableView`;
   `query` → `workspace.showAssistantQuery(sql)` — always the single **Assistant** tab, not a new
   tab each time. The SQL is not run.
@@ -366,7 +370,7 @@ sequenceDiagram
    `sequill://external-change` with `{ catalog: bool, database: string | null }`.
 2. Calls `store.take_ui_requests()` and emits `sequill://show` for each (see above).
 
-On the frontend, [`external-changes.tsx`](../src/app/external-changes.tsx) listens
+On the frontend, [`external-changes.tsx`](../../../packages/ui/src/app/external-changes.tsx) listens
 through `watchExternalChanges` and invalidates React Query caches — the database list, the open
 database's grids/schema, and `queryKeys.mcpActivity`, so the history updates right after a call.
 
@@ -396,7 +400,7 @@ and mark which ones change data.
 The command is always the app's executable followed by `mcp`. Examples (Windows install path):
 
 Claude: the guide's **Download plugin** saves `sequill-plugin.zip` (`claudePlugin` and `zip` in
-`src/lib`), a plugin with `.claude-plugin/plugin.json` and a `.mcp.json` holding the entry below.
+`packages/ui/src/lib`), a plugin with `.claude-plugin/plugin.json` and a `.mcp.json` holding the entry below.
 The person uploads it in the Claude app under Customize → Plugins.
 
 Codex:
@@ -430,12 +434,12 @@ the assistant to list your Sequill databases.
 ## 14. Adding or changing a tool
 
 1. **Implement the logic** as a plain function in the right file under
-   [`tools/`](../crates/sequill-mcp/src/tools/), taking `dir: &Path` and returning
+   [`tools/`](../../../crates/sequill-mcp/src/tools/), taking `dir: &Path` and returning
    `sequill_core::Result<serde_json::Value>`. Get the database read-only with
    `open_db(dir, database)` (or `open_design` to reach designs too). Changes to a database go
    through `execute`; for catalog-level work use `open_store` / `open_store_for_changes`. Call `db.record_write()` after a write. Put reusable SQL logic in
    `sequill-core`, not here.
-2. **Expose it** in [`server.rs`](../crates/sequill-mcp/src/server.rs):
+2. **Expose it** in [`server.rs`](../../../crates/sequill-mcp/src/server.rs):
    - an `…Args` struct deriving `Deserialize, JsonSchema`, with `///` doc comments on fields
      (they become the schema descriptions the model reads);
    - a `#[tool(annotations(title = "…", read_only_hint = …, destructive_hint = …))]` method in the
@@ -443,7 +447,7 @@ the assistant to list your Sequill databases.
      `self.run(move |dir| …)`.
 3. **Classify it**: if it changes anything, add it to `WRITE_TOOLS`; otherwise add it to the
    `READ_TOOLS` list in the tests. The tests check every tool is listed and annotated correctly.
-4. **Label it in the UI**: add an entry to `TOOL_LABELS` in [`mcp.ts`](../src/lib/mcp.ts)
+4. **Label it in the UI**: add an entry to `TOOL_LABELS` in [`mcp.ts`](../../../packages/ui/src/lib/mcp.ts)
    (with `changes: true` for write tools). Unknown tools still show, using their raw name.
 5. **Update `INSTRUCTIONS`** in `server.rs` if the assistant should know when to use it.
 6. **Document it** in the README tool tables and this guide.

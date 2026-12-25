@@ -7,9 +7,9 @@
 pub mod app;
 
 use rusqlite::hooks::{AuthAction, AuthContext, Authorization};
-use rusqlite::limits::Limit;
 use sequill_core::split::split_statements;
-use sequill_core::{CellValue, DbInfo, Error, NewMcpActivity, Result, Session, Store};
+use sequill_core::{CellValue, DbInfo, Error, Result, Store};
+use sequill_ops::{Opened, to_json};
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::path::Path;
@@ -50,36 +50,6 @@ fn open_store_for_changes(dir: &Path) -> Result<Store> {
     Ok(store)
 }
 
-/// One database opened for one call.
-struct Opened {
-    store: Store,
-    info: DbInfo,
-    session: Session,
-}
-
-impl Opened {
-    /// Keeps the app's list (size, last change) current after a write; the app also
-    /// notices the write itself and refreshes what's on screen. The write is already saved,
-    /// so a failure here (such as a lock held by a long write) is only logged: reported as a
-    /// failed call, the assistant would retry and make the change twice.
-    fn record_write(&self) {
-        let recorded = self
-            .session
-            .size_bytes()
-            .and_then(|size| self.store.record_write(&self.info.id, size));
-        if let Err(error) = recorded {
-            eprintln!(
-                "sequill mcp: could not update the size of {}: {error}",
-                self.info.name
-            );
-        }
-    }
-
-    fn database(&self) -> Value {
-        json!({ "id": self.info.id, "name": self.info.name })
-    }
-}
-
 /// Opens a database by id or name, read-only: SQLite itself then refuses writes. ATTACH is
 /// turned off so a call can't reach other files.
 fn open_db(dir: &Path, database: &str) -> Result<Opened> {
@@ -97,20 +67,7 @@ fn open_design(dir: &Path, database: &str) -> Result<Opened> {
 }
 
 fn open_session(store: Store, info: DbInfo, writable: bool) -> Result<Opened> {
-    let path = store.path(&info.id)?;
-    let session = if writable {
-        Session::open_existing(&path)?
-    } else {
-        Session::open_read_only(&path)?
-    };
-    session
-        .connection()
-        .set_limit(Limit::SQLITE_LIMIT_ATTACHED, 0)?;
-    Ok(Opened {
-        store,
-        info,
-        session,
-    })
+    Opened::open(store, info, writable, "sequill mcp")
 }
 
 /// Adds one call to the history the app lists, whatever the switches say: refused calls are
@@ -123,26 +80,21 @@ pub fn record_call(
     message: Option<String>,
 ) -> Result<()> {
     let store = Store::open_shared(dir)?;
-    let named = args.get("database").and_then(Value::as_str);
-    let found = named.and_then(|name| store.resolve_any(name).ok());
     let mut rest = args.clone();
+    let named = args.get("database").and_then(Value::as_str);
     rest.remove("database");
     let sql = rest
         .remove("sql")
         .and_then(|v| v.as_str().map(str::to_owned));
-    store.record_mcp_activity(&NewMcpActivity {
-        tool: tool.to_owned(),
-        database_id: found.as_ref().map(|d| d.id.clone()),
-        database_name: found.map(|d| d.name).or_else(|| named.map(str::to_owned)),
+    sequill_ops::record_activity(
+        &store,
+        tool,
+        named,
         sql,
-        details: (!rest.is_empty()).then(|| Value::Object(rest).to_string()),
+        (!rest.is_empty()).then(|| Value::Object(rest).to_string()),
         ok,
         message,
-    })
-}
-
-fn to_json<T: serde::Serialize>(value: T) -> Value {
-    serde_json::to_value(value).expect("tool results serialize")
+    )
 }
 
 /// Runs one read-only statement. SQLite refuses writes on this connection, and a statement
@@ -155,11 +107,13 @@ pub fn query(
     max_rows: Option<usize>,
 ) -> Result<Value> {
     let db = open_db(dir, database)?;
-    if !db.session.connection().prepare(sql)?.readonly() {
-        return Err(Error::msg(QUERY_WRITES_MESSAGE));
-    }
     let limit = max_rows.unwrap_or(DEFAULT_MAX_ROWS).min(MAX_ROWS_LIMIT);
-    Ok(to_json(db.session.query(sql, params, Some(limit))?))
+    Ok(to_json(db.read_only_query(
+        sql,
+        params,
+        Some(limit),
+        QUERY_WRITES_MESSAGE,
+    )?))
 }
 
 /// What a statement changes, as SQLite reports it while preparing the statement.

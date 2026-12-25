@@ -1,5 +1,5 @@
 //! Sequill's SQLite engine: the same behavior as the web app's SQLite worker, on real
-//! files, shared by the desktop app (`src-tauri`) and the MCP server (`sequill-mcp`).
+//! files, shared by the desktop app (`apps/desktop/src-tauri`), the CLI and the MCP server (`sequill-mcp`).
 
 pub mod design;
 pub mod dialects;

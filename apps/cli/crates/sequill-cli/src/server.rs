@@ -16,6 +16,7 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use futures_util::StreamExt;
 use rust_embed::RustEmbed;
+use sequill_api::{DIALECT_HEADER, NAME_HEADER};
 use sequill_core::Store;
 use sequill_core::dialects::{self, Target};
 use serde::de::DeserializeOwned;
@@ -33,14 +34,10 @@ use tokio_stream::wrappers::BroadcastStream;
 #[allow_missing = true]
 struct Assets;
 
-/// Event names the UI listens for (`src/lib/sqlite/desktop.ts`).
+/// Event names the UI listens for (`packages/ui/src/lib/native-backend.ts`).
 const EXTERNAL_CHANGE_EVENT: &str = "external-change";
 const SHOW_EVENT: &str = "show";
 const POLL_INTERVAL: Duration = Duration::from_secs(1);
-/// Header carrying an imported file's name (percent-encoded), next to its raw bytes.
-const NAME_HEADER: &str = "x-sequill-name";
-/// Header carrying an imported script's database, such as "postgresql".
-const DIALECT_HEADER: &str = "x-sequill-dialect";
 
 pub fn now_ms() -> i64 {
     SystemTime::now()
@@ -277,27 +274,7 @@ fn arg<T: DeserializeOwned>(args: &Value, name: &str) -> sequill_core::Result<T>
 
 /// A percent-encoded header's text, if it is there and not blank.
 fn header_text(headers: &HeaderMap, name: &str) -> Option<String> {
-    let raw = headers.get(name)?.to_str().ok()?;
-    let bytes = raw.as_bytes();
-    let mut decoded = Vec::with_capacity(bytes.len());
-    let mut i = 0;
-    while i < bytes.len() {
-        let hex = bytes
-            .get(i + 1..i + 3)
-            .and_then(|h| std::str::from_utf8(h).ok())
-            .and_then(|h| u8::from_str_radix(h, 16).ok());
-        match (bytes[i], hex) {
-            (b'%', Some(byte)) => {
-                decoded.push(byte);
-                i += 3;
-            }
-            (byte, _) => {
-                decoded.push(byte);
-                i += 1;
-            }
-        }
-    }
-    Some(String::from_utf8_lossy(&decoded).into_owned()).filter(|v| !v.trim().is_empty())
+    sequill_api::header_text(headers.get(name)?.to_str().ok()?)
 }
 
 async fn call(
@@ -332,7 +309,7 @@ async fn call(
 }
 
 /// Runs one of the UI's commands; the same set, names and arguments as the desktop app's
-/// `src-tauri/src/commands.rs`, minus the ones that need native dialogs or MCP.
+/// `apps/desktop/src-tauri/src/commands.rs`, minus the ones that need native dialogs or MCP.
 fn run(
     s: &mut Store,
     state: &AppState,
@@ -364,11 +341,12 @@ fn run(
         "create_design" => {
             ok(s.create_design(&arg::<String>(&a, "name")?, &arg::<String>(&a, "dialect")?)?)
         }
-        "import_schema" => {
-            let name = header_text(headers, NAME_HEADER).unwrap_or_else(|| "Untitled".into());
-            let dialect = header_text(headers, DIALECT_HEADER).unwrap_or_else(|| "generic".into());
-            ok(s.import_schema(&name, &dialect, body)?)
-        }
+        "import_schema" => ok(sequill_api::import_schema(
+            s,
+            header_text(headers, NAME_HEADER),
+            header_text(headers, DIALECT_HEADER),
+            body,
+        )?),
         "export_schema" => ok(dialects::export_schema(
             &arg::<Vec<String>>(&a, "statements")?,
             arg::<Target>(&a, "target")?,
@@ -376,11 +354,7 @@ fn run(
         "export_database" => Ok(Reply::Bytes(s.export(&id()?)?)),
         "rename_database" => ok(s.rename(&id()?, &arg::<String>(&a, "name")?)?),
         "delete_database" => ok(s.delete(&id()?)?),
-        "open_database" => {
-            let id = id()?;
-            let schema = s.session(&id)?.schema()?;
-            ok(json!({ "info": s.info(&id)?, "schema": schema }))
-        }
+        "open_database" => ok(sequill_api::open_database(s, &id()?)?),
         "schema" => ok(s.session(&id()?)?.schema()?),
         "count" => ok(s.session(&id()?)?.count(
             &arg::<String>(&a, "sql")?,
@@ -389,31 +363,28 @@ fn run(
         "query" => {
             let params =
                 arg::<Option<Vec<sequill_core::CellValue>>>(&a, "params")?.unwrap_or_default();
-            let result =
-                s.session(&id()?)?
-                    .query(&arg::<String>(&a, "sql")?, &params, arg(&a, "limit")?)?;
-            if result.changes > 0 {
-                s.touch()?;
-            }
-            ok(result)
+            ok(sequill_api::query(
+                s,
+                &id()?,
+                &arg::<String>(&a, "sql")?,
+                &params,
+                arg(&a, "limit")?,
+            )?)
         }
-        "exec_script" => {
-            let results = s
-                .session(&id()?)?
-                .exec_script(&arg::<String>(&a, "sql")?, arg(&a, "rowLimit")?);
-            s.touch()?;
-            ok(results)
-        }
+        "exec_script" => ok(sequill_api::exec_script(
+            s,
+            &id()?,
+            &arg::<String>(&a, "sql")?,
+            arg(&a, "rowLimit")?,
+        )?),
         "explain_script" => ok(s
             .session(&id()?)?
             .explain_script(&arg::<String>(&a, "sql")?)),
-        "transaction" => {
-            let changes = s
-                .session(&id()?)?
-                .transaction(&arg::<Vec<sequill_core::SqlStatement>>(&a, "statements")?)?;
-            s.touch()?;
-            ok(changes)
-        }
+        "transaction" => ok(sequill_api::transaction(
+            s,
+            &id()?,
+            &arg::<Vec<sequill_core::SqlStatement>>(&a, "statements")?,
+        )?),
         "preview_design" => ok(s.preview_design(
             arg::<Option<String>>(&a, "id")?.as_deref(),
             &arg::<Vec<String>>(&a, "statements")?,
@@ -423,14 +394,12 @@ fn run(
             &arg::<Vec<String>>(&a, "statements")?,
             arg(&a, "base")?,
         )?),
-        "insert_many" => {
-            let inserted = s.session(&id()?)?.insert_many(
-                &arg::<String>(&a, "sql")?,
-                &arg::<Vec<sequill_core::Row>>(&a, "rows")?,
-            )?;
-            s.touch()?;
-            ok(inserted)
-        }
+        "insert_many" => ok(sequill_api::insert_many(
+            s,
+            &id()?,
+            &arg::<String>(&a, "sql")?,
+            &arg::<Vec<sequill_core::Row>>(&a, "rows")?,
+        )?),
         "dump" => ok(s.session(&id()?)?.dump()?),
         "list_saved_queries" => ok(s.saved_queries()?),
         "upsert_saved_query" => ok(s.upsert_saved_query(&arg(&a, "query")?)?),
@@ -443,13 +412,10 @@ fn run(
         )?),
         // Kept in memory, not in the catalog the desktop app also uses for its own window.
         "set_ui_state" => {
-            let page = if arg::<String>(&a, "page")? == "schema" {
-                "schema"
-            } else {
-                "editor"
-            };
-            *state.ui.lock().unwrap_or_else(PoisonError::into_inner) =
-                json!({ "page": page, "databaseId": arg::<Option<String>>(&a, "databaseId")? });
+            *state.ui.lock().unwrap_or_else(PoisonError::into_inner) = sequill_api::ui_state(
+                &arg::<String>(&a, "page")?,
+                arg::<Option<String>>(&a, "databaseId")?,
+            );
             ok(())
         }
         "mcp_activity" => ok(s.mcp_activity(arg(&a, "limit")?)?),
@@ -489,18 +455,5 @@ mod tests {
         );
         assert!(!allowed(Some("127.0.0.1:9999"), None, 7380));
         assert!(!allowed(None, None, 7380));
-    }
-
-    #[test]
-    fn decodes_percent_encoded_headers() {
-        let mut headers = HeaderMap::new();
-        headers.insert(NAME_HEADER, "My%20Shop%E2%9C%93".parse().unwrap());
-        headers.insert(DIALECT_HEADER, "  ".parse().unwrap());
-        assert_eq!(
-            header_text(&headers, NAME_HEADER).as_deref(),
-            Some("My Shop✓")
-        );
-        assert_eq!(header_text(&headers, DIALECT_HEADER), None);
-        assert_eq!(header_text(&headers, "missing"), None);
     }
 }

@@ -2,17 +2,18 @@
 //! the CLI prints. They open the database files themselves, so they work whether or not the
 //! web server runs; the server's watcher shows their changes in the open UI.
 //!
-//! Ported from the desktop app's MCP tools (`sequill-mcp/src/tools`) without the MCP switches:
-//! whoever can run the CLI may read and change everything.
+//! The steps shared with the desktop app's MCP tools (`crates/sequill-mcp/src/tools`) are in
+//! `sequill-ops`; this has no MCP switches: whoever can run the CLI may read and change
+//! everything.
 
-use rusqlite::limits::Limit;
 use sequill_core::design::Draft;
 use sequill_core::dialects::{self, Target};
 use sequill_core::filter::{Filter, FilterMatch};
 use sequill_core::rows::{Sort, table_columns};
 use sequill_core::split::split_statements;
 use sequill_core::sql_objects::objects_sql;
-use sequill_core::{CellValue, DbInfo, Error, NewMcpActivity, Result, Row, Session, Store};
+use sequill_core::{CellValue, DbInfo, Error, Result, Row, Store};
+use sequill_ops::{Opened, to_json};
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::path::Path;
@@ -25,38 +26,6 @@ pub const QUERY_WRITES_MESSAGE: &str =
 
 /// Told when a design save lost the race to another edit.
 pub const DESIGN_CHANGED_MESSAGE: &str = "The design changed since you read it (in the web UI, the desktop app or by another agent), so nothing was saved. Run `sequill-cli schema` again and apply your changes to that version.";
-
-fn to_json<T: Serialize>(value: T) -> Value {
-    serde_json::to_value(value).expect("results serialize")
-}
-
-/// One database opened for one command.
-struct Opened {
-    store: Store,
-    info: DbInfo,
-    session: Session,
-}
-
-impl Opened {
-    fn database(&self) -> Value {
-        json!({ "id": self.info.id, "name": self.info.name })
-    }
-
-    /// Keeps the list's size and "last changed" current after a write. The write is already
-    /// saved, so a failure here is only logged: an error would make the caller retry it.
-    fn record_write(&self) {
-        let recorded = self
-            .session
-            .size_bytes()
-            .and_then(|size| self.store.record_write(&self.info.id, size));
-        if let Err(error) = recorded {
-            eprintln!(
-                "sequill-cli: could not update the size of {}: {error}",
-                self.info.name
-            );
-        }
-    }
-}
 
 /// Opens a SQLite database (not a design of another database) by id or name.
 fn open_db(dir: &Path, database: &str, writable: bool) -> Result<Opened> {
@@ -73,40 +42,12 @@ fn open_design(dir: &Path, database: &str) -> Result<Opened> {
 }
 
 fn open_session(store: Store, info: DbInfo, writable: bool) -> Result<Opened> {
-    let path = store.path(&info.id)?;
-    let session = if writable {
-        Session::open_existing(&path)?
-    } else {
-        Session::open_read_only(&path)?
-    };
-    // A command works on the one database it names.
-    session
-        .connection()
-        .set_limit(Limit::SQLITE_LIMIT_ATTACHED, 0)?;
-    Ok(Opened {
-        store,
-        info,
-        session,
-    })
+    Opened::open(store, info, writable, "sequill-cli")
 }
 
 /// Every SQLite database and every design of another database.
 pub fn list(dir: &Path) -> Result<Value> {
-    let store = Store::open_shared(dir)?;
-    let mut databases = Vec::new();
-    let mut designs = Vec::new();
-    for d in store.list()? {
-        if let Some(dialect) = d.dialect {
-            designs.push(json!({ "id": d.id, "name": d.name, "dialect": dialect, "updatedAt": d.updated_at }));
-            continue;
-        }
-        let mut entry = json!({ "id": d.id, "name": d.name, "sizeBytes": d.size_bytes, "updatedAt": d.updated_at });
-        // A file opened in place: changes are made to that file.
-        if let Some(path) = d.path {
-            entry["file"] = json!(path);
-        }
-        databases.push(entry);
-    }
+    let (databases, designs) = sequill_ops::list_entries(&Store::open_shared(dir)?)?;
     Ok(json!({ "databases": databases, "designs": designs }))
 }
 
@@ -118,17 +59,10 @@ pub fn create(
     dialect: Option<&str>,
     seed_sql: Option<&str>,
 ) -> Result<Value> {
-    let mut store = Store::open_shared(dir)?;
-    let info = match dialect.map(str::trim) {
-        Some(d) if !d.is_empty() && !d.eq_ignore_ascii_case("sqlite") => {
-            if seed_sql.is_some() {
-                return Err(Error::msg("--seed works only for SQLite databases"));
-            }
-            store.create_design(name, d)?
-        }
-        _ => store.create(name, seed_sql)?,
-    };
-    Ok(json!({ "database": to_json(info) }))
+    if seed_sql.is_some() && sequill_ops::design_dialect(dialect).is_some() {
+        return Err(Error::msg("--seed works only for SQLite databases"));
+    }
+    sequill_ops::create_database(&mut Store::open_shared(dir)?, name, dialect, seed_sql)
 }
 
 pub fn rename(dir: &Path, database: &str, name: &str) -> Result<Value> {
@@ -141,13 +75,7 @@ pub fn rename(dir: &Path, database: &str, name: &str) -> Result<Value> {
 pub fn delete(dir: &Path, database: &str) -> Result<Value> {
     let mut store = Store::open_shared(dir)?;
     let info = store.resolve_any(database)?;
-    store.delete(&info.id)?;
-    match info.path {
-        Some(path) => Ok(
-            json!({ "removedFromList": { "id": info.id, "name": info.name, "fileKeptAt": path } }),
-        ),
-        None => Ok(json!({ "deleted": { "id": info.id, "name": info.name } })),
-    }
+    sequill_ops::delete_database(&mut store, info)
 }
 
 /// Adds a SQLite file to the list, edited where it is (no copy).
@@ -165,11 +93,8 @@ pub fn query(
     max_rows: Option<usize>,
 ) -> Result<Value> {
     let db = open_db(dir, database, false)?;
-    if !db.session.connection().prepare(sql)?.readonly() {
-        return Err(Error::msg(QUERY_WRITES_MESSAGE));
-    }
     let limit = max_rows.unwrap_or(DEFAULT_MAX_ROWS);
-    let mut result = to_json(db.session.query(sql, params, Some(limit))?);
+    let mut result = to_json(db.read_only_query(sql, params, Some(limit), QUERY_WRITES_MESSAGE)?);
     result["database"] = db.database();
     Ok(result)
 }
@@ -227,33 +152,13 @@ pub fn schema(dir: &Path, database: &str) -> Result<Value> {
 /// not changed: the user reviews and saves the design in the web UI.
 pub fn design_set(dir: &Path, database: &str, version: i64, draft: &Draft) -> Result<Value> {
     let db = open_design(dir, database)?;
-    let tables = db
-        .session
-        .schema()?
-        .tables
-        .into_iter()
-        .map(|t| (t.name, t.columns.into_iter().map(|c| c.name).collect()))
-        .collect();
-    let unknown = draft.unknown_names(&tables);
-    if !unknown.is_empty() {
-        return Err(Error::msg(format!(
-            "The database has no {}. Name existing tables and columns as they are now (see `sequill-cli schema`); new tables go in \"tables\".",
-            unknown.join(", ")
-        )));
-    }
-    let bad = draft.bad_colors();
-    if !bad.is_empty() {
-        return Err(Error::msg(format!(
-            "Not a table color: {}. Use {} or \"#rrggbb\".",
-            bad.join(", "),
-            sequill_core::design::TABLE_COLORS.join(", ")
-        )));
-    }
-    let draft = to_json(draft);
-    match db.store.save_design(&db.info.id, &draft, version)? {
-        Some(version) => Ok(json!({ "database": db.database(), "version": version })),
-        None => Err(Error::msg(DESIGN_CHANGED_MESSAGE)),
-    }
+    sequill_ops::save_design(
+        &db,
+        version,
+        draft,
+        "`sequill-cli schema`",
+        DESIGN_CHANGED_MESSAGE,
+    )
 }
 
 /// The database as a SQL script (schema and rows).
@@ -418,11 +323,8 @@ pub fn import_rows(
 
 /// The rows of a read-only query as CSV or JSON text (every row, no limit).
 pub fn export_rows(dir: &Path, database: &str, sql: &str, format: Format) -> Result<String> {
-    let db = open_db(dir, database, false)?;
-    if !db.session.connection().prepare(sql)?.readonly() {
-        return Err(Error::msg(QUERY_WRITES_MESSAGE));
-    }
-    let result = db.session.query(sql, &[], None)?;
+    let result =
+        open_db(dir, database, false)?.read_only_query(sql, &[], None, QUERY_WRITES_MESSAGE)?;
     match format {
         Format::Json => {
             let rows: Vec<Value> = result
@@ -487,18 +389,15 @@ pub fn record(
     outcome: std::result::Result<(), String>,
 ) {
     let recorded = Store::open_shared(dir).and_then(|store| {
-        let found = database.and_then(|name| store.resolve_any(name).ok());
-        store.record_mcp_activity(&NewMcpActivity {
-            tool: tool.to_owned(),
-            database_id: found.as_ref().map(|d| d.id.clone()),
-            database_name: found
-                .map(|d| d.name)
-                .or_else(|| database.map(str::to_owned)),
-            sql: sql.map(str::to_owned),
-            details: details.map(|d| d.to_string()),
-            ok: outcome.is_ok(),
-            message: outcome.err(),
-        })
+        sequill_ops::record_activity(
+            &store,
+            tool,
+            database,
+            sql.map(str::to_owned),
+            details.map(|d| d.to_string()),
+            outcome.is_ok(),
+            outcome.err(),
+        )
     });
     if let Err(error) = recorded {
         eprintln!("sequill-cli: could not record the command in the activity history: {error}");
@@ -531,7 +430,7 @@ pub struct ShowArgs {
     pub sql: Option<String>,
 }
 
-/// The request the UI receives (`src/app/mcp-requests.tsx` reads it), after checking that
+/// The request the UI receives (`packages/ui/src/app/mcp-requests.tsx` reads it), after checking that
 /// the database, table and columns exist.
 pub fn show_request(dir: &Path, args: &ShowArgs) -> Result<Value> {
     let view = args.view;
@@ -581,6 +480,7 @@ pub fn show_request(dir: &Path, args: &ShowArgs) -> Result<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use sequill_core::Session;
 
     /// A data folder with one "Shop" database; returns the folder and its id.
     pub fn store_with_shop() -> (tempfile::TempDir, String) {

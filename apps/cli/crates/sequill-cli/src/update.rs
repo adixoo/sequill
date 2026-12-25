@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-const SCRIPTS: &str = "https://raw.githubusercontent.com/adixoo/sequill-cli/master/scripts";
+const SCRIPTS: &str = "https://raw.githubusercontent.com/adixoo/sequill/master/apps/cli/scripts";
 
 /// Updates the binary at `exe` to the latest release; returns `{updated, from, to}`.
 pub fn update(exe: &Path) -> Result<Value, String> {

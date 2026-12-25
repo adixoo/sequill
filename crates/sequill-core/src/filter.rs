@@ -1,5 +1,5 @@
 //! Row filters, the same as the editor's filter builder. The app builds the SQL for them
-//! (`buildWhere` in `src/lib/sqlite/sql.ts`); these types are the MCP input schema.
+//! (`buildWhere` in `packages/ui/src/lib/sqlite/sql.ts`); these types are the MCP input schema.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;

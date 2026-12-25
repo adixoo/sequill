@@ -10,7 +10,6 @@ use sequill_core::schema::{RelationInfo, SchemaObject};
 use sequill_core::{Error, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
 use std::path::Path;
 use std::thread;
 use std::time::{Duration, Instant};
@@ -24,21 +23,7 @@ const NOT_OPEN: &str =
 /// the page and database it shows, the MCP switches, and every database and design.
 pub fn app_info(dir: &Path, in_app: bool) -> Result<Value> {
     let store = open_store(dir)?;
-    let mut databases = Vec::new();
-    let mut designs = Vec::new();
-    for d in store.list()? {
-        // Designs of other databases: only get_schema and set_design work on them.
-        if let Some(dialect) = d.dialect {
-            designs.push(json!({ "id": d.id, "name": d.name, "dialect": dialect, "updatedAt": d.updated_at }));
-            continue;
-        }
-        let mut entry = json!({ "id": d.id, "name": d.name, "sizeBytes": d.size_bytes, "updatedAt": d.updated_at });
-        // A file the user opened from their computer: changes are made to that file.
-        if let Some(path) = d.path {
-            entry["file"] = json!(path);
-        }
-        databases.push(entry);
-    }
+    let (databases, designs) = sequill_ops::list_entries(&store)?;
     // Saved by the window as {"page", "databaseId"}; stale once the app has closed.
     let shown: Value = match store.ui_state()? {
         Some(state) if in_app => serde_json::from_str(&state).unwrap_or(Value::Null),
@@ -62,13 +47,7 @@ pub fn app_info(dir: &Path, in_app: bool) -> Result<Value> {
 /// A new, empty SQLite database, or with `dialect` (postgresql, mysql…) a design for one.
 pub fn create_database(dir: &Path, name: &str, dialect: Option<&str>) -> Result<Value> {
     let mut store = open_store_for_changes(dir)?;
-    let info = match dialect.map(str::trim) {
-        Some(d) if !d.is_empty() && !d.eq_ignore_ascii_case("sqlite") => {
-            store.create_design(name, d)?
-        }
-        _ => store.create(name, None)?,
-    };
-    Ok(json!({ "database": to_json(info) }))
+    sequill_ops::create_database(&mut store, name, dialect, None)
 }
 
 pub fn rename_database(dir: &Path, database: &str, name: &str) -> Result<Value> {
@@ -80,14 +59,7 @@ pub fn rename_database(dir: &Path, database: &str, name: &str) -> Result<Value> 
 pub fn delete_database(dir: &Path, database: &str) -> Result<Value> {
     let mut store = open_store_for_changes(dir)?;
     let info = store.resolve(database)?;
-    store.delete(&info.id)?;
-    // A file the user opened from their computer is only taken off the list; it still exists.
-    match info.path {
-        Some(path) => Ok(
-            json!({ "removedFromList": { "id": info.id, "name": info.name, "fileKeptAt": path } }),
-        ),
-        None => Ok(json!({ "deleted": { "id": info.id, "name": info.name } })),
-    }
+    sequill_ops::delete_database(&mut store, info)
 }
 
 /// Told to an assistant whose design save lost the race to another edit.
@@ -134,33 +106,7 @@ pub fn set_design(dir: &Path, database: &str, version: i64, draft: &Draft) -> Re
     let store = open_store_for_changes(dir)?;
     let info = store.resolve_any(database)?;
     let db = open_session(store, info, false)?;
-    let tables: BTreeMap<String, Vec<String>> = db
-        .session
-        .schema()?
-        .tables
-        .into_iter()
-        .map(|t| (t.name, t.columns.into_iter().map(|c| c.name).collect()))
-        .collect();
-    let unknown = draft.unknown_names(&tables);
-    if !unknown.is_empty() {
-        return Err(Error::msg(format!(
-            "The database has no {}. Name existing tables and columns as they are now (see get_schema); new tables go in \"tables\".",
-            unknown.join(", ")
-        )));
-    }
-    let bad = draft.bad_colors();
-    if !bad.is_empty() {
-        return Err(Error::msg(format!(
-            "Not a table color: {}. Use {} or \"#rrggbb\".",
-            bad.join(", "),
-            sequill_core::design::TABLE_COLORS.join(", ")
-        )));
-    }
-    let draft = serde_json::to_value(draft).expect("drafts serialize");
-    match db.store.save_design(&db.info.id, &draft, version)? {
-        Some(version) => Ok(json!({ "database": db.database(), "version": version })),
-        None => Err(Error::msg(DESIGN_CHANGED_MESSAGE)),
-    }
+    sequill_ops::save_design(&db, version, draft, "get_schema", DESIGN_CHANGED_MESSAGE)
 }
 
 /// What to show in the app.
@@ -199,7 +145,7 @@ pub struct ShowArgs {
     pub sql: Option<String>,
 }
 
-/// The request the app receives (`src/app/mcp-requests.tsx` reads it).
+/// The request the app receives (`packages/ui/src/app/mcp-requests.tsx` reads it).
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct ShowRequest<'a> {

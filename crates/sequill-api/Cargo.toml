@@ -1,0 +1,16 @@
+[package]
+name = "sequill-api"
+description = "The web UI's backend commands, shared by the Sequill desktop app and the CLI's web server"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+sequill-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+percent-encoding = "2"
+
+[dev-dependencies]
+tempfile.workspace = true

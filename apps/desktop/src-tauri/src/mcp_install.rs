@@ -1,5 +1,5 @@
 //! The MCP dialog's "Add to …" button: puts Sequill's MCP server in an assistant's own
-//! settings. The clients here are the ones `MCP_CLIENTS` (`src/lib/mcp.ts`) marks `oneClick`;
+//! settings. The clients here are the ones `MCP_CLIENTS` (`packages/ui/src/lib/mcp.ts`) marks `oneClick`;
 //! Claude gets a plugin zip instead, made in the web UI (`claudePlugin`).
 
 use serde_json::{Map, Value, json};
@@ -7,7 +7,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// The server's name in every client's settings; matches `MCP_SERVER_NAME` in `src/lib/mcp.ts`.
+/// The server's name in every client's settings; matches `MCP_SERVER_NAME` in `packages/ui/src/lib/mcp.ts`.
 const SERVER_NAME: &str = "sequill";
 
 /// The arguments after the app's own path that start its MCP server (`sequill mcp`).

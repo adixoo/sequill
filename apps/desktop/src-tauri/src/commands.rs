@@ -1,7 +1,8 @@
 //! The SQLite API the web UI calls, one command per method of `SqliteApi`
-//! (`src/lib/sqlite/client.ts`). The frontend side is `src/lib/sqlite/desktop.ts`.
+//! (`packages/ui/src/types/lib/sqlite/client.ts`). The frontend side is
+//! `packages/ui/src/lib/native-backend.ts`; the commands' logic is in `sequill-api`.
 
-use percent_encoding::percent_decode_str;
+use sequill_api::{DIALECT_HEADER, NAME_HEADER, Opened};
 use sequill_core::dialects::{self, Target};
 use sequill_core::store::SavedQuery;
 use sequill_core::{
@@ -15,11 +16,7 @@ use tauri::ipc::{InvokeBody, Request, Response};
 use tauri::{AppHandle, State};
 use tauri_plugin_dialog::DialogExt;
 
-/// Header carrying the imported file's name (percent-encoded), next to its raw bytes.
-const NAME_HEADER: &str = "x-sequill-name";
-/// Header carrying an imported script's database, such as "postgresql".
-const DIALECT_HEADER: &str = "x-sequill-dialect";
-/// The file picker's database types; matches `DB_FILE_ACCEPT` in `src/constants/index.ts`.
+/// The file picker's database types; matches `DB_FILE_ACCEPT` in `packages/ui/src/constants/index.ts`.
 const DB_EXTENSIONS: &[&str] = &["sqlite", "sqlite3", "db", "db3", "s3db", "sl3"];
 
 pub struct AppState {
@@ -78,8 +75,7 @@ fn header(request: &Request<'_>, name: &str) -> Option<String> {
         .headers()
         .get(name)
         .and_then(|v| v.to_str().ok())
-        .map(|v| percent_decode_str(v).decode_utf8_lossy().into_owned())
-        .filter(|v| !v.trim().is_empty())
+        .and_then(sequill_api::header_text)
 }
 
 /// A new database with the structure of a SQLite file or a SQL script (raw body), not
@@ -93,9 +89,12 @@ pub async fn import_schema(
         return Err("Expected the file's bytes".into());
     };
     let bytes = bytes.clone();
-    let name = header(&request, NAME_HEADER).unwrap_or_else(|| "Untitled".into());
-    let dialect = header(&request, DIALECT_HEADER).unwrap_or_else(|| "generic".into());
-    with_store(&state, move |s| s.import_schema(&name, &dialect, &bytes)).await
+    let name = header(&request, NAME_HEADER);
+    let dialect = header(&request, DIALECT_HEADER);
+    with_store(&state, move |s| {
+        sequill_api::import_schema(s, name, dialect, &bytes)
+    })
+    .await
 }
 
 /// A design's schema (its SQLite statements) as another database's CREATE statements.
@@ -154,22 +153,9 @@ pub async fn delete_database(state: State<'_, AppState>, id: String) -> CmdResul
     with_store(&state, move |s| s.delete(&id)).await
 }
 
-#[derive(Serialize)]
-pub struct Opened {
-    info: DbInfo,
-    schema: Schema,
-}
-
 #[tauri::command]
 pub async fn open_database(state: State<'_, AppState>, id: String) -> CmdResult<Opened> {
-    with_store(&state, move |s| {
-        let schema = s.session(&id)?.schema()?;
-        Ok(Opened {
-            info: s.info(&id)?,
-            schema,
-        })
-    })
-    .await
+    with_store(&state, move |s| sequill_api::open_database(s, &id)).await
 }
 
 #[tauri::command]
@@ -196,13 +182,7 @@ pub async fn query(
     limit: Option<usize>,
 ) -> CmdResult<QueryResult> {
     with_store(&state, move |s| {
-        let result = s
-            .session(&id)?
-            .query(&sql, &params.unwrap_or_default(), limit)?;
-        if result.changes > 0 {
-            s.touch()?;
-        }
-        Ok(result)
+        sequill_api::query(s, &id, &sql, &params.unwrap_or_default(), limit)
     })
     .await
 }
@@ -215,9 +195,7 @@ pub async fn exec_script(
     row_limit: usize,
 ) -> CmdResult<Vec<StatementResult>> {
     with_store(&state, move |s| {
-        let results = s.session(&id)?.exec_script(&sql, row_limit);
-        s.touch()?;
-        Ok(results)
+        sequill_api::exec_script(s, &id, &sql, row_limit)
     })
     .await
 }
@@ -238,9 +216,7 @@ pub async fn transaction(
     statements: Vec<SqlStatement>,
 ) -> CmdResult<u64> {
     with_store(&state, move |s| {
-        let changes = s.session(&id)?.transaction(&statements)?;
-        s.touch()?;
-        Ok(changes)
+        sequill_api::transaction(s, &id, &statements)
     })
     .await
 }
@@ -276,9 +252,7 @@ pub async fn insert_many(
     rows: Vec<Row>,
 ) -> CmdResult<u64> {
     with_store(&state, move |s| {
-        let inserted = s.session(&id)?.insert_many(&sql, &rows)?;
-        s.touch()?;
-        Ok(inserted)
+        sequill_api::insert_many(s, &id, &sql, &rows)
     })
     .await
 }
@@ -414,14 +388,6 @@ pub async fn set_mcp_allow_changes(
     .await
 }
 
-/// What the window shows, for assistants asking over MCP (`app_info`).
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct UiState {
-    page: &'static str,
-    database_id: Option<String>,
-}
-
 /// Saves the window's page ("editor" or "schema") and database whenever either changes.
 #[tauri::command]
 pub async fn set_ui_state(
@@ -429,12 +395,7 @@ pub async fn set_ui_state(
     page: String,
     database_id: Option<String>,
 ) -> CmdResult<()> {
-    let page = match page.as_str() {
-        "schema" => "schema",
-        _ => "editor",
-    };
-    let ui = UiState { page, database_id };
-    let json = serde_json::to_string(&ui).expect("UI state serializes");
+    let json = sequill_api::ui_state(&page, database_id).to_string();
     with_store(&state, move |s| s.set_ui_state(&json)).await
 }
 

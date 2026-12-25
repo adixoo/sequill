@@ -2,7 +2,7 @@
 //! gives the page a `File` with no path, so the page hands that `File` back through WebView2
 //! (`chrome.webview.postMessageWithAdditionalObjects`) and WebView2 says where it is: the
 //! path comes from WebView2's record of the drop, never from the page. Windows only; the
-//! frontend side is `openDroppedDatabase` in `src/lib/sqlite/desktop.ts`.
+//! frontend side is `openDroppedDatabase` in `packages/ui/src/lib/native-backend.ts`.
 
 use sequill_core::{DbInfo, Store};
 use serde::Serialize;
@@ -17,7 +17,7 @@ use webview2_com::{WebMessageReceivedEventHandler, take_pwstr};
 use windows_core::{Interface, PWSTR};
 
 /// The page's message asking to open the file sent with it; matches `DROP_MESSAGE` in
-/// `src/lib/sqlite/desktop.ts`.
+/// `packages/ui/src/lib/native-backend.ts`.
 const DROP_MESSAGE: &str = "sequill:open-dropped";
 /// The answer: the opened database or why it wasn't; matches `DROP_EVENT` there.
 const DROP_EVENT: &str = "sequill://dropped";
