@@ -1,0 +1,56 @@
+# Push a tag such as v0.2.0 (matching the version in Cargo.toml) to build sequill-cli for each
+# platform, with the web UI built in, and publish the archives as a GitHub release.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, archive: zip }
+          - { os: macos-latest, target: aarch64-apple-darwin, archive: tar.gz }
+          - { os: macos-latest, target: x86_64-apple-darwin, archive: tar.gz }
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-gnu, archive: tar.gz }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - run: cargo build --release --locked --target ${{ matrix.target }}
+      - name: Package
+        shell: bash
+        run: |
+          name=sequill-cli-${{ matrix.target }}
+          dir=target/${{ matrix.target }}/release
+          if [ "${{ matrix.archive }}" = zip ]; then
+            (cd "$dir" && 7z a "$GITHUB_WORKSPACE/$name.zip" sequill-cli.exe)
+          else
+            tar -czf "$name.tar.gz" -C "$dir" sequill-cli
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: sequill-cli-${{ matrix.target }}.${{ matrix.archive }}
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: sequill-cli-*
+          generate_release_notes: true
