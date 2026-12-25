@@ -108,11 +108,12 @@ jobs:
         include:
           - name: Windows x64
             os: windows-latest
+          # Both Mac builds use Intel runners, which can build for Apple Silicon too: GitHub often
+          # has no free Apple Silicon runner (macos-latest) and drops the job after 15 minutes.
           - name: macOS Apple Silicon
-            os: macos-latest
+            os: macos-15-intel
             target: aarch64-apple-darwin
           - name: macOS Intel
-            # Its own pool: four jobs at once on macos-latest (Apple Silicon) wait until GitHub drops them.
             os: macos-15-intel
             target: x86_64-apple-darwin
           - name: Linux x64
@@ -184,7 +185,7 @@ jobs:
       matrix:
         include:
           - { os: windows-latest, target: x86_64-pc-windows-msvc, archive: zip }
-          - { os: macos-latest, target: aarch64-apple-darwin, archive: tar.gz }
+          - { os: macos-15-intel, target: aarch64-apple-darwin, archive: tar.gz }
           - { os: macos-15-intel, target: x86_64-apple-darwin, archive: tar.gz }
           - { os: ubuntu-latest, target: x86_64-unknown-linux-gnu, archive: tar.gz }
     runs-on: ${{ matrix.os }}
