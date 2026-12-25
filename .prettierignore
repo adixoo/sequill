@@ -9,7 +9,6 @@ playwright-report
 test-results
 apps/web/public/sqlite
 apps/desktop/src-tauri/gen
-tools/atomic-design
 .claude
 .taste-skill
 .walklab
