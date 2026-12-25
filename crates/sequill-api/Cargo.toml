@@ -13,4 +13,5 @@ serde_json.workspace = true
 percent-encoding = "2"
 
 [dev-dependencies]
+rusqlite.workspace = true
 tempfile.workspace = true

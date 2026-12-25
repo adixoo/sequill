@@ -12,7 +12,7 @@ import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { chromium, test as base, expect, type Browser, type Page } from "@playwright/test";
 
-export const APP_EXE = resolve("target/debug/sequill.exe");
+export const APP_EXE = resolve("../../target/debug/sequill.exe");
 
 export interface DesktopApp {
   /** The app's window. */

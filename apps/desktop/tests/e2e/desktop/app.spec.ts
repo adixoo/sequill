@@ -19,7 +19,8 @@ async function getStarted(page: Page): Promise<void> {
 }
 
 async function trySample(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "Try the sample" }).click();
+  // The sidebar has one too.
+  await page.getByRole("main").getByRole("button", { name: "Try the sample" }).click();
   await expect(page.getByRole("heading", { name: /Pick a table/ })).toBeVisible({
     timeout: 30_000,
   });

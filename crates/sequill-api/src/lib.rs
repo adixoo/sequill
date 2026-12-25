@@ -57,7 +57,7 @@ pub fn query(
 ) -> Result<QueryResult> {
     let result = s.session(id)?.query(sql, params, limit)?;
     if result.changes > 0 {
-        s.touch()?;
+        s.touch();
     }
     Ok(result)
 }
@@ -69,19 +69,19 @@ pub fn exec_script(
     row_limit: usize,
 ) -> Result<Vec<StatementResult>> {
     let results = s.session(id)?.exec_script(sql, row_limit);
-    s.touch()?;
+    s.touch();
     Ok(results)
 }
 
 pub fn transaction(s: &mut Store, id: &str, statements: &[SqlStatement]) -> Result<u64> {
     let changes = s.session(id)?.transaction(statements)?;
-    s.touch()?;
+    s.touch();
     Ok(changes)
 }
 
 pub fn insert_many(s: &mut Store, id: &str, sql: &str, rows: &[Row]) -> Result<u64> {
     let inserted = s.session(id)?.insert_many(sql, rows)?;
-    s.touch()?;
+    s.touch();
     Ok(inserted)
 }
 
@@ -103,6 +103,18 @@ mod tests {
             Some("My Shop✓")
         );
         assert_eq!(header_text("  "), None);
+    }
+
+    #[test]
+    fn a_saved_write_succeeds_while_another_process_holds_the_catalog() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut store = Store::open(dir.path()).unwrap();
+        let id = store.create("Shop", Some("CREATE TABLE t(a)")).unwrap().id;
+        let other = rusqlite::Connection::open(dir.path().join("catalog.sqlite3")).unwrap();
+        other.execute_batch("BEGIN IMMEDIATE").unwrap();
+        let rows = vec![vec![CellValue::Integer(1)]];
+        let inserted = insert_many(&mut store, &id, "INSERT INTO t VALUES (?)", &rows);
+        assert_eq!(inserted.unwrap(), 1);
     }
 
     #[test]

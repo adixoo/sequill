@@ -730,16 +730,24 @@ impl Store {
             return Err(Error::msg(STRUCTURE_CHANGED));
         }
         session.apply_design(statements)?;
-        self.touch()
+        self.touch();
+        Ok(())
     }
 
-    /// Records the open database's new size and modification time after a write.
-    pub fn touch(&mut self) -> Result<()> {
+    /// Records the open database's new size and modification time after a write. The write is
+    /// already saved, so a failure here (such as assistants keeping the catalog busy) is only
+    /// logged: reported as a failed command, the person would repeat it and change things twice.
+    pub fn touch(&mut self) {
         let Some(open) = &self.current else {
-            return Ok(());
+            return;
         };
-        let size = open.session.size_bytes()?;
-        self.record_write(&open.id, size)
+        let recorded = open
+            .session
+            .size_bytes()
+            .and_then(|size| self.record_write(&open.id, size));
+        if let Err(error) = recorded {
+            eprintln!("sequill: could not update the open database's size: {error}");
+        }
     }
 
     /// Records a write made through another connection (such as the MCP server's).
@@ -1447,7 +1455,7 @@ mod tests {
             .unwrap()
             .query("INSERT INTO t VALUES (1)", &[], None)
             .unwrap();
-        store.touch().unwrap();
+        store.touch();
         assert!(!store.external_changes().unwrap().any());
 
         let other = Store::open_shared(dir.path()).unwrap();

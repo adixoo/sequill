@@ -3231,6 +3231,7 @@ name = "sequill-api"
 version = "1.2.7"
 dependencies = [
  "percent-encoding",
+ "rusqlite",
  "sequill-core",
  "serde",
  "serde_json",
