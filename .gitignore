@@ -1,0 +1,18 @@
+# dependencies
+node_modules/
+
+# build output (each app's own .gitignore covers the rest)
+/target/
+
+# misc
+.DS_Store
+*.pem
+*.log
+.env*
+.vercel
+*.tsbuildinfo
+
+# Claude Code and other tools' working files
+/.claude/
+.taste-skill/
+.walklab/
