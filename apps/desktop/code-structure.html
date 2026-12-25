@@ -1,0 +1,1973 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sequill Code Map</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --canvas: #0a0a0b;
+        --surface: #141416;
+        --raised: #1c1c1f;
+        --line: #2a2a2e;
+        --ink: #ededef;
+        --ink-2: #a8a8ae;
+        --ink-3: #6e6e75;
+        --peach: #f5b99a;
+        --butter: #f2dc8c;
+        --mint: #9fdcbf;
+        --sky: #9cc8f0;
+        --lilac: #c5b3f0;
+        --rose: #f0a3b4;
+        --peach-wash: rgba(245, 185, 154, 0.12);
+        --mint-wash: rgba(159, 220, 191, 0.12);
+        --sky-wash: rgba(156, 200, 240, 0.12);
+        --lilac-wash: rgba(197, 179, 240, 0.12);
+        --butter-wash: rgba(242, 220, 140, 0.12);
+        --rose-wash: rgba(240, 163, 180, 0.12);
+        --r: 10px;
+      }
+      @media (prefers-color-scheme: light) {
+        :root:not([data-theme="dark"]) {
+          --canvas: #f7f7f8;
+          --surface: #ffffff;
+          --raised: #efeff1;
+          --line: #dcdce0;
+          --ink: #141416;
+          --ink-2: #4a4a50;
+          --ink-3: #7a7a82;
+          --peach: #a5502a;
+          --butter: #8a6d00;
+          --mint: #1f7a52;
+          --sky: #1f5f99;
+          --lilac: #5b3fb0;
+          --rose: #a8304b;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--canvas);
+        color: var(--ink);
+        font:
+          15px/1.55 "DM Sans",
+          system-ui,
+          sans-serif;
+      }
+      code,
+      .mono {
+        font-family: "JetBrains Mono", ui-monospace, monospace;
+        font-size: 0.86em;
+      }
+      .wrap {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 40px 16px 80px;
+      }
+      h1 {
+        font-size: 34px;
+        line-height: 1.15;
+        margin: 0 0 8px;
+        letter-spacing: -0.02em;
+      }
+      h2 {
+        font-size: 22px;
+        margin: 56px 0 6px;
+        letter-spacing: -0.01em;
+      }
+      h3 {
+        font-size: 15px;
+        margin: 0 0 6px;
+      }
+      p.lede {
+        color: var(--ink-2);
+        max-width: 68ch;
+        margin: 0;
+      }
+      .sub {
+        color: var(--ink-2);
+        margin: 0 0 18px;
+        max-width: 72ch;
+      }
+      .chip {
+        display: inline-block;
+        padding: 2px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+        background: var(--raised);
+        color: var(--ink-2);
+      }
+
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 10px;
+        margin-top: 24px;
+      }
+      .stat {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--r);
+        padding: 14px 16px;
+      }
+      .stat b {
+        display: block;
+        font-size: 26px;
+        letter-spacing: -0.02em;
+      }
+      .stat span {
+        color: var(--ink-3);
+        font-size: 13px;
+      }
+
+      .stack {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 16px;
+      }
+      .stack .chip {
+        font-weight: 500;
+      }
+
+      /* Flow diagram */
+      .flow {
+        display: grid;
+        gap: 8px;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        counter-reset: s;
+      }
+      .step {
+        position: relative;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--r);
+        padding: 14px 14px 12px;
+      }
+      .step::before {
+        counter-increment: s;
+        content: counter(s);
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font-size: 12px;
+        font-weight: 700;
+        background: var(--raised);
+        color: var(--ink-2);
+      }
+      .step h3 {
+        padding-right: 28px;
+      }
+      .step p {
+        margin: 0;
+        color: var(--ink-2);
+        font-size: 13.5px;
+      }
+      .step code {
+        color: var(--ink);
+      }
+      .step.sky {
+        border-top: 3px solid var(--sky);
+      }
+      .step.mint {
+        border-top: 3px solid var(--mint);
+      }
+      .step.peach {
+        border-top: 3px solid var(--peach);
+      }
+      .step.lilac {
+        border-top: 3px solid var(--lilac);
+      }
+      .step.butter {
+        border-top: 3px solid var(--butter);
+      }
+      .step.rose {
+        border-top: 3px solid var(--rose);
+      }
+
+      /* Layers */
+      .layers {
+        display: grid;
+        gap: 8px;
+      }
+      .layer {
+        display: grid;
+        grid-template-columns: 170px 1fr;
+        gap: 14px;
+        align-items: start;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--r);
+        padding: 14px 16px;
+      }
+      .layer .name {
+        font-weight: 600;
+      }
+      .layer .name small {
+        display: block;
+        color: var(--ink-3);
+        font-weight: 400;
+        font-size: 12px;
+      }
+      .layer .dirs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 6px;
+      }
+      .layer .dirs code {
+        background: var(--raised);
+        padding: 2px 8px;
+        border-radius: 6px;
+      }
+      .layer p {
+        margin: 0;
+        color: var(--ink-2);
+        font-size: 13.5px;
+      }
+      .arrow {
+        text-align: center;
+        color: var(--ink-3);
+        font-size: 12px;
+        line-height: 1;
+      }
+      @media (max-width: 640px) {
+        .layer {
+          grid-template-columns: 1fr;
+          gap: 6px;
+        }
+      }
+
+      /* Tree */
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        margin-bottom: 12px;
+        position: sticky;
+        top: 0;
+        background: var(--canvas);
+        padding: 10px 0;
+        z-index: 2;
+      }
+      .toolbar input {
+        flex: 1 1 240px;
+        min-width: 0;
+        background: var(--surface);
+        color: var(--ink);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 9px 12px;
+        font: inherit;
+      }
+      .toolbar input:focus {
+        outline: 2px solid var(--sky);
+        outline-offset: 1px;
+      }
+      .toolbar button {
+        background: var(--surface);
+        color: var(--ink-2);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 8px 12px;
+        font: inherit;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      .toolbar button:focus-visible,
+      .tree summary:focus-visible {
+        outline: 2px solid var(--sky);
+        outline-offset: 1px;
+      }
+      .toolbar .count {
+        color: var(--ink-3);
+        font-size: 13px;
+      }
+      .tree {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--r);
+        padding: 8px 6px;
+      }
+      .tree details {
+        margin-left: 14px;
+      }
+      .tree > details {
+        margin-left: 0;
+      }
+      .tree summary {
+        list-style: none;
+        cursor: pointer;
+        padding: 5px 8px;
+        border-radius: 6px;
+        display: flex;
+        gap: 8px;
+        align-items: baseline;
+        flex-wrap: wrap;
+      }
+      .tree summary::-webkit-details-marker {
+        display: none;
+      }
+      .tree summary .caret {
+        width: 10px;
+        color: var(--ink-3);
+        transition: transform 0.15s ease;
+        display: inline-block;
+        flex: none;
+      }
+      .tree details[open] > summary .caret {
+        transform: rotate(90deg);
+      }
+      .tree .dname {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 13.5px;
+        font-weight: 500;
+        color: var(--butter);
+      }
+      .tree .ddesc {
+        color: var(--ink-3);
+        font-size: 13px;
+      }
+      .tree .meta {
+        margin-left: auto;
+        color: var(--ink-3);
+        font-size: 12px;
+        font-family: "JetBrains Mono", monospace;
+        white-space: nowrap;
+      }
+      .file {
+        margin-left: 32px;
+        padding: 5px 8px;
+        border-radius: 6px;
+        display: grid;
+        grid-template-columns: minmax(170px, 260px) 1fr auto;
+        gap: 12px;
+        align-items: baseline;
+      }
+      @media (hover: hover) {
+        .toolbar button:hover {
+          color: var(--ink);
+        }
+        .tree summary:hover,
+        .file:hover {
+          background: var(--raised);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .tree summary .caret {
+          transition: none;
+        }
+      }
+      @media (max-width: 640px) {
+        .toolbar input {
+          font-size: 16px;
+        }
+      }
+      .file .fname {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 13px;
+        overflow-wrap: anywhere;
+      }
+      .file .fdesc {
+        color: var(--ink-2);
+        font-size: 13.5px;
+      }
+      .file .lines {
+        color: var(--ink-3);
+        font-size: 12px;
+        font-family: "JetBrains Mono", monospace;
+        white-space: nowrap;
+      }
+      .tag {
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        padding: 1px 6px;
+        border-radius: 4px;
+        margin-left: 6px;
+        vertical-align: 1px;
+        font-family: "DM Sans", sans-serif;
+      }
+      .tag.test {
+        background: var(--mint-wash);
+        color: var(--mint);
+      }
+      .tag.css {
+        background: var(--lilac-wash);
+        color: var(--lilac);
+      }
+      .tag.asset {
+        background: var(--peach-wash);
+        color: var(--peach);
+      }
+      .tag.cfg {
+        background: var(--sky-wash);
+        color: var(--sky);
+      }
+      .tag.big {
+        background: var(--rose-wash);
+        color: var(--rose);
+      }
+      mark {
+        background: var(--butter-wash);
+        color: var(--butter);
+        border-radius: 3px;
+      }
+      @media (max-width: 720px) {
+        .file {
+          grid-template-columns: 1fr auto;
+          margin-left: 20px;
+        }
+        .file .fdesc {
+          grid-column: 1 / -1;
+        }
+        .tree details {
+          margin-left: 8px;
+        }
+      }
+
+      /* Bars */
+      .bars {
+        display: grid;
+        gap: 6px;
+      }
+      .bar {
+        display: grid;
+        grid-template-columns: 200px 1fr 70px;
+        gap: 10px;
+        align-items: center;
+        font-size: 13px;
+      }
+      .bar .lbl {
+        font-family: "JetBrains Mono", monospace;
+        overflow-wrap: anywhere;
+      }
+      .bar .track {
+        background: var(--raised);
+        border-radius: 4px;
+        height: 12px;
+        overflow: hidden;
+      }
+      .bar .fill {
+        height: 100%;
+        background: var(--sky);
+        border-radius: 4px;
+      }
+      .bar .n {
+        text-align: right;
+        color: var(--ink-3);
+        font-family: "JetBrains Mono", monospace;
+      }
+      @media (max-width: 640px) {
+        .bar {
+          grid-template-columns: 1fr 60px;
+        }
+        .bar .track {
+          grid-column: 1 / -1;
+          grid-row: 2;
+        }
+      }
+
+      table.scripts {
+        width: 100%;
+        border-collapse: collapse;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--r);
+        overflow: hidden;
+        font-size: 13.5px;
+      }
+      table.scripts th,
+      table.scripts td {
+        text-align: left;
+        padding: 9px 14px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      table.scripts th {
+        color: var(--ink-3);
+        font-weight: 600;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      table.scripts tr:last-child td {
+        border-bottom: 0;
+      }
+      .tablewrap {
+        overflow-x: auto;
+      }
+      footer {
+        margin-top: 64px;
+        color: var(--ink-3);
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <span class="chip">sqlite-browser-editor · code map</span>
+      <h1 style="margin-top: 14px">Sequill: how the code is laid out</h1>
+      <p class="lede">
+        A SQLite browser, editor and schema designer. The desktop app is a Tauri window over a
+        native SQLite engine written in Rust, with an MCP server so AI assistants can use the same
+        databases. The same React UI also runs in a browser on the official SQLite WASM build. Two
+        pages: the editor at <code>/</code> and the schema designer at <code>/vis</code>.
+      </p>
+
+      <div class="stats" id="stats"></div>
+      <div class="stack">
+        <span class="chip">Tauri 2</span><span class="chip">Rust · rusqlite · rmcp · sqlparser</span
+        ><span class="chip">React 19 + React Compiler</span><span class="chip">Vite</span
+        ><span class="chip">TypeScript</span><span class="chip">Tailwind CSS 4</span
+        ><span class="chip">shadcn/ui (Radix)</span
+        ><span class="chip">TanStack Query &amp; Virtual</span><span class="chip">Zustand</span
+        ><span class="chip">CodeMirror 6</span><span class="chip">React Flow + dagre</span
+        ><span class="chip">sqlite-wasm + Comlink (browser build)</span
+        ><span class="chip">Motion</span><span class="chip">bun test · cargo test · Playwright</span
+        ><span class="chip">Changesets</span>
+      </div>
+
+      <h2>How a page reaches SQLite</h2>
+      <p class="sub">
+        From opening the app to a query running on a database file. Pages never touch SQLite
+        directly: they go through one client that picks the engine for the build.
+      </p>
+      <div class="flow">
+        <div class="step sky">
+          <h3>Entry</h3>
+          <p>
+            <code>app/main.tsx</code> renders <code>app/app.tsx</code>, which picks the page for the
+            path (<code>lib/router.ts</code>): <code>pages/editor-page.tsx</code> or
+            <code>pages/vis-page.tsx</code>.
+          </p>
+        </div>
+        <div class="step peach">
+          <h3>Boot</h3>
+          <p>
+            <code>components/templates/app-boot.tsx</code> starts SQLite and downloads the page's UI
+            in parallel, showing each stage.
+          </p>
+        </div>
+        <div class="step mint">
+          <h3>Feature</h3>
+          <p>
+            <code>features/editor/…/editor-shell.tsx</code> or
+            <code>features/vis/…/vis-shell.tsx</code>: sidebar, tabs, grid and console, or the
+            diagram, outline and inspector.
+          </p>
+        </div>
+        <div class="step lilac">
+          <h3>Hooks &amp; stores</h3>
+          <p>
+            <code>hooks/use-db.ts</code> wraps SQLite calls in React Query; Zustand stores in
+            <code>store/</code> hold tabs, dialogs and saved queries.
+          </p>
+        </div>
+        <div class="step butter">
+          <h3>Client</h3>
+          <p>
+            <code>lib/sqlite/client.ts</code>: in the desktop app <code>desktop.ts</code> calls
+            Tauri commands; in a browser <code>worker.ts</code> runs SQLite WASM on OPFS.
+          </p>
+        </div>
+        <div class="step rose">
+          <h3>Engine</h3>
+          <p>
+            <code>src-tauri/src/commands.rs</code> hands each call to
+            <code>crates/sequill-core</code> (<code>Store</code>, <code>Session</code>), which works
+            on the real files.
+          </p>
+        </div>
+      </div>
+
+      <h2>How an assistant reaches it (MCP)</h2>
+      <p class="sub">
+        One executable: <code>sequill</code> opens the window, <code>sequill mcp</code> is what an
+        assistant starts over stdio.
+      </p>
+      <div class="flow">
+        <div class="step sky">
+          <h3>Assistant</h3>
+          <p>Claude, Cursor, VS Code and others start <code>sequill mcp</code> over stdio.</p>
+        </div>
+        <div class="step peach">
+          <h3>Relay</h3>
+          <p>
+            <code>crates/sequill-mcp/src/relay.rs</code> passes each call to the open app over a
+            local pipe (<code>pipe.rs</code>).
+          </p>
+        </div>
+        <div class="step mint">
+          <h3>App host</h3>
+          <p>
+            <code>host.rs</code> runs the tool in the app with
+            <code>SequillServer</code> (<code>server.rs</code>, <code>tools/</code>), checking the
+            MCP switches on every call.
+          </p>
+        </div>
+        <div class="step lilac">
+          <h3>App closed</h3>
+          <p>
+            The relay runs the tool itself on the same data folder; the app's watcher
+            (<code>src-tauri/src/watch.rs</code>) shows the change when it opens. Windows app
+            packages wait for the app instead.
+          </p>
+        </div>
+      </div>
+
+      <h2>Layers</h2>
+      <p class="sub">
+        Each layer may import the ones below it, never one above. Shared components follow atomic
+        design (<code>atomic.config.json</code>): atoms → molecules → organisms → templates → pages.
+      </p>
+      <div class="layers">
+        <div class="layer">
+          <div class="name">App &amp; pages<small>entry and routes</small></div>
+          <div>
+            <div class="dirs"><code>src/app/</code><code>src/pages/</code></div>
+            <p>
+              Entry point, providers, the page switch, and the app-wide listeners that render
+              nothing (outside changes, assistant show requests). One small file per route.
+            </p>
+          </div>
+        </div>
+        <div class="arrow">▼</div>
+        <div class="layer">
+          <div class="name">Features<small>one folder per page</small></div>
+          <div>
+            <div class="dirs"><code>features/editor/</code><code>features/vis/</code></div>
+            <p>
+              The editor (grid, table view, SQL console, palette) and the schema designer (React
+              Flow canvas, outline, inspector, drafts, import/export), each with its own
+              <code>components/</code>, <code>hooks/</code> and <code>lib/</code>.
+            </p>
+          </div>
+        </div>
+        <div class="arrow">▼</div>
+        <div class="layer">
+          <div class="name">Shared components<small>atomic design</small></div>
+          <div>
+            <div class="dirs">
+              <code>components/templates/</code><code>components/organisms/</code
+              ><code>components/molecules/</code><code>components/atoms/</code>
+            </div>
+            <p>
+              The boot screen; the database switcher, dialogs and MCP panels; Pastel Noir pieces
+              (chips, marks, loader, code block), the theme toggle and step badges; shadcn/Radix
+              primitives, the logo and links.
+            </p>
+          </div>
+        </div>
+        <div class="arrow">▼</div>
+        <div class="layer">
+          <div class="name">State &amp; hooks<small>React Query + Zustand</small></div>
+          <div>
+            <div class="dirs"><code>hooks/</code><code>store/</code></div>
+            <p>
+              Query bindings for SQLite and MCP, database actions shared by several screens,
+              workspace tabs, dialogs, saved queries.
+            </p>
+          </div>
+        </div>
+        <div class="arrow">▼</div>
+        <div class="layer">
+          <div class="name">Logic<small>no React</small></div>
+          <div>
+            <div class="dirs">
+              <code>lib/</code><code>utils/</code><code>constants/</code><code>styles/</code>
+            </div>
+            <p>
+              The SQLite client for both builds, SQL and DDL builders, introspection, dumps,
+              platform, storage, router, theme and MCP settings; pure helpers for formatting, grids,
+              import and export; constants and the design tokens.
+            </p>
+          </div>
+        </div>
+        <div class="arrow">▼</div>
+        <div class="layer">
+          <div class="name">Native<small>Rust</small></div>
+          <div>
+            <div class="dirs">
+              <code>src-tauri/</code><code>crates/sequill-core/</code
+              ><code>crates/sequill-mcp/</code>
+            </div>
+            <p>
+              The desktop app's commands and change watcher; the engine (catalog, sessions, schema,
+              filters, DDL, dumps, designs, schemas for other databases); the MCP server, relay and
+              tools.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <h2>Full file tree</h2>
+      <p class="sub">
+        Every tracked file, with what it does (from its own header comment where it has one). Click
+        a folder to open it, or search by name or description. Not shown: generated or ignored
+        folders (<code>node_modules/</code>, <code>dist/</code>, <code>target/</code>,
+        <code>src-tauri/gen/</code>, <code>public/sqlite/</code>).
+      </p>
+      <div class="toolbar">
+        <input
+          id="q"
+          type="search"
+          placeholder="Search files, e.g. relay, drafts, test…"
+          aria-label="Search files"
+        />
+        <button id="expand" type="button">Expand all</button>
+        <button id="collapse" type="button">Collapse all</button>
+        <span class="count" id="count"></span>
+      </div>
+      <div class="tree" id="tree"></div>
+
+      <h2>Where the code is</h2>
+      <p class="sub">Lines of TypeScript, TSX, CSS and Rust per folder (tests included).</p>
+      <div class="bars" id="bars"></div>
+
+      <h2>Largest files</h2>
+      <p class="sub">The ten biggest source files: the places most logic lives.</p>
+      <div class="bars" id="largest"></div>
+
+      <h2>Scripts</h2>
+      <div class="tablewrap">
+        <table class="scripts">
+          <thead>
+            <tr>
+              <th>Command</th>
+              <th>What it does</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>bun run desktop:dev</code></td>
+              <td>The desktop app with hot reload (Tauri around the Vite dev server).</td>
+            </tr>
+            <tr>
+              <td><code>bun run desktop:build</code></td>
+              <td>Release build and installers in <code>target/release/bundle</code>.</td>
+            </tr>
+            <tr>
+              <td><code>bun run dev</code> · <code>build</code> · <code>preview</code></td>
+              <td>
+                The browser build: Vite dev server, a production build in <code>dist/</code>, and a
+                local server for it. Each first copies the SQLite WASM into
+                <code>public/sqlite/</code>.
+              </td>
+            </tr>
+            <tr>
+              <td><code>bun run mcp -- [--data-dir &lt;path&gt;]</code></td>
+              <td>The MCP relay from source (<code>cargo run -p sequill-mcp</code>).</td>
+            </tr>
+            <tr>
+              <td><code>bun run typecheck</code> · <code>lint</code> · <code>format</code></td>
+              <td><code>tsc</code> · ESLint with the React Compiler rules · Prettier.</td>
+            </tr>
+            <tr>
+              <td><code>bun run test</code> · <code>test:rust</code></td>
+              <td>
+                Frontend unit and integration tests (<code>bun test</code>, SQLite in memory) ·
+                <code>cargo test --workspace</code>.
+              </td>
+            </tr>
+            <tr>
+              <td><code>bun run test:e2e</code></td>
+              <td>Playwright in Brave against the browser build (build first).</td>
+            </tr>
+            <tr>
+              <td><code>bun run icons</code></td>
+              <td>Regenerates every icon from <code>src/utils/logo.ts</code>.</td>
+            </tr>
+            <tr>
+              <td><code>bun run changeset</code> · <code>version-packages</code></td>
+              <td>
+                Records a change · bumps the version, writes the changelog and syncs
+                <code>Cargo.toml</code>.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <footer>
+        Generated from a scan of the repository on 24 Nov 2026 (branch
+        <code>feat/schema-designer</code>, commit <code>5420a06</code>).
+      </footer>
+    </div>
+
+    <script>
+      // Folder descriptions.
+      const DIRS = {
+        ".changeset": "Changesets: release notes waiting to be applied",
+        ".github": "GitHub settings",
+        ".github/workflows": "CI checks and the release pipeline",
+        crates: "Rust crates shared by the desktop app and the MCP server",
+        "crates/sequill-core":
+          "The native SQLite engine: catalog, sessions, schema, filters, DDL, dumps, designs",
+        "crates/sequill-core/src": "Engine source",
+        "crates/sequill-mcp": "The MCP server: tools, the app host, and the relay assistants start",
+        "crates/sequill-mcp/src": "MCP server source",
+        "crates/sequill-mcp/src/tools":
+          "What each MCP tool does, as plain functions over the data folder",
+        tests: "Every JavaScript test: Vitest unit and integration, Playwright end to end",
+        "tests/unit": "One function or module at a time, no SQLite (Vitest)",
+        "tests/unit/stress":
+          "Large, seeded random round trips (clipboard, CSV, wire format, type inference)",
+        "tests/integration": "Modules together on a real SQLite (WASM, in memory) (Vitest)",
+        "tests/integration/stress": "Large tables, random filters, big designs, racing saves",
+        "tests/e2e": "Playwright end-to-end tests",
+        "tests/e2e/browser": "The browser build, in Brave",
+        "tests/e2e/desktop":
+          "The compiled desktop app through WebView2: UI, IPC, Rust engine and MCP (Windows)",
+        "tests/helpers": "Shared test code: SQLite sessions, seeded randomness",
+        "tests/fixtures": "Files the tests open and import",
+        public: "Static files served as-is",
+        "public/icons": "Web app icons (generated by bun run icons)",
+        scripts: "Build, version and asset scripts run with Bun",
+        "src-tauri": "The desktop app (Tauri): window, commands, change watcher, icons",
+        "src-tauri/src": "Desktop app source",
+        "src-tauri/capabilities": "What the window may call",
+        "src-tauri/icons": "App icons for every platform (generated by bun run icons)",
+        src: "The React frontend",
+        "src/app": "Entry point, providers, the page switch, app-wide listeners",
+        "src/pages": "One file per route: / and /vis",
+        "src/features": "One folder per page, each with its own components, hooks and logic",
+        "src/features/editor": "The editor at /",
+        "src/features/editor/components": "Editor UI: shell, sidebar, tabs, palette",
+        "src/features/editor/components/grid": "The virtualised data grid",
+        "src/features/editor/components/query": "SQL console (CodeMirror)",
+        "src/features/editor/components/table":
+          "Table tab: toolbar, filters, paging, structure, row inspector",
+        "src/features/vis": "The schema designer at /vis",
+        "src/features/vis/components":
+          "Designer UI: canvas, table cards, outline, inspector, save, import, export",
+        "src/features/vis/hooks": "Designer hooks",
+        "src/features/vis/lib":
+          "Diagram model, draft SQL, stored drafts, layout, colours, dialects",
+        "src/components": "Shared components by atomic level",
+        "src/components/atoms": "Single elements: shadcn/Radix primitives, icons, logo, link",
+        "src/components/molecules": "Small groups with one job: theme toggle, step badge",
+        "src/components/molecules/pastel": "Pastel Noir design-system pieces",
+        "src/components/organisms":
+          "Screen sections shared by both pages: database switcher, MCP panels, dialogs",
+        "src/components/organisms/dialogs": "Dialog host and the dialogs both pages open",
+        "src/components/templates": "Page layouts: the boot screen",
+        "src/hooks": "Shared React hooks",
+        "src/lib": "The SQLite client, platform, storage, router, theme, MCP settings",
+        "src/lib/sqlite":
+          "SQLite for both builds: desktop commands, the browser worker, SQL and DDL builders",
+        "src/store": "Zustand stores",
+        "src/utils": "Pure helpers",
+        "src/utils/data": "Formatting, grid layout, import inference, export, saved queries",
+        "src/constants": "App-wide constants and storage keys",
+        "src/styles": "Global CSS and the design tokens",
+      };
+
+      // [path, lines, description]. Lines 0 = binary or not counted.
+      const FILES = [
+        [".changeset/README.md", 5, "Changesets"],
+        [".changeset/config.json", 13, "Changesets configuration"],
+        [
+          ".changeset/designs-in-catalog.md",
+          5,
+          "Pending release note: Unsaved schema designs now live in Sequill's catalog in the desktop app, so assistants can read and edit them over MCP with the new `get_design` and `set_design` tools…",
+        ],
+        [
+          ".changeset/mcp-while-closed.md",
+          5,
+          "Pending release note: Assistants keep working over MCP while Sequill is closed, or after it closes mid-conversation: `sequill mcp` runs the calls itself on the same data folder, with the sa…",
+        ],
+        [
+          ".changeset/schema-as-saved.md",
+          5,
+          "Pending release note: The schema designer can show the schema as saved, without your unsaved changes, read-only; one click brings your design back.",
+        ],
+        [
+          ".changeset/schema-import-export.md",
+          5,
+          "Pending release note: The schema designer can import a schema from a SQL script for PostgreSQL, MySQL / MariaDB, SQL Server, Oracle or standard SQL, or from a SQLite file, as a new database…",
+        ],
+        [
+          ".changeset/welcome-guide.md",
+          5,
+          "Pending release note: A welcome guide opens the first time Sequill starts: opening or creating a database, browsing and editing data, designing the schema (drafts, import and export) and co…",
+        ],
+        [".gitattributes", 1, "Line endings and diff settings"],
+        [".github/SECURITY.md", 59, "Security policy"],
+        [
+          ".github/workflows/ci.yml",
+          66,
+          "CI on every pull request and push: types, lint, format, unit and Rust tests",
+        ],
+        [
+          ".github/workflows/release.yml",
+          154,
+          "Release: version PR via Changesets, then installers for Windows, macOS and Linux",
+        ],
+        [".gitignore", 55, "Files git ignores"],
+        [".prettierignore", 11, "Files Prettier skips"],
+        [".prettierrc.json", 9, "Prettier settings, with Tailwind class sorting"],
+        ["CHANGELOG.md", 54, "Release notes written by Changesets"],
+        ["Cargo.lock", 0, ""],
+        ["Cargo.toml", 20, "Rust workspace: the core engine, the MCP server and the desktop app"],
+        ["README.md", 275, "Features, setup, scripts, MCP setup and project layout"],
+        [
+          "atomic.config.json",
+          12,
+          "atomic-design plugin config: the component levels and the token file",
+        ],
+        ["bun.lock", 0, "Bun lockfile"],
+        ["components.json", 25, "shadcn/ui config: new primitives land in components/atoms"],
+        [
+          "crates/sequill-core/Cargo.toml",
+          25,
+          "Engine crate: rusqlite, sqlparser, serde (schemars behind a feature)",
+        ],
+        [
+          "crates/sequill-core/src/ddl.rs",
+          541,
+          "Builders for schema changes from structured definitions, with the same rules and messages as the web app's `src/lib/sqlite/ddl.ts`.",
+        ],
+        [
+          "crates/sequill-core/src/design.rs",
+          180,
+          'The schema designer\'s unsaved design (its "draft"): what the user (or an assistant) has designed but not saved to the database yet.',
+        ],
+        ["crates/sequill-core/src/dialects.rs", 690, "Schemas from and for other databases."],
+        [
+          "crates/sequill-core/src/dump.rs",
+          146,
+          "SQL dump in the spirit of the sqlite3 shell's `.dump`.",
+        ],
+        [
+          "crates/sequill-core/src/error.rs",
+          27,
+          "Errors with messages fit to show people: SQLite's own text, without codes or the echoed SQL.",
+        ],
+        [
+          "crates/sequill-core/src/filter.rs",
+          337,
+          "Row filters and search, the same as the editor's filter builder.",
+        ],
+        [
+          "crates/sequill-core/src/lib.rs",
+          29,
+          "Sequill's SQLite engine: the same behavior as the web app's SQLite worker, on real files, shared by the desktop app (`src-tauri`) and the MCP server (`sequill-mcp`).",
+        ],
+        [
+          "crates/sequill-core/src/rows.rs",
+          376,
+          "Reading and changing rows of one table by column name, with the editor's filters.",
+        ],
+        [
+          "crates/sequill-core/src/schema.rs",
+          407,
+          "Reads the schema of an open database through PRAGMA table-valued functions.",
+        ],
+        ["crates/sequill-core/src/session.rs", 571, "Runs SQL against one open database."],
+        [
+          "crates/sequill-core/src/split.rs",
+          88,
+          "Splits a script into statements with SQLite's own `sqlite3_complete`, so strings, comments and CREATE TRIGGER bodies are handled exactly as SQLite does.",
+        ],
+        [
+          "crates/sequill-core/src/store.rs",
+          1651,
+          "The databases Sequill knows: files it keeps in a data directory, and files the user opened from their computer, which are edited where they are (never copied).",
+        ],
+        ["crates/sequill-core/src/value.rs", 257, "One SQLite value, and how it travels as JSON."],
+        ["crates/sequill-mcp/Cargo.toml", 19, "MCP crate: rmcp, tokio and the engine"],
+        [
+          "crates/sequill-mcp/src/cli.rs",
+          118,
+          "Command line for the MCP server, shared by the `sequill-mcp` binary and `sequill mcp`.",
+        ],
+        [
+          "crates/sequill-mcp/src/host.rs",
+          37,
+          "The app's side of MCP: each `sequill mcp` that connects (one per assistant session) gets its own `SequillServer`, which runs the tools on the app's data folder.",
+        ],
+        [
+          "crates/sequill-mcp/src/lib.rs",
+          10,
+          "MCP server for Sequill: lets AI assistants list, read and (when allowed) change the databases the desktop app manages.",
+        ],
+        [
+          "crates/sequill-mcp/src/main.rs",
+          4,
+          "Stand-alone sequill-mcp binary (used by bun run mcp)",
+        ],
+        [
+          "crates/sequill-mcp/src/pipe.rs",
+          206,
+          "The local connection between `sequill mcp` and the running app: a named pipe on Windows, a Unix socket elsewhere.",
+        ],
+        [
+          "crates/sequill-mcp/src/relay.rs",
+          301,
+          "What `sequill mcp` runs for an assistant: an MCP server that passes every tool call on to the running app (`host.rs`), which runs it on the databases it has.",
+        ],
+        [
+          "crates/sequill-mcp/src/server.rs",
+          762,
+          "The MCP server: the tools in `tools/`, described for AI assistants.",
+        ],
+        [
+          "crates/sequill-mcp/src/tools/app.rs",
+          387,
+          "The app around the databases: creating, renaming and deleting databases, saved queries, schema designs, and asking the open app to show a table, a query or the schema.",
+        ],
+        [
+          "crates/sequill-mcp/src/tools/data.rs",
+          177,
+          "Finding, adding, changing and deleting rows, with the editor's filters.",
+        ],
+        [
+          "crates/sequill-mcp/src/tools/mod.rs",
+          468,
+          "What each MCP tool does, as plain functions over the data directory, so they can be tested without a client.",
+        ],
+        [
+          "crates/sequill-mcp/src/tools/schema.rs",
+          217,
+          "Tables, columns, indexes, triggers and views, built from structured definitions with the editor's rules (`sequill_core::ddl`).",
+        ],
+        [
+          "eslint.config.mjs",
+          49,
+          "ESLint: recommended JS/TS rules, React Hooks and the React Compiler checks",
+        ],
+        ["index.html", 34, "The page shell; applies the saved theme before the first paint"],
+        ["package.json", 105, "Scripts and frontend dependencies; holds the app's version"],
+        [
+          "playwright.config.ts",
+          52,
+          "Playwright: runs the e2e tests in Brave against the built site",
+        ],
+        ["public/favicon.ico", 0, ""],
+        ["public/icons/icon-512.png", 0, "Web app icon (generated by bun run icons)"],
+        ["public/logo.svg", 0, "The Sequill mark (generated)"],
+        [
+          "scripts/brave.ts",
+          6,
+          "The installed Brave browser that Playwright drives for e2e tests and screenshot captures.",
+        ],
+        [
+          "scripts/cargo-version.ts",
+          57,
+          "Keeps the Rust workspace on the same version as package.json, which Changesets bumps.",
+        ],
+        [
+          "scripts/copy-sqlite-wasm.ts",
+          18,
+          "Copies the SQLite WASM build into public/sqlite so the worker can load it at runtime.",
+        ],
+        [
+          "scripts/generate-icons.ts",
+          33,
+          "Renders the Sequill logo (src/utils/logo.ts) into the icons the app ships: public/logo.svg and public/favicon.ico for the page, and public/icons/icon-512.png, the sour…",
+        ],
+        ["scripts/ico.ts", 44, "Packs PNG images into one .ico file."],
+        [
+          "scripts/sync-cargo-version.ts",
+          40,
+          "Copies package.json's version (bumped by `changeset version`) into Cargo.toml's [workspace.package] and the workspace crates in Cargo.lock.",
+        ],
+        ["skills-lock.json", 11, "Versions of the agent skills installed for this repo"],
+        [
+          "src-tauri/Cargo.toml",
+          24,
+          "Desktop app crate: Tauri, the dialog plugin, the engine and the MCP server",
+        ],
+        ["src-tauri/build.rs", 3, "Tauri's build step"],
+        [
+          "src-tauri/capabilities/default.json",
+          7,
+          "What the window may call: the app's commands and Tauri core",
+        ],
+        ["src-tauri/icons/128x128.png", 0, "App icon (generated by bun run icons)"],
+        ["src-tauri/icons/128x128@2x.png", 0, "App icon (generated by bun run icons)"],
+        ["src-tauri/icons/32x32.png", 0, "App icon (generated by bun run icons)"],
+        ["src-tauri/icons/64x64.png", 0, "App icon (generated by bun run icons)"],
+        ["src-tauri/icons/Square107x107Logo.png", 0, "App icon (generated by bun run icons)"],
+        ["src-tauri/icons/Square142x142Logo.png", 0, "App icon (generated by bun run icons)"],
+        ["src-tauri/icons/Square150x150Logo.png", 0, "App icon (generated by bun run icons)"],
+        ["src-tauri/icons/Square284x284Logo.png", 0, "App icon (generated by bun run icons)"],
+        ["src-tauri/icons/Square30x30Logo.png", 0, "App icon (generated by bun run icons)"],
+        ["src-tauri/icons/Square310x310Logo.png", 0, "App icon (generated by bun run icons)"],
+        ["src-tauri/icons/Square44x44Logo.png", 0, "App icon (generated by bun run icons)"],
+        ["src-tauri/icons/Square71x71Logo.png", 0, "App icon (generated by bun run icons)"],
+        ["src-tauri/icons/Square89x89Logo.png", 0, "App icon (generated by bun run icons)"],
+        ["src-tauri/icons/StoreLogo.png", 0, "App icon (generated by bun run icons)"],
+        ["src-tauri/icons/icon.icns", 0, "App icon (generated by bun run icons)"],
+        ["src-tauri/icons/icon.ico", 0, "App icon (generated by bun run icons)"],
+        ["src-tauri/icons/icon.png", 0, "App icon (generated by bun run icons)"],
+        [
+          "src-tauri/src/commands.rs",
+          403,
+          "The SQLite API the web UI calls, one command per method of the browser build's worker (`src/lib/sqlite/worker.ts`).",
+        ],
+        [
+          "src-tauri/src/main.rs",
+          87,
+          "Desktop app entry: runs `sequill mcp` when asked to, otherwise opens the window and starts the change watcher and the MCP host",
+        ],
+        [
+          "src-tauri/src/watch.rs",
+          60,
+          "Tells the UI when another process (the MCP server, an assistant) changed the databases, so open grids and lists refresh without a reload, and hands it the server's req…",
+        ],
+        ["src-tauri/tauri.conf.json", 46, "Tauri config: app id, window, bundle targets, dev URL"],
+        [
+          "src/app/app-providers.tsx",
+          28,
+          "Providers for pages that talk to SQLite (editor, visualizer).",
+        ],
+        [
+          "src/app/app.tsx",
+          26,
+          "Shows the page for the current path; unknown paths show the editor.",
+        ],
+        [
+          "src/app/external-changes.tsx",
+          31,
+          "Refreshes lists, grids, schemas and saved queries when something outside the app (an AI assistant over MCP) changes the databases.",
+        ],
+        ["src/app/main.tsx", 24, "Entry point: fonts, global CSS, then renders the app into #root"],
+        ["src/app/mcp-requests.tsx", 32, "Listens for the MCP server's `show_in_app` requests."],
+        ["src/app/providers.tsx", 13, "App-wide providers."],
+        [
+          "src/components/atoms/alert-dialog.tsx",
+          181,
+          "shadcn/ui alert dialog primitive (Radix), styled with the tokens",
+        ],
+        [
+          "src/components/atoms/badge.tsx",
+          44,
+          "shadcn/ui badge primitive (Radix), styled with the tokens",
+        ],
+        [
+          "src/components/atoms/button.tsx",
+          66,
+          "shadcn/ui button primitive (Radix), styled with the tokens",
+        ],
+        [
+          "src/components/atoms/checkbox.tsx",
+          26,
+          "shadcn/ui checkbox primitive (Radix), styled with the tokens",
+        ],
+        [
+          "src/components/atoms/command.tsx",
+          178,
+          "shadcn/ui command primitive (Radix), styled with the tokens",
+        ],
+        [
+          "src/components/atoms/context-menu.tsx",
+          244,
+          "shadcn/ui context menu primitive (Radix), styled with the tokens",
+        ],
+        [
+          "src/components/atoms/dialog.tsx",
+          143,
+          "shadcn/ui dialog primitive (Radix), styled with the tokens",
+        ],
+        [
+          "src/components/atoms/dropdown-menu.tsx",
+          247,
+          "shadcn/ui dropdown menu primitive (Radix), styled with the tokens",
+        ],
+        [
+          "src/components/atoms/icons.tsx",
+          187,
+          "shadcn/ui icons primitive (Radix), styled with the tokens",
+        ],
+        [
+          "src/components/atoms/input-group.tsx",
+          142,
+          "shadcn/ui input group primitive (Radix), styled with the tokens",
+        ],
+        [
+          "src/components/atoms/input.tsx",
+          18,
+          "shadcn/ui input primitive (Radix), styled with the tokens",
+        ],
+        [
+          "src/components/atoms/kbd.tsx",
+          26,
+          "shadcn/ui kbd primitive (Radix), styled with the tokens",
+        ],
+        [
+          "src/components/atoms/label.tsx",
+          18,
+          "shadcn/ui label primitive (Radix), styled with the tokens",
+        ],
+        ["src/components/atoms/link.tsx", 13, "An anchor to a page of the app."],
+        [
+          "src/components/atoms/popover.tsx",
+          71,
+          "shadcn/ui popover primitive (Radix), styled with the tokens",
+        ],
+        [
+          "src/components/atoms/responsive-dialog.tsx",
+          115,
+          "shadcn/ui responsive dialog primitive (Radix), styled with the tokens",
+        ],
+        [
+          "src/components/atoms/scroll-strip.tsx",
+          98,
+          "A single row that scrolls sideways when its items don't fit: no scrollbar, but the wheel, a mouse drag and touch all slide it, and ‹ › arrows appear while items are hi…",
+        ],
+        [
+          "src/components/atoms/select.tsx",
+          182,
+          "shadcn/ui select primitive (Radix), styled with the tokens",
+        ],
+        [
+          "src/components/atoms/sheet.tsx",
+          128,
+          "shadcn/ui sheet primitive (Radix), styled with the tokens",
+        ],
+        [
+          "src/components/atoms/skeleton.tsx",
+          13,
+          "shadcn/ui skeleton primitive (Radix), styled with the tokens",
+        ],
+        [
+          "src/components/atoms/sonner.tsx",
+          37,
+          "shadcn/ui sonner primitive (Radix), styled with the tokens",
+        ],
+        [
+          "src/components/atoms/switch.tsx",
+          30,
+          "shadcn/ui switch primitive (Radix), styled with the tokens",
+        ],
+        [
+          "src/components/atoms/tabs.tsx",
+          77,
+          "shadcn/ui tabs primitive (Radix), styled with the tokens",
+        ],
+        [
+          "src/components/atoms/textarea.tsx",
+          17,
+          "shadcn/ui textarea primitive (Radix), styled with the tokens",
+        ],
+        [
+          "src/components/atoms/toggle-group.tsx",
+          84,
+          "shadcn/ui toggle group primitive (Radix), styled with the tokens",
+        ],
+        [
+          "src/components/atoms/toggle.tsx",
+          43,
+          "shadcn/ui toggle primitive (Radix), styled with the tokens",
+        ],
+        [
+          "src/components/atoms/tooltip.tsx",
+          50,
+          "shadcn/ui tooltip primitive (Radix), styled with the tokens",
+        ],
+        [
+          "src/components/molecules/pastel/annotation.tsx",
+          72,
+          "A single hand-drawn stroke that draws on when it scrolls into view.",
+        ],
+        [
+          "src/components/molecules/pastel/code-block.tsx",
+          149,
+          "Editor window for code on screen.",
+        ],
+        [
+          "src/components/molecules/pastel/loader.tsx",
+          79,
+          "Branded loader: the hand-drawn circle keeps re-drawing itself.",
+        ],
+        [
+          "src/components/molecules/pastel/marks.ts",
+          39,
+          "Hand-drawn marks from the design system (viewBox, path data).",
+        ],
+        ["src/components/molecules/step-number.tsx", 16, "A number in a circle, for steps."],
+        [
+          "src/components/molecules/theme-toggle.tsx",
+          24,
+          "One button that switches between dark and light.",
+        ],
+        [
+          "src/components/organisms/database-switcher.tsx",
+          206,
+          "The databases saved here (browser or computer) and what you can do with them.",
+        ],
+        [
+          "src/components/organisms/dialogs/column-fields.tsx",
+          374,
+          "Editor for one column definition.",
+        ],
+        [
+          "src/components/organisms/dialogs/dialog-host.tsx",
+          175,
+          "Renders whichever dialog is open (one at a time); heavy ones load on first use; opens the first-run guide",
+        ],
+        [
+          "src/components/organisms/dialogs/guide-dialog.tsx",
+          89,
+          "What the app does and how its parts fit together; shown on first start and from the palette.",
+        ],
+        [
+          "src/components/organisms/dialogs/import-dialog.tsx",
+          420,
+          "CSV, TSV and JSON import: type detection, column mapping, new or existing table",
+        ],
+        [
+          "src/components/organisms/dialogs/mcp-dialog.tsx",
+          281,
+          "Explains MCP, holds its two switches and shows how to connect an assistant.",
+        ],
+        [
+          "src/components/organisms/dialogs/schema-dialogs.tsx",
+          369,
+          "Create table, add column and create index dialogs, each previewing its SQL",
+        ],
+        [
+          "src/components/organisms/dialogs/simple-dialogs.tsx",
+          297,
+          "Renders statements with parameters inlined, for previews only (execution stays parameterised).",
+        ],
+        [
+          "src/components/organisms/mcp-activity.tsx",
+          275,
+          "What assistants did over MCP: the history panel and the sidebar activity dot",
+        ],
+        [
+          "src/components/organisms/mcp-button.tsx",
+          53,
+          "Shows what AI assistants may do with the databases and opens the MCP guide.",
+        ],
+        [
+          "src/components/organisms/storage-handoff.tsx",
+          89,
+          "Only one window can hold the database files (the installed app and a browser tab of the site count as two).",
+        ],
+        [
+          "src/components/templates/app-boot.tsx",
+          101,
+          "Boots SQLite (worker + wasm + OPFS) and downloads a page's UI in parallel, showing each stage.",
+        ],
+        ["src/constants/index.ts", 81, "App-wide constants."],
+        [
+          "src/features/editor/components/command-palette.tsx",
+          184,
+          "Jump to… (Ctrl+K): tables, saved queries, actions, databases, theme, the guide",
+        ],
+        [
+          "src/features/editor/components/editor-shell.tsx",
+          205,
+          "The editor page: sidebar, tab bar, the open tab (table or query), palette and dialogs",
+        ],
+        [
+          "src/features/editor/components/export-menu.tsx",
+          84,
+          "Export a table, filtered view, selection or result as CSV, JSON or SQL INSERTs",
+        ],
+        [
+          "src/features/editor/components/grid/cell-value.tsx",
+          44,
+          "How one value looks in a grid cell.",
+        ],
+        [
+          "src/features/editor/components/grid/data-grid.tsx",
+          594,
+          "The virtualised data grid: cells, selection, inline edits, paste, column resize and reorder",
+        ],
+        [
+          "src/features/editor/components/grid/grid-header.tsx",
+          210,
+          "Grid column headers: sort, resize, pin, hide and reorder",
+        ],
+        [
+          "src/features/editor/components/query/editor-theme.ts",
+          57,
+          "CodeMirror theme built from Pastel Noir tokens, so it follows light and dark mode.",
+        ],
+        [
+          "src/features/editor/components/query/query-console.tsx",
+          324,
+          "SQL console: CodeMirror editor, run script or selection, results, EXPLAIN, history",
+        ],
+        [
+          "src/features/editor/components/sidebar.tsx",
+          476,
+          "Editor sidebar: database menu, tables, views, saved queries and assistant activity",
+        ],
+        [
+          "src/features/editor/components/tab-bar.tsx",
+          195,
+          "Open tabs (tables and queries) and the top bar's MCP and history buttons",
+        ],
+        [
+          "src/features/editor/components/table/columns-menu.tsx",
+          64,
+          "Menu to show, hide and pin a table's columns",
+        ],
+        [
+          "src/features/editor/components/table/filter-builder.tsx",
+          198,
+          "Popover that edits the table's filters; changes apply on \"Apply\" so typing doesn't run queries.",
+        ],
+        [
+          "src/features/editor/components/table/pagination.tsx",
+          93,
+          "Page size and page buttons under the grid",
+        ],
+        [
+          "src/features/editor/components/table/row-inspector.tsx",
+          349,
+          "Side panel for one row: every value, JSON formatting, BLOBs, foreign-key links",
+        ],
+        [
+          "src/features/editor/components/table/structure-view.tsx",
+          313,
+          "A table's columns, keys, indexes and triggers, with schema actions",
+        ],
+        [
+          "src/features/editor/components/table/table-view.tsx",
+          527,
+          "A table tab: toolbar, filters, search, the grid and paging",
+        ],
+        ["src/features/editor/components/welcome.tsx", 106, "Shown when no database is open."],
+        [
+          "src/features/vis/components/change-marks.tsx",
+          72,
+          "The icon before a column name: deleted, primary key or foreign key.",
+        ],
+        [
+          "src/features/vis/components/color-picker.tsx",
+          135,
+          'Preset pastels, "none" and a custom color input, as one radio group.',
+        ],
+        [
+          "src/features/vis/components/column-editor.tsx",
+          209,
+          "Column editing shared by the outline and the table cards (popover, type badge)",
+        ],
+        [
+          "src/features/vis/components/designer.tsx",
+          744,
+          "The schema designer: React Flow canvas, toolbar, outline, inspector, save, export and the as-saved view",
+        ],
+        [
+          "src/features/vis/components/export-schema-menu.tsx",
+          53,
+          "Downloads the design's schema as CREATE statements for another database.",
+        ],
+        [
+          "src/features/vis/components/import-schema-dialog.tsx",
+          127,
+          "Makes a new database from another database's schema: a SQLite file or a SQL script for PostgreSQL, MySQL and others.",
+        ],
+        [
+          "src/features/vis/components/inspector.tsx",
+          296,
+          "Details for the selected table or relationship; renders nothing when nothing is selected.",
+        ],
+        [
+          "src/features/vis/components/save-as-dialog.tsx",
+          115,
+          "Creates a separate database from the current schema plus the design; the source is untouched.",
+        ],
+        [
+          "src/features/vis/components/save-menu.tsx",
+          100,
+          'The other save choices, beside the header\'s "Unsaved" badge (a click on the badge reviews a save to the open database).',
+        ],
+        [
+          "src/features/vis/components/schema-outline.tsx",
+          436,
+          "Left panel: every table and view with its columns and types, and where they are edited.",
+        ],
+        [
+          "src/features/vis/components/table-node.tsx",
+          166,
+          "One table on the diagram: header plus one row per column, each with connection handles.",
+        ],
+        [
+          "src/features/vis/components/unsaved-badge.tsx",
+          57,
+          "Header badge for the design's save state; clicking it reviews a save to the open database.",
+        ],
+        [
+          "src/features/vis/components/vis-shell.tsx",
+          189,
+          "The schema page: header, database menu, schema import, unsaved-design guard and the designer",
+        ],
+        [
+          "src/features/vis/components/vis.css",
+          55,
+          "React Flow themed from Pastel Noir tokens (follows light and dark mode).",
+        ],
+        [
+          "src/features/vis/hooks/use-design-check.ts",
+          31,
+          "Runs the design's SQL on a copy of the database's structure (no rows) as the person edits, so SQLite's own errors show up before anything touches the database.",
+        ],
+        [
+          "src/features/vis/lib/colors.ts",
+          76,
+          "Table colors on the schema diagram: one of the design system's pastels, or a custom hex.",
+        ],
+        [
+          "src/features/vis/lib/dialects.ts",
+          25,
+          "Databases whose schemas the designer reads and writes (desktop app).",
+        ],
+        [
+          "src/features/vis/lib/drafts.ts",
+          162,
+          'Unsaved schema designs, one per database id (or "blank"), until the user saves them into a database or discards them.',
+        ],
+        [
+          "src/features/vis/lib/layout.ts",
+          69,
+          "Automatic left-to-right layout for the schema diagram (dagre).",
+        ],
+        [
+          "src/features/vis/lib/model.ts",
+          949,
+          "Schema visualizer model: turns a database schema plus the user's draft design into diagram tables and relationship edges, and the draft into SQL.",
+        ],
+        [
+          "src/hooks/use-copy.ts",
+          26,
+          "Copies text to the clipboard and reports `copied` for a moment afterwards.",
+        ],
+        [
+          "src/hooks/use-db-actions.ts",
+          229,
+          "Database-level actions shared by the sidebar, welcome screen, drop zone and command palette.",
+        ],
+        ["src/hooks/use-db.ts", 162, "React Query bindings for the SQLite worker."],
+        [
+          "src/hooks/use-horizontal-scroll.ts",
+          98,
+          "Makes a sideways-scrolling strip usable with a mouse as well as touch: the vertical wheel scrolls it sideways, a mouse drag slides it (without firing a click), and `ca…",
+        ],
+        [
+          "src/hooks/use-mcp.ts",
+          81,
+          "React Query bindings for the MCP switches and history (desktop app only).",
+        ],
+        ["src/hooks/use-mobile.ts", 20, "Phone-width check via useSyncExternalStore"],
+        [
+          "src/hooks/use-now.ts",
+          14,
+          "The current time, updated every 30 seconds, for showing how long ago things happened.",
+        ],
+        [
+          "src/hooks/use-saved-queries.ts",
+          63,
+          "Saving, renaming and deleting saved queries, keeping open tabs in step.",
+        ],
+        [
+          "src/lib/lazy-component.tsx",
+          20,
+          "A component whose code downloads the first time it renders, showing `fallback` meanwhile.",
+        ],
+        [
+          "src/lib/mcp.ts",
+          368,
+          "Settings that connect an AI assistant to the desktop app's MCP server, and its requests.",
+        ],
+        [
+          "src/lib/motion-features.ts",
+          2,
+          "Loaded on demand by <LazyMotion>, so the animation engine stays out of the first-load bundle.",
+        ],
+        [
+          "src/lib/motion.ts",
+          36,
+          "Pastel Noir motion tokens for the `motion` library (seconds and bezier arrays).",
+        ],
+        [
+          "src/lib/platform.ts",
+          12,
+          "Which build is running: the website / installed PWA, or the Tauri desktop app.",
+        ],
+        ["src/lib/router.ts", 55, "Client-side routing for the app's pages on the History API."],
+        [
+          "src/lib/sqlite/cell-codec.ts",
+          34,
+          "SQLite values as JSON for the desktop app's commands.",
+        ],
+        ["src/lib/sqlite/client.ts", 72, "The pages' handle to SQLite."],
+        ["src/lib/sqlite/ddl.ts", 159, "Builders for schema changes."],
+        [
+          "src/lib/sqlite/desktop.ts",
+          169,
+          "The SQLite API backed by the desktop app's native engine (Tauri commands in `src-tauri/src/commands.rs`) instead of the browser worker.",
+        ],
+        ["src/lib/sqlite/dump.ts", 57, "SQL dump in the spirit of the sqlite3 shell's `.dump`."],
+        [
+          "src/lib/sqlite/errors.ts",
+          6,
+          "Readable text for an error from SQLite, the worker or anywhere else.",
+        ],
+        [
+          "src/lib/sqlite/highlight.ts",
+          40,
+          "Tiny SQL tokenizer for static code previews (the console uses CodeMirror).",
+        ],
+        [
+          "src/lib/sqlite/introspect.ts",
+          140,
+          "Reads the schema of the open database through PRAGMA table-valued functions.",
+        ],
+        [
+          "src/lib/sqlite/sample.ts",
+          101,
+          "Seed script for the built-in sample database: a small shop with every SQLite feature the editor shows.",
+        ],
+        ["src/lib/sqlite/session.ts", 263, "Runs SQL against one open database."],
+        ["src/lib/sqlite/split.ts", 27, "Splits a script into statements."],
+        ["src/lib/sqlite/sql.ts", 301, "Pure SQL builders."],
+        ["src/types/lib/sqlite/types.ts", 133, "Types shared by the SQLite worker and the UI."],
+        [
+          "src/lib/sqlite/worker.ts",
+          493,
+          "The SQLite Web Worker: WASM, OPFS SAHPool VFS, catalog, handing files between windows, Comlink API",
+        ],
+        ["src/lib/storage.ts", 30, "localStorage for per-viewer conveniences (layouts, history)."],
+        ["src/lib/theme.ts", 80, "Light and dark themes."],
+        ["src/pages/editor-page.tsx", 8, "The / page: boots SQLite and lazy-loads the editor"],
+        [
+          "src/pages/vis-page.tsx",
+          7,
+          "The /vis page: boots SQLite and lazy-loads the schema designer",
+        ],
+        ["src/store/dialogs.ts", 43, "Which editor dialog is open."],
+        ["src/store/saved-queries.ts", 120, "Saved SQL queries, shared by every database."],
+        [
+          "src/store/workspace.ts",
+          253,
+          "Editor UI state: active database, open tabs and their view settings.",
+        ],
+        [
+          "src/styles/globals.css",
+          477,
+          "Design tokens (Pastel Noir colours, radii, motion) for light and dark, Tailwind theme, base styles",
+        ],
+        ["src/utils/data/export.ts", 83, "Serialises query results for download."],
+        ["src/utils/data/format.ts", 102, "Display helpers for SQLite values."],
+        [
+          "src/utils/data/grid.ts",
+          128,
+          "Pure helpers behind the data grid: column layout and clipboard text.",
+        ],
+        [
+          "src/utils/data/import.ts",
+          101,
+          "Turns parsed CSV/JSON into typed columns and rows ready for INSERT.",
+        ],
+        [
+          "src/utils/data/saved-queries.ts",
+          44,
+          "Saved SQL queries: the stored shape and the pure helpers around it.",
+        ],
+        [
+          "src/utils/highlight-code.ts",
+          89,
+          "Syntax highlighting for static code previews: Prism for config files and shell, our own for SQL.",
+        ],
+        [
+          "src/utils/index.ts",
+          4,
+          "A short random id for client-side records (tabs, saved queries).",
+        ],
+        [
+          "src/utils/logo.ts",
+          77,
+          "The Sequill brand: the mark (a pen nib whose top is stacked database disks, sequel and quill) and the block wordmark, in Pastel Noir colours on the near-black ground.",
+        ],
+        ["tests/e2e/browser/editor.spec.ts", 275, "Tests for editor"],
+        ["tests/e2e/browser/guide.spec.ts", 25, "Tests for guide"],
+        ["tests/e2e/browser/mobile.spec.ts", 94, "Tests for mobile"],
+        [
+          "tests/e2e/browser/stress.spec.ts",
+          84,
+          "Stress, end to end in the browser build: large tables, large imports and a large schema, driven through the UI exactly as a person would.",
+        ],
+        ["tests/e2e/browser/vis.spec.ts", 353, "Tests for vis"],
+        ["tests/e2e/browser/windows.spec.ts", 47, "Tests for windows"],
+        [
+          "tests/e2e/desktop/app.spec.ts",
+          186,
+          "The real desktop app end to end: the React UI, Tauri's IPC, the Rust engine on real files, and the MCP server an assistant starts.",
+        ],
+        [
+          "tests/e2e/desktop/app.ts",
+          209,
+          "The real desktop app under Playwright, without WebDriver: the debug build is started with its WebView2 listening for the Chrome DevTools Protocol, and Playwright attac…",
+        ],
+        ["tests/e2e/helpers.ts", 57, "Opens the editor and waits for SQLite to finish booting."],
+        ["tests/fixtures/notes.sqlite", 0, "Fixture the e2e tests open or import"],
+        ["tests/fixtures/people.csv", 0, "Fixture the e2e tests open or import"],
+        [
+          "tests/helpers/random.ts",
+          61,
+          "Seeded randomness for stress tests: the same seed gives the same inputs, so a failure can be replayed.",
+        ],
+        [
+          "tests/helpers/sqlite.ts",
+          32,
+          "Test helpers: SQLite sessions and database files (Node build of sqlite-wasm, no OPFS).",
+        ],
+        ["tests/integration/sqlite/sample.test.ts", 24, "Tests for sample"],
+        ["tests/integration/sqlite/session.test.ts", 267, "Tests for session"],
+        ["tests/integration/sqlite/sql.test.ts", 176, "Tests for sql"],
+        [
+          "tests/integration/stress/designer.stress.test.ts",
+          111,
+          "Stress: a large schema design (renames, dropped and changed columns that force table rebuilds, added columns, new tables) built through the designer's model and saved…",
+        ],
+        [
+          "tests/integration/stress/drafts.stress.test.ts",
+          76,
+          "Stress: the designer and an assistant saving the same design at once, 2,000 times, against a fake catalog with the real versioning rules.",
+        ],
+        [
+          "tests/integration/stress/sqlite.stress.test.ts",
+          200,
+          "Stress: the editor's SQL on a real SQLite (WASM, in memory) with tens of thousands of rows, hostile identifiers and seeded random filters, checked against plain-JS ans…",
+        ],
+        ["tests/integration/vis/drafts.test.ts", 87, "Tests for drafts"],
+        ["tests/integration/vis/model.test.ts", 648, "Tests for model"],
+        ["tests/unit/lib/mcp.test.ts", 160, "Tests for mcp"],
+        ["tests/unit/lib/router.test.ts", 27, "Tests for router"],
+        ["tests/unit/lib/theme.test.ts", 16, "Tests for theme"],
+        ["tests/unit/scripts/cargo-version.test.ts", 86, "Tests for cargo-version"],
+        ["tests/unit/scripts/ico.test.ts", 30, "Tests for ico"],
+        ["tests/unit/sqlite/cell-codec.test.ts", 36, "Tests for cell-codec"],
+        ["tests/unit/store/workspace.test.ts", 30, "Tests for workspace"],
+        [
+          "tests/unit/stress/round-trips.stress.test.ts",
+          72,
+          "Stress: data that leaves the app and comes back (clipboard TSV, CSV export, the desktop wire format, import type inference) at scale, with seeded random nasty text.",
+        ],
+        ["tests/unit/utils/data.test.ts", 108, "Tests for data"],
+        ["tests/unit/utils/grid.test.ts", 100, "Tests for grid"],
+        ["tests/unit/utils/highlight-code.test.ts", 35, "Tests for highlight-code"],
+        ["tests/unit/utils/logo.test.ts", 35, "Tests for logo"],
+        ["tests/unit/utils/saved-queries.test.ts", 55, "Tests for saved-queries"],
+        ["tests/unit/vis/colors.test.ts", 56, "Tests for colors"],
+        ["tsconfig.json", 23, "TypeScript config and the @/ path alias"],
+        [
+          "vite.config.ts",
+          25,
+          "Vite: React with the React Compiler, Tailwind, the @/ alias, the dev port",
+        ],
+        [
+          "vitest.config.mts",
+          32,
+          "Vitest: the unit and integration test projects and the @/ alias",
+        ],
+      ];
+
+      const esc = (s) =>
+        s.replace(
+          /[&<>"']/g,
+          (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+        );
+
+      function tagsFor(path, lines) {
+        const t = [];
+        if (/\.(test|spec)\.tsx?$/.test(path)) t.push(["test", "test"]);
+        else if (/\.css$/.test(path)) t.push(["css", "css"]);
+        else if (/\.(png|ico|webp|webm|svg|sqlite|csv)$/.test(path)) t.push(["asset", "asset"]);
+        else if (
+          /(\.json|\.mjs|rc\.json|\.gitignore|\.gitattributes|\.prettierignore|config\.ts|bun\.lock)$/.test(
+            path,
+          ) &&
+          !path.startsWith(".claude/skills")
+        )
+          t.push(["cfg", "config"]);
+        if (lines >= 400) t.push(["big", "large"]);
+        return t;
+      }
+
+      function buildTree() {
+        const root = { name: "", path: "", dirs: new Map(), files: [] };
+        for (const [path, lines, desc] of FILES) {
+          const parts = path.split("/");
+          let node = root;
+          for (let i = 0; i < parts.length - 1; i++) {
+            const p = parts.slice(0, i + 1).join("/");
+            if (!node.dirs.has(parts[i]))
+              node.dirs.set(parts[i], { name: parts[i], path: p, dirs: new Map(), files: [] });
+            node = node.dirs.get(parts[i]);
+          }
+          node.files.push({ name: parts.at(-1), path, lines, desc });
+        }
+        return root;
+      }
+
+      function totals(node) {
+        let files = node.files.length,
+          lines = node.files.reduce((a, f) => a + f.lines, 0);
+        for (const d of node.dirs.values()) {
+          const t = totals(d);
+          files += t.files;
+          lines += t.lines;
+        }
+        node.total = { files, lines };
+        return node.total;
+      }
+
+      function hl(text, q) {
+        const e = esc(text);
+        if (!q) return e;
+        const i = text.toLowerCase().indexOf(q);
+        if (i < 0) return e;
+        return (
+          esc(text.slice(0, i)) +
+          "<mark>" +
+          esc(text.slice(i, i + q.length)) +
+          "</mark>" +
+          esc(text.slice(i + q.length))
+        );
+      }
+
+      function render(node, q, open) {
+        let html = "";
+        const dirs = [...node.dirs.values()].sort((a, b) => a.name.localeCompare(b.name));
+        for (const d of dirs) {
+          const inner = render(d, q, open);
+          if (q && !inner && !d.path.toLowerCase().includes(q)) continue;
+          const desc = DIRS[d.path] || "";
+          const isOpen = q ? true : open.has(d.path);
+          html += `<details data-path="${esc(d.path)}"${isOpen ? " open" : ""}><summary><span class="caret">▸</span><span class="dname">${hl(d.name, q)}/</span><span class="ddesc">${hl(desc, q)}</span><span class="meta">${d.total.files} files${d.total.lines ? " · " + d.total.lines.toLocaleString() + " lines" : ""}</span></summary>${inner}</details>`;
+        }
+        const files = [...node.files].sort((a, b) => a.name.localeCompare(b.name));
+        for (const f of files) {
+          if (q && !f.path.toLowerCase().includes(q) && !f.desc.toLowerCase().includes(q)) continue;
+          const tags = tagsFor(f.path, f.lines)
+            .map(([c, l]) => `<span class="tag ${c}">${l}</span>`)
+            .join("");
+          html += `<div class="file"><span class="fname">${hl(f.name, q)}${tags}</span><span class="fdesc">${hl(f.desc, q)}</span><span class="lines">${f.lines ? f.lines + " ln" : ""}</span></div>`;
+        }
+        return html;
+      }
+
+      const tree = buildTree();
+      totals(tree);
+      const treeEl = document.getElementById("tree");
+      const qEl = document.getElementById("q");
+      const countEl = document.getElementById("count");
+      const DEFAULT_OPEN = new Set(["src", "src/components", "src/features", "crates"]);
+      let openSet = new Set(DEFAULT_OPEN);
+
+      function draw() {
+        const q = qEl.value.trim().toLowerCase();
+        treeEl.innerHTML =
+          render(tree, q, openSet) ||
+          `<p style="padding:12px;color:var(--ink-3)">No files match.</p>`;
+        const n = q
+          ? FILES.filter(([p, , d]) => p.toLowerCase().includes(q) || d.toLowerCase().includes(q))
+              .length
+          : FILES.length;
+        countEl.textContent = q ? `${n} of ${FILES.length} files` : `${FILES.length} files`;
+      }
+      treeEl.addEventListener(
+        "toggle",
+        (e) => {
+          if (qEl.value.trim()) return;
+          const p = e.target.dataset && e.target.dataset.path;
+          if (!p) return;
+          e.target.open ? openSet.add(p) : openSet.delete(p);
+        },
+        true,
+      );
+      qEl.addEventListener("input", draw);
+      document.getElementById("expand").addEventListener("click", () => {
+        qEl.value = "";
+        openSet = new Set(
+          FILES.flatMap(([p]) =>
+            p
+              .split("/")
+              .slice(0, -1)
+              .map((_, i, a) => a.slice(0, i + 1).join("/")),
+          ),
+        );
+        draw();
+      });
+      document.getElementById("collapse").addEventListener("click", () => {
+        qEl.value = "";
+        openSet = new Set();
+        draw();
+      });
+      draw();
+
+      // Stats
+      const src = FILES.filter(([p]) => p.startsWith("src/"));
+      const srcLines = src.reduce((a, [, l]) => a + l, 0);
+      const tests = FILES.filter(([p]) => /\.(test|spec)\.tsx?$/.test(p));
+      const comps = FILES.filter(([p]) => /^src\/.*\.tsx$/.test(p) && !/\.test\./.test(p));
+      const rust = FILES.filter(([p]) => /\.rs$/.test(p));
+      document.getElementById("stats").innerHTML = [
+        [FILES.length, "files"],
+        [src.length, "files in src/"],
+        [srcLines.toLocaleString(), "lines in src/"],
+        [rust.reduce((a, [, l]) => a + l, 0).toLocaleString(), "lines of Rust"],
+        [comps.length, "React components (.tsx)"],
+        [tests.length, "test files (unit + e2e)"],
+        [2, "pages: / · /vis"],
+      ]
+        .map(([b, s]) => `<div class="stat"><b>${b}</b><span>${s}</span></div>`)
+        .join("");
+
+      // Folder bars
+      function barRows(rows, color) {
+        const max = Math.max(...rows.map((r) => r[1]));
+        return rows
+          .map(
+            ([l, n]) =>
+              `<div class="bar"><span class="lbl">${esc(l)}</span><span class="track"><span class="fill" style="width:${((n / max) * 100).toFixed(1)}%;background:${color}"></span></span><span class="n">${n.toLocaleString()}</span></div>`,
+          )
+          .join("");
+      }
+      const byDir = new Map();
+      for (const [p, l] of FILES.filter(
+        ([p]) => /\.(tsx?|css|rs)$/.test(p) && /^(src|crates|src-tauri)\//.test(p),
+      )) {
+        const parts = p.split("/");
+        const key =
+          parts.length > 3 ? parts.slice(0, 3).join("/") + "/" : parts.slice(0, 2).join("/") + "/";
+        byDir.set(key, (byDir.get(key) || 0) + l);
+      }
+      document.getElementById("bars").innerHTML = barRows(
+        [...byDir].filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]),
+        "var(--sky)",
+      );
+      document.getElementById("largest").innerHTML = barRows(
+        [...FILES]
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 10)
+          .map(([p, l]) => [p.replace(/^src\//, ""), l]),
+        "var(--peach)",
+      );
+    </script>
+  </body>
+</html>

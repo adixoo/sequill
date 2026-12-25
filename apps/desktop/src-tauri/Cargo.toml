@@ -1,0 +1,33 @@
+[package]
+name = "sequill-desktop"
+description = "Sequill desktop app: the web UI on native SQLite, with an MCP server"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+default-run = "sequill"
+
+[[bin]]
+name = "sequill"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2.7", features = [] }
+
+[dependencies]
+sequill-core.workspace = true
+sequill-mcp.workspace = true
+serde.workspace = true
+serde_json = { workspace = true, features = ["preserve_order"] }
+dirs.workspace = true
+tauri = { version = "2.12", features = [] }
+percent-encoding = "2"
+tauri-plugin-dialog = "2"
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[target."cfg(windows)".dependencies]
+# The same versions Tauri uses, for reading a dropped file's path (src/file_drop.rs).
+webview2-com = "0.39"
+windows-core = "0.62"
