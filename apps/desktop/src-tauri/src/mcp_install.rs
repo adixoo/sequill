@@ -1,6 +1,6 @@
 //! The MCP dialog's "Add to …" button: puts Sequill's MCP server in an assistant's own
 //! settings. The clients here are the ones `MCP_CLIENTS` (`packages/ui/src/lib/mcp.ts`) marks `oneClick`;
-//! Claude gets a plugin zip instead, made in the web UI (`claudePlugin`).
+//! Claude gets an extension file instead, made in the web UI (`claudeExtension`).
 
 use serde_json::{Map, Value, json};
 use std::fs;

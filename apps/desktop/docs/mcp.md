@@ -51,12 +51,9 @@ Why relay instead of opening the files directly?
 - **Packaged clients on Windows.** Apps like Claude Desktop can run inside an MSIX package with a
   virtualised `%APPDATA%`. A process they start would see a private copy of the data folder. The
   pipe sidesteps that, because the app (not the relay) touches the folder.
-- **Works while closed.** If the app isn't running, the relay runs the call itself with its own
-  `SequillServer` on the data folder (same tools, switches and history); the app's watcher shows
-  the changes once it opens, and the next call goes to the app again. Inside an MSIX package
-  (`in_app_package()` in `relay.rs`, via `GetCurrentPackageFullName`) that would write to the
-  private copy, so there each call answers "Sequill isn't open…" instead, and the next call after
-  the user opens it just works — no assistant restart.
+- **The app can come and go.** The relay belongs to the assistant and keeps running when the app
+  closes. Each call then answers "Sequill isn't open…", and the next call after the user opens it
+  just works, with no assistant restart. It is the same in every client.
 
 ## 2. Where the code lives
 
@@ -118,27 +115,26 @@ Windows passes the client's pipes to GUI programs too.
 
 Relay outcomes:
 
-| Situation                 | Result returned to the assistant                                                       |
-| ------------------------- | -------------------------------------------------------------------------------------- |
-| Pipe not found / refused  | Runs the call itself; in an MSIX package: `APP_CLOSED_MESSAGE` ("Sequill isn't open…") |
-| App closed mid-call       | Tool error: `CLOSED_DURING_CALL_MESSAGE` (may or may not have finished — check first)  |
-| App returned an MCP error | That error, passed through                                                             |
-| Any other failure         | `internal_error("Could not reach Sequill: …")`                                         |
+| Situation                 | Result returned to the assistant                                                      |
+| ------------------------- | ------------------------------------------------------------------------------------- |
+| Pipe not found / refused  | Tool error: `APP_CLOSED_MESSAGE` ("Sequill isn't open…"); nothing was done            |
+| App closed mid-call       | Tool error: `CLOSED_DURING_CALL_MESSAGE` (may or may not have finished — check first) |
+| App returned an MCP error | That error, passed through                                                            |
+| Any other failure         | `internal_error("Could not reach Sequill: …")`                                        |
 
 ### The host (inside the app)
 
 During Tauri `setup`, the app spawns:
 
 ```rust
-tauri::async_runtime::spawn(async move {
-    if let Err(error) = sequill_mcp::host::serve(dir).await { /* log */ }
-});
+tauri::async_runtime::spawn(sequill_mcp::host::serve(dir));
 ```
 
 [`host::serve`](../../../crates/sequill-mcp/src/host.rs) binds the pipe listener for the data folder and
 loops on `accept()`. Each connection (one per assistant session) gets its own
-`SequillServer::new(data_dir).serve(stream)` task in a `JoinSet`. If another Sequill instance
-already serves the same folder, `bind` fails and this app simply doesn't serve MCP.
+`SequillServer::new(data_dir).serve(stream)` task in a `JoinSet`. A connection that fails is logged
+and the loop goes on. If another Sequill window already serves the same folder, `bind` fails and
+this one tries again every second, so it takes over when the other window closes.
 
 ## 4. The local pipe
 
@@ -265,7 +261,7 @@ _Allow changes_.
 
 | Tool              | Group  | Implementation         | Notes                                                                                                             |
 | ----------------- | ------ | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `app_info`        | List   | `app::app_info`        | version, `appOpen`, `page` (`editor`/`schema`), `database` shown, `changesAllowed`, every database and `designs`¹ |
+| `app_info`        | List   | `app::app_info`        | version, `page` (`editor`/`schema`), `database` shown, `changesAllowed`, every database and `designs`¹            |
 | `query`           | List   | `tools::query`         | one read-only statement, bound params; schema via `sqlite_schema` and `PRAGMA`s                                   |
 | `get_schema`      | List   | `app::get_schema`      | schema designer only: tables, views, indexes, triggers with SQL; `design` (version, draft); `dialect`, `objects`¹ |
 | `show_in_app`     | Window | `app::show_in_app`     | switches page or shows a table/query; see [section 10](#10-show_in_app-assistant--window)                         |
@@ -281,9 +277,7 @@ apart under `designs`. Only `get_schema`, `set_design` and `show_in_app`'s `sche
 
 **Where the page comes from.** The window calls the `set_ui_state` command whenever its route or
 database changes ([`mcp-requests.tsx`](../../../packages/ui/src/app/mcp-requests.tsx)); it lands in the catalog's
-`settings` under `ui_state`. `app_info` reports it only when the server runs inside the app
-(`SequillServer::new(dir, in_app: true)` in `host.rs`); the relay's own server passes `false`, so a
-closed app never reports a stale page.
+`settings` under `ui_state`, where `app_info` reads it.
 
 **How `execute` checks a script.** It opens the file read-only when changes are off, runs
 `BEGIN`, then installs a SQLite **authorizer** (`rusqlite` `hooks` feature). While each statement
@@ -348,7 +342,7 @@ sequenceDiagram
     W->>C: take_ui_requests() (drops requests older than 10 s)
     W->>UI: emit "sequill://show" + focus window
     UI->>UI: setDb, navigate, open table / Assistant tab / schema
-    S-->>S: gone from queue → {"shown": true}<br/>still there after 4 s → cancel, "Sequill isn't open"
+    S-->>S: gone from queue → {"shown": true}<br/>still there after 4 s → cancel, "window didn't respond"
 ```
 
 - Request shape (`ShowRequest` in [`app.rs`](../../../crates/sequill-mcp/src/tools/app.rs) and
@@ -399,9 +393,12 @@ and mark which ones change data.
 
 The command is always the app's executable followed by `mcp`. Examples (Windows install path):
 
-Claude: the guide's **Download plugin** saves `sequill-plugin.zip` (`claudePlugin` and `zip` in
-`packages/ui/src/lib`), a plugin with `.claude-plugin/plugin.json` and a `.mcp.json` holding the entry below.
-The person uploads it in the Claude app under Customize → Plugins.
+Claude: the guide's **Download extension** saves `sequill.mcpb` (`claudeExtension` and `zip` in
+`packages/ui/src/lib`), a [Claude Desktop extension](https://github.com/modelcontextprotocol/mcpb)
+that is only a `manifest.json` starting the command below. The person installs it in the Claude
+desktop app under Settings → Extensions → Advanced settings → Install extension, and it works in
+chat and in Code. It starts the installed app rather than holding a copy of the relay, so the two
+never drift apart; the cost is that the app's file is in use while Claude runs.
 
 Codex:
 
@@ -459,11 +456,11 @@ The relay needs no change: it lists tools from `SequillServer::tools()` and forw
 
 ## 15. Running and testing
 
-| Command                              | What it does                                                                                                                                          |
-| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bun run mcp -- [--data-dir <path>]` | Runs the relay from source (`cargo run -q -p sequill-mcp --`). Uses the app for the same data folder when it is running, the folder itself otherwise. |
-| `bun run test:rust`                  | `cargo test --workspace` — includes MCP tool, pipe and relay tests.                                                                                   |
-| `cargo test -p sequill-mcp`          | Only the MCP crate.                                                                                                                                   |
+| Command                              | What it does                                                                                               |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `bun run mcp -- [--data-dir <path>]` | Runs the relay from source (`cargo run -q -p sequill-mcp --`). Needs the app open on the same data folder. |
+| `bun run test:rust`                  | `cargo test --workspace` — includes MCP tool, pipe and relay tests.                                        |
+| `cargo test -p sequill-mcp`          | Only the MCP crate.                                                                                        |
 
 To poke at it manually, the MCP Inspector works against the relay:
 
@@ -474,23 +471,23 @@ npx @modelcontextprotocol/inspector "C:\Program Files\Sequill\sequill.exe" mcp
 Notable tests:
 
 - `relay.rs`: `calls_run_in_the_app_and_show_in_its_history`,
-  `runs_calls_itself_while_the_app_is_closed`,
-  `in_an_app_package_lists_every_tool_and_says_when_the_app_is_closed` (also proves the relay never touches the data
-  folder), `reaches_the_app_once_it_opens_and_again_after_a_restart`.
-- `pipe.rs`: round trip, closed app detection, single instance per folder, distinct addresses.
+  `lists_every_tool_and_says_when_the_app_is_closed` (also proves the relay never touches the data
+  folder), `reaches_the_app_once_it_opens_and_again_after_a_restart`,
+  `serves_several_assistants_at_once`, `a_second_window_takes_over_when_the_first_closes`.
+- `pipe.rs`: round trip, a client that hangs up early, closed app detection, single instance per folder, distinct addresses.
 - `server.rs`: every tool offered, hints match read/write, every input schema is an object.
 - `store.rs`: switches default off and are shared between processes; history pruning and clipping.
 
 ## 16. Troubleshooting
 
-| Symptom                                                | Cause / fix                                                                                                            |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| "Sequill isn't open, and this assistant has to reach…" | The assistant runs in an MSIX package (Claude Desktop from the Store). Open Sequill; no assistant restart needed.      |
-| "MCP access is turned off in Sequill…"                 | Turn on _Let assistants use Sequill_ in the MCP dialog.                                                                |
-| "Changes are turned off in Sequill…"                   | Turn on _Allow changes_, or use read tools only.                                                                       |
-| "Sequill closed during the call…"                      | The app quit mid-call; reopen and check whether the change landed before retrying.                                     |
-| `show_in_app` says nothing was shown                   | The window didn't pick up the request within 4 s (app closed or hung).                                                 |
-| Assistant sees no tools                                | Check the client config path and that the command ends with `mcp`. Run `sequill mcp --help` to confirm the executable. |
-| Two Sequill windows, only one serves MCP               | By design: one app per data folder binds the pipe. Use `--data-dir` for a different folder.                            |
-| Dev build path in client config stops working          | A dev binary is replaced on rebuild; point the client at the installed app.                                            |
-| Relay logs                                             | Written to stderr (stdout is the MCP protocol); most clients show server logs in their MCP panel.                      |
+| Symptom                                       | Cause / fix                                                                                                            |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| "Sequill isn't open, so nothing was done…"    | Open Sequill and try again; no assistant restart needed.                                                               |
+| "MCP access is turned off in Sequill…"        | Turn on _Let assistants use Sequill_ in the MCP dialog.                                                                |
+| "Changes are turned off in Sequill…"          | Turn on _Allow changes_, or use read tools only.                                                                       |
+| "Sequill closed during the call…"             | The app quit mid-call; reopen and check whether the change landed before retrying.                                     |
+| `show_in_app` says nothing was shown          | The window didn't pick up the request within 4 s (still starting, or hung).                                            |
+| Assistant sees no tools                       | Check the client config path and that the command ends with `mcp`. Run `sequill mcp --help` to confirm the executable. |
+| Two Sequill windows, only one serves MCP      | By design: one app per data folder binds the pipe; the other takes over within a second or so of it closing.           |
+| Dev build path in client config stops working | A dev binary is replaced on rebuild; point the client at the installed app.                                            |
+| Relay logs                                    | Written to stderr (stdout is the MCP protocol); most clients show server logs in their MCP panel.                      |

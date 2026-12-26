@@ -7,6 +7,7 @@ import type {
   McpActivity,
   McpClient,
   McpOs,
+  McpStatus,
 } from "@sequill/ui/types/lib/mcp.ts";
 
 /** Server name in the client's config; matches the server's own name. */
@@ -120,20 +121,31 @@ export function mcpConfig(command: McpCommand): string {
   return JSON.stringify({ mcpServers: { [MCP_SERVER_NAME]: entry } }, null, 2);
 }
 
-/** Name of the Claude plugin zip the MCP guide downloads. */
-export const CLAUDE_PLUGIN_FILE = "sequill-plugin.zip";
+/** Name of the Claude Desktop extension the MCP guide downloads. */
+export const CLAUDE_EXTENSION_FILE = "sequill.mcpb";
 
-/** A Claude plugin (path → text) whose only part is Sequill's MCP server. */
-export function claudePlugin(command: McpCommand): Record<string, string> {
+/**
+ * A Claude Desktop extension (path → text) that starts the installed app's `sequill mcp`, so
+ * it stays in step with the app. Format: github.com/modelcontextprotocol/mcpb, MANIFEST.md.
+ */
+export function claudeExtension(
+  status: McpCommand & Pick<McpStatus, "version">,
+): Record<string, string> {
   const manifest = {
+    manifest_version: "0.3",
     name: MCP_SERVER_NAME,
+    display_name: "Sequill",
+    version: status.version,
     description:
-      "Work with your Sequill SQLite databases: read, query, edit and show them in Sequill.",
+      "Work with your Sequill SQLite databases: read, query, edit and show them in Sequill. Keep Sequill open while you use it.",
+    author: { name: "Sequill" },
+    server: {
+      type: "binary",
+      entry_point: status.command,
+      mcp_config: { command: status.command, args: status.args },
+    },
   };
-  return {
-    ".claude-plugin/plugin.json": JSON.stringify(manifest, null, 2),
-    ".mcp.json": mcpConfig(command),
-  };
+  return { "manifest.json": JSON.stringify(manifest, null, 2) };
 }
 
 /** Quotes an argument for a terminal when it has spaces or quotes. */
@@ -196,14 +208,14 @@ export const MCP_CLIENTS: McpClient[] = [
   {
     id: "claude",
     name: "Claude",
-    kind: "Plugin",
-    install: "plugin",
+    kind: "Extension",
+    install: "extension",
     steps: () => [
-      `Click **Download plugin**. Sequill saves \`${CLAUDE_PLUGIN_FILE}\` with its MCP server in it.`,
-      "In the Claude app, open **Customize**, go to **Plugins** and choose **Upload plugin**.",
-      `Pick \`${CLAUDE_PLUGIN_FILE}\` and add it. Then start a new chat.`,
+      `Click **Download extension**. Sequill saves \`${CLAUDE_EXTENSION_FILE}\`.`,
+      "In the Claude desktop app, open **Settings**, then **Extensions**, then **Advanced settings**, and choose **Install extension**.",
+      `Pick \`${CLAUDE_EXTENSION_FILE}\` and click **Install**. Then start a new chat.`,
     ],
-    fileName: CLAUDE_PLUGIN_FILE,
+    fileName: CLAUDE_EXTENSION_FILE,
     language: "json",
     config: mcpConfig,
   },

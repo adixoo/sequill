@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
   activityDetails,
   activityLabel,
-  claudePlugin,
+  claudeExtension,
   dayLabel,
   describeTool,
   MCP_HISTORY_CHOICES,
@@ -30,12 +30,17 @@ describe("mcpConfig", () => {
   });
 });
 
-describe("claudePlugin", () => {
-  test("is a plugin manifest plus the MCP server's settings", () => {
-    const files = claudePlugin(command);
-    expect(Object.keys(files)).toEqual([".claude-plugin/plugin.json", ".mcp.json"]);
-    expect(JSON.parse(files[".claude-plugin/plugin.json"])).toMatchObject({ name: "sequill" });
-    expect(files[".mcp.json"]).toBe(mcpConfig(command));
+describe("claudeExtension", () => {
+  test("is a manifest that starts the installed app's MCP server", () => {
+    const files = claudeExtension({ ...command, version: "1.4.0" });
+    expect(Object.keys(files)).toEqual(["manifest.json"]);
+    const manifest = JSON.parse(files["manifest.json"]);
+    expect(manifest).toMatchObject({ name: "sequill", version: "1.4.0" });
+    expect(manifest.server).toEqual({
+      type: "binary",
+      entry_point: command.command,
+      mcp_config: { command: command.command, args: ["mcp"] },
+    });
   });
 });
 
@@ -100,10 +105,10 @@ describe("steps fit the system", () => {
     expect(steps("codex", "windows")).toContain("**PowerShell**");
   });
 
-  test("Claude has one way in: the plugin download", () => {
+  test("Claude has one way in: the extension download", () => {
     const claude = MCP_CLIENTS.filter((c) => c.name.startsWith("Claude"));
     expect(claude.map((c) => [c.id, c.install, c.oneClick])).toEqual([
-      ["claude", "plugin", undefined],
+      ["claude", "extension", undefined],
     ]);
   });
 

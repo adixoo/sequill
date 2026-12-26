@@ -6,7 +6,7 @@ import {
   useSetMcpAllowChanges,
   useSetMcpEnabled,
 } from "@sequill/ui/hooks/use-mcp.ts";
-import { claudePlugin, MCP_CLIENTS } from "@sequill/ui/lib/mcp.ts";
+import { claudeExtension, MCP_CLIENTS } from "@sequill/ui/lib/mcp.ts";
 import { saveFile } from "@sequill/ui/lib/save-file.ts";
 import { zip } from "@sequill/ui/lib/zip.ts";
 import type { McpClient, McpOs, McpStatus } from "@sequill/ui/types/lib/mcp.ts";
@@ -281,19 +281,19 @@ function OneClick({ client, next }: { client: McpClient; next: string[] }) {
   );
 }
 
-/** The plugin download, then how to add it in the assistant. */
-function PluginDownload({ client, status }: { client: McpClient; status: McpStatus }) {
+/** The extension download, then how to install it in the assistant. */
+function ExtensionDownload({ client, status }: { client: McpClient; status: McpStatus }) {
   return (
     <div className="flex flex-col gap-3 rounded-md bg-raised p-4">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <Button
           size="lg"
-          onClick={() => void saveFile(client.fileName, () => zip(claudePlugin(status)))}
+          onClick={() => void saveFile(client.fileName, () => zip(claudeExtension(status)))}
         >
-          <Download /> Download plugin
+          <Download /> Download extension
         </Button>
         <p className="min-w-0 flex-1 text-xs leading-relaxed text-ink-muted">
-          A {client.name} plugin with Sequill&apos;s MCP server in it, set up for this computer.
+          Works in chat and in Code in the {client.name} desktop app, set up for this computer.
         </p>
       </div>
       <StepList steps={client.steps(status.os)} />
@@ -301,10 +301,10 @@ function PluginDownload({ client, status }: { client: McpClient; status: McpStat
   );
 }
 
-/** One assistant: a plugin to download, the button when the app can add itself, otherwise (or
+/** One assistant: an extension to download, the button when the app can add itself, otherwise (or
  * folded away) the steps. */
 function ClientSetup({ client, status }: { client: McpClient; status: McpStatus }) {
-  if (client.install === "plugin") return <PluginDownload client={client} status={status} />;
+  if (client.install === "extension") return <ExtensionDownload client={client} status={status} />;
   const steps = <ManualSteps client={client} code={client.config(status)} os={status.os} />;
   if (!client.oneClick) return steps;
   return (
@@ -406,8 +406,8 @@ export function McpDialog({ onClose }: { onClose(): void }) {
                   Start a new chat and ask:{" "}
                   <strong className="text-ink">List my Sequill databases.</strong> It should name
                   the databases you see here. If it doesn&apos;t know Sequill, check step 1 and
-                  restart the assistant. Assistants keep working when Sequill is closed, except
-                  Claude Desktop from the Microsoft Store, which needs Sequill open.
+                  restart the assistant. Keep Sequill open while an assistant works with it. You can
+                  close it at any time: the assistant can use it again as soon as it is open.
                 </p>
                 <div className="flex flex-wrap items-center gap-2 text-sm text-ink-soft">
                   Everything they do is listed under History, next to MCP in the top bar.

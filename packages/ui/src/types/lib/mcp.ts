@@ -13,6 +13,8 @@ export interface McpStatus extends McpCommand {
   enabled: boolean;
   /** Whether they may also change things; checked on every call that changes something. */
   allowChanges: boolean;
+  /** The app's version. */
+  version: string;
   /** A development build: assistants should use the installed app instead. */
   devBuild: boolean;
   /** Days the record of what assistants did is kept; null keeps it forever. */
@@ -46,13 +48,13 @@ export interface McpActivity {
 export interface McpClient {
   id: string;
   name: string;
-  /** What it is, under its name in the picker: "Plugin", "Code editor" or "Terminal". */
+  /** What it is, under its name in the picker: "Extension", "Code editor" or "Terminal". */
   kind: string;
   /**
    * "command": one line to paste into a terminal. "file": text to add to a settings file.
-   * "plugin": a plugin zip to download and add in the assistant (`claudePlugin`).
+   * "extension": a file to download and install in the assistant (`claudeExtension`).
    */
-  install: "command" | "file" | "plugin";
+  install: "command" | "file" | "extension";
   /**
    * What to do by hand on this system, in order. `code`, **bold**, [[Ctrl+K]] (key caps) and {{icon}}
    * are rendered as such.
@@ -63,7 +65,7 @@ export interface McpClient {
    * after that on this system, in the same format as `steps`.
    */
   oneClick?(os: McpOs): string[];
-  /** Title of the code window: the file to edit, or "terminal"; for a plugin, the zip's name. */
+  /** Title of the code window: the file to edit, or "terminal"; for an extension, the file's name. */
   fileName: string;
   language: CodeLanguage;
   config(command: McpCommand): string;

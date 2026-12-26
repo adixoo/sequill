@@ -302,6 +302,7 @@ pub struct McpStatus {
     allow_changes: bool,
     command: String,
     args: &'static [&'static str],
+    version: &'static str,
     /// A development build: assistants would start a copy that opens a console window and
     /// goes away with the next rebuild, so the app suggests the installed one instead.
     dev_build: bool,
@@ -318,6 +319,7 @@ fn mcp_status_of(store: &Store) -> sequill_core::Result<McpStatus> {
         allow_changes: store.mcp_changes_allowed()?,
         command: exe.to_string_lossy().into_owned(),
         args: crate::mcp_install::MCP_ARGS,
+        version: env!("CARGO_PKG_VERSION"),
         dev_build: cfg!(debug_assertions),
         history_days: store.mcp_history_days()?,
         os: std::env::consts::OS,

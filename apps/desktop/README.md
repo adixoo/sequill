@@ -121,22 +121,19 @@ MCP lets AI assistants (Claude, Cursor, VS Code Copilot and others) use your Seq
 1. **Choose what assistants may do.** _Let assistants use Sequill_ turns access on; _Allow changes_
    also lets them edit. Both are **off** until you turn them on, and the server checks them on every
    call, so a change takes effect at once, even mid-conversation, without setting anything up again.
-2. **Add Sequill to your assistant.** Pick it from the list. For Claude, click **Download plugin**
-   and upload `sequill-plugin.zip` in the Claude app (Customize → Plugins); it holds Sequill's MCP
-   server. For Cursor, VS Code, Codex, Gemini CLI, Windsurf, Zed, JetBrains or another client, copy
-   the command or settings shown.
+2. **Add Sequill to your assistant.** Pick it from the list. For Claude, click **Download extension**
+   and install `sequill.mcpb` in the Claude desktop app (Settings → Extensions → Advanced settings →
+   Install extension); it works in chat and in Code. For Cursor, VS Code, Codex, Gemini CLI,
+   Windsurf, Zed, JetBrains or another client, copy the command or settings shown.
 3. **Try it.** Ask the assistant to list your Sequill databases.
 
 While Sequill is open, the app runs every tool on the databases it has: `sequill mcp` (what the
 assistant starts) passes each call on to it over a local pipe (a named pipe on Windows, a socket in
-the data folder elsewhere), so an assistant sees the same list and files as the window. While
-Sequill is closed, or if it closes mid-conversation, `sequill mcp` runs the calls itself on the same
-data folder, with the same switches and history, and the app shows the changes when it opens; the
-next call after that goes to the app again. Only `show_in_app` needs the window. The exception is an
-assistant that Windows runs in an app package with its own copy of `%APPDATA%`, such as Claude
-Desktop from the Microsoft Store: its calls must go through the app, so while Sequill is closed each
-one answers that it isn't open, and once you open it the next call works without restarting the
-assistant. A call that is running when Sequill closes says it may or may not have finished.
+the data folder elsewhere), so an assistant sees the same list and files as the window. Several
+assistants can use it at once. Only the app opens the databases, so keep it open while an assistant
+works. You can close it at any time: each call then answers that Sequill isn't open, and once you
+open it the next call works without restarting the assistant. A call that is running when Sequill
+closes says it may or may not have finished.
 
 Everything an assistant does is listed under **History** (next to **MCP** in the top bar); the
 full history opens as a panel with each call's database, SQL and result, and links to open a query
@@ -150,7 +147,7 @@ Codex and Gemini CLI take one command, for example:
 codex mcp add sequill -- "C:\Program Files\Sequill\sequill.exe" mcp
 ```
 
-For other clients, add this to their MCP settings (the Claude plugin's `.mcp.json` holds the same):
+For other clients, add this to their MCP settings (the Claude extension starts the same command):
 
 ```json
 {
@@ -164,7 +161,7 @@ These read and show things (while access is on):
 
 | Tool          | What it does                                                                                                                        |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `app_info`    | The app's version, whether it's open, the page it shows (editor or schema) and its database, and every database.                    |
+| `app_info`    | The app's version, the page it shows (editor or schema) and its database, and every database.                                       |
 | `query`       | One read-only statement with `?` parameters (200 rows by default, 5000 at most); the schema too, via `sqlite_schema` and `PRAGMA`s. |
 | `get_schema`  | For the schema designer: the schema with its SQL and the unsaved design, with its version.                                          |
 | `show_in_app` | Switches the window to the editor or the schema page, or opens a table (with filters, search and sort) or a query tab.              |
