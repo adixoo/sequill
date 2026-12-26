@@ -582,7 +582,7 @@ mod tests {
             .set_mcp_enabled(false)
             .unwrap();
         let off = |r: Result<Value>| assert_eq!(r.unwrap_err().to_string(), MCP_OFF_MESSAGE);
-        off(app::app_info(dir.path(), true));
+        off(app::app_info(dir.path()));
         off(app::get_schema(dir.path(), &id));
         off(query(dir.path(), &id, "SELECT 1", &[], None));
         off(execute(dir.path(), &id, "DELETE FROM customer"));

@@ -18,8 +18,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 const INSTRUCTIONS: &str = "Sequill keeps the user's SQLite databases. Start with app_info: \
-the app's version, whether its window is open, the page it shows (editor or schema) and the \
-database there, and every database. Read with query (one read-only statement: SELECT, WITH, \
+the app's version, the page it shows (editor or schema) and the database there, and every \
+database. If a tool says Sequill isn't open, ask the user to open it, then call the tool \
+again. Read with query (one read-only statement: SELECT, WITH, \
 PRAGMA or EXPLAIN; use ? and params); read the schema with SQL too, such as \
 SELECT name, type, sql FROM sqlite_schema or PRAGMA table_info(t). Change data or schema with \
 execute: the whole script runs as one transaction, all or nothing, and the result says what \
@@ -90,18 +91,15 @@ pub struct SetDesignArgs {
 #[derive(Clone)]
 pub struct SequillServer {
     data_dir: Arc<PathBuf>,
-    /// Runs inside the app, so its window is open (the relay runs one itself when it isn't).
-    in_app: bool,
     tool_router: ToolRouter<Self>,
 }
 
 impl SequillServer {
     /// A server over the databases in `data_dir`. Every tool is offered; the switches in the
     /// app decide on each call whether assistants may read, and whether they may change things.
-    pub fn new(data_dir: PathBuf, in_app: bool) -> Self {
+    pub fn new(data_dir: PathBuf) -> Self {
         Self {
             data_dir: Arc::new(data_dir),
-            in_app,
             tool_router: Self::tool_router(),
         }
     }
@@ -129,13 +127,12 @@ impl SequillServer {
 impl SequillServer {
     // ---- Reading -------------------------------------------------------------------------
 
-    /// Where things stand: the app's version, whether its window is open, the page it shows
-    /// ("editor" or "schema") and the database there, whether changes are allowed, and every
-    /// database (ids, names, sizes, last change) and design of another database.
+    /// Where things stand: the app's version, the page its window shows ("editor" or
+    /// "schema") and the database there, whether changes are allowed, and every database
+    /// (ids, names, sizes, last change) and design of another database.
     #[tool(annotations(title = "App info", read_only_hint = true))]
     async fn app_info(&self) -> Result<String, String> {
-        let in_app = self.in_app;
-        self.run(move |dir| app::app_info(dir, in_app)).await
+        self.run(app::app_info).await
     }
 
     /// Runs one read-only SQL statement and returns its columns and rows. Read the schema
@@ -334,7 +331,7 @@ mod tests {
 
     #[test]
     fn offers_every_tool_so_the_app_switch_alone_decides() {
-        let server = SequillServer::new(PathBuf::from("."), false);
+        let server = SequillServer::new(PathBuf::from("."));
         let mut all: Vec<&str> = READ_TOOLS.iter().chain(&WRITE_TOOLS).copied().collect();
         all.sort();
         assert_eq!(tool_names(&server), all);
@@ -343,7 +340,7 @@ mod tests {
 
     #[test]
     fn hints_say_which_tools_change_things() {
-        let server = SequillServer::new(PathBuf::from("."), false);
+        let server = SequillServer::new(PathBuf::from("."));
         for tool in server.tool_router.list_all() {
             let hints = tool.annotations.expect("every tool is annotated");
             let changes_nothing =
@@ -360,7 +357,7 @@ mod tests {
 
         let (dir, _) = crate::tools::test_support::store_with_shop();
         let (client_end, server_end) = tokio::io::duplex(64 * 1024);
-        let server = SequillServer::new(dir.path().to_owned(), true);
+        let server = SequillServer::new(dir.path().to_owned());
         tokio::spawn(async move { server.serve(server_end).await.unwrap().waiting().await });
         let client = ().serve(client_end).await.unwrap();
 
@@ -421,7 +418,7 @@ mod tests {
         }
         app.join().unwrap();
 
-        let info = app::app_info(dir.path(), false).unwrap();
+        let info = app::app_info(dir.path()).unwrap();
         assert_eq!(info["designs"][0]["dialect"], "postgresql");
         called.sort();
         let mut all: Vec<&str> = READ_TOOLS.iter().chain(&WRITE_TOOLS).copied().collect();
@@ -431,7 +428,7 @@ mod tests {
 
     #[test]
     fn every_input_schema_is_an_object() {
-        let server = SequillServer::new(PathBuf::from("."), false);
+        let server = SequillServer::new(PathBuf::from("."));
         for tool in server.tool_router.list_all() {
             assert_eq!(
                 tool.input_schema.get("type"),

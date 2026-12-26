@@ -78,9 +78,11 @@ mod windows {
         }
 
         pub async fn accept(&mut self) -> io::Result<NamedPipeServer> {
-            self.next.connect().await?;
+            let connected = self.next.connect().await;
+            // Also after a failure: the instance of a client that hung up can't be used again.
             let fresh = instance(&self.name, false)?;
-            Ok(std::mem::replace(&mut self.next, fresh))
+            let stream = std::mem::replace(&mut self.next, fresh);
+            connected.map(|()| stream)
         }
     }
 
@@ -182,6 +184,22 @@ mod tests {
         client.read_exact(&mut reply).await.unwrap();
         assert_eq!(&reply, b"pong");
         assert_eq!(&accepted.await.unwrap(), b"ping");
+    }
+
+    #[tokio::test]
+    async fn an_assistant_that_hangs_up_early_does_not_stop_the_next() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut listener = Listener::bind(dir.path()).unwrap();
+        drop(connect(dir.path()).await.unwrap());
+        // Reported as an error or as a stream that has ended, depending on the system.
+        let _ = listener.accept().await;
+
+        let mut client = connect(dir.path()).await.unwrap();
+        client.write_all(b"ping").await.unwrap();
+        let mut buf = [0; 4];
+        let mut stream = listener.accept().await.unwrap();
+        stream.read_exact(&mut buf).await.unwrap();
+        assert_eq!(&buf, b"ping");
     }
 
     #[tokio::test]

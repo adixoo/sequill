@@ -47,11 +47,7 @@ fn run() {
                 file_drop::listen(&window, app.handle().clone(), Arc::clone(&store));
             }
             // Assistants reach the databases only through the app (`sequill mcp` relays).
-            tauri::async_runtime::spawn(async move {
-                if let Err(error) = sequill_mcp::host::serve(dir).await {
-                    eprintln!("sequill: assistants can't connect over MCP: {error}");
-                }
-            });
+            tauri::async_runtime::spawn(sequill_mcp::host::serve(dir));
             app.manage(AppState { store });
             Ok(())
         })

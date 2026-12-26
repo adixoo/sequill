@@ -1,11 +1,7 @@
 //! What `sequill mcp` runs for an assistant: an MCP server that passes every tool call on to
-//! the running app (`host.rs`), which runs it on the databases it has. While Sequill is
-//! closed, the relay runs the call itself on the same data folder, so assistants keep working;
-//! the app picks the changes up when it opens. The next call after that goes to the app again.
-//!
-//! The exception is an assistant inside a Windows app package (such as Claude Desktop from
-//! the Store): Windows gives it a private copy of the data folder, so its calls must run in
-//! the app, and while Sequill is closed each one says so.
+//! the running app (`host.rs`), which runs it on the databases it has. It never opens the data
+//! folder itself. While Sequill is closed each call says so, and the first call after it opens
+//! works again, so the app can come and go while the assistant keeps running.
 
 use crate::pipe;
 use crate::server::{self, SequillServer};
@@ -18,7 +14,8 @@ use rmcp::{ErrorData, RoleClient, RoleServer, ServerHandler, ServiceError, Servi
 use std::path::PathBuf;
 use tokio::sync::Mutex;
 
-pub const APP_CLOSED_MESSAGE: &str = "Sequill isn't open, and this assistant has to reach the databases through the app. Ask the user to open Sequill, then try again.";
+pub const APP_CLOSED_MESSAGE: &str =
+    "Sequill isn't open, so nothing was done. Ask the user to open Sequill, then try again.";
 
 /// The app went away mid-call, so a change may or may not have been made.
 pub const CLOSED_DURING_CALL_MESSAGE: &str = "Sequill closed during the call, so it may or may not have finished. Ask the user to open Sequill, then check before trying again.";
@@ -28,9 +25,6 @@ pub struct Relay {
     tools: Vec<Tool>,
     /// The connection to the app, made on the first call and again after the app restarts.
     app: Mutex<Option<RunningService<RoleClient, ()>>>,
-    /// Runs calls on the data folder while the app is closed; None inside a Windows app
-    /// package, where the data folder this process sees is a private copy.
-    local: Option<SequillServer>,
 }
 
 fn error_result(message: &str) -> CallToolResponse {
@@ -44,12 +38,10 @@ fn unreachable_app(error: impl std::fmt::Display) -> ErrorData {
 impl Relay {
     /// A relay to the app serving `data_dir`.
     pub fn new(data_dir: PathBuf) -> Self {
-        let local = (!in_app_package()).then(|| SequillServer::new(data_dir.clone(), false));
         Self {
             data_dir,
             tools: SequillServer::tools(),
             app: Mutex::new(None),
-            local,
         }
     }
 
@@ -79,13 +71,10 @@ impl ServerHandler for Relay {
     async fn call_tool(
         &self,
         request: CallToolRequestParams,
-        context: RequestContext<RoleServer>,
+        _context: RequestContext<RoleServer>,
     ) -> Result<CallToolResponse, ErrorData> {
         let Some(app) = self.app().await? else {
-            return match &self.local {
-                Some(local) => local.call_tool(request, context).await,
-                None => Ok(error_result(APP_CLOSED_MESSAGE)),
-            };
+            return Ok(error_result(APP_CLOSED_MESSAGE));
         };
         match app.call_tool_once(request).await {
             Ok(response) => Ok(response),
@@ -115,27 +104,6 @@ impl ServerHandler for Relay {
     }
 }
 
-/// Whether this process runs inside a Windows app package (MSIX), whose writes to the data
-/// folder Windows would redirect to a private copy.
-#[cfg(windows)]
-fn in_app_package() -> bool {
-    #[link(name = "kernel32")]
-    unsafe extern "system" {
-        fn GetCurrentPackageFullName(length: *mut u32, name: *mut u16) -> i32;
-    }
-    const APPMODEL_ERROR_NO_PACKAGE: i32 = 15700;
-    let mut length = 0;
-    // SAFETY: a zero length with a null buffer only asks for the size; nothing is written.
-    unsafe {
-        GetCurrentPackageFullName(&mut length, std::ptr::null_mut()) != APPMODEL_ERROR_NO_PACKAGE
-    }
-}
-
-#[cfg(not(windows))]
-fn in_app_package() -> bool {
-    false
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -146,14 +114,10 @@ mod tests {
     use serde_json::{Value, json};
     use std::path::Path;
 
-    /// An assistant connected to a relay for `dir`, over an in-memory pipe. `app_only` is the
-    /// relay of an assistant in a Windows app package, which never runs calls itself.
-    async fn assistant(dir: &Path, app_only: bool) -> RunningService<RoleClient, ()> {
+    /// An assistant connected to a relay for `dir`, over an in-memory pipe.
+    async fn assistant(dir: &Path) -> RunningService<RoleClient, ()> {
         let (assistant_end, relay_end) = tokio::io::duplex(64 * 1024);
-        let mut relay = Relay::new(dir.to_owned());
-        if app_only {
-            relay.local = None;
-        }
+        let relay = Relay::new(dir.to_owned());
         tokio::spawn(async move {
             relay
                 .serve(relay_end)
@@ -190,7 +154,7 @@ mod tests {
             }
         };
         tokio::spawn(async move {
-            host::serve_on(listener, dir).await.unwrap();
+            host::serve_on(listener, dir).await;
         })
     }
 
@@ -198,7 +162,7 @@ mod tests {
     async fn calls_run_in_the_app_and_show_in_its_history() {
         let (dir, _) = store_with_shop();
         let app = open_app(dir.path()).await;
-        let assistant = assistant(dir.path(), false).await;
+        let assistant = assistant(dir.path()).await;
 
         let result = assistant
             .call_tool(call(
@@ -220,46 +184,10 @@ mod tests {
         app.abort();
     }
 
-    #[test]
-    fn tests_run_outside_an_app_package() {
-        assert!(!in_app_package());
-    }
-
     #[tokio::test(flavor = "multi_thread")]
-    async fn runs_calls_itself_while_the_app_is_closed() {
-        let (dir, id) = store_with_shop();
-        let assistant = assistant(dir.path(), false).await;
-
-        let result = assistant
-            .call_tool(call("app_info", json!({})))
-            .await
-            .unwrap();
-        assert_ne!(result.is_error, Some(true), "{}", text(&result));
-        assert!(text(&result).contains(&id), "{}", text(&result));
-        assert!(
-            text(&result).contains(r#""appOpen":false"#),
-            "{}",
-            text(&result)
-        );
-        let renamed = assistant
-            .call_tool(call(
-                "rename_database",
-                json!({ "database": "Shop", "name": "Store" }),
-            ))
-            .await
-            .unwrap();
-        assert_ne!(renamed.is_error, Some(true), "{}", text(&renamed));
-
-        // The app finds the change, and the calls in its history, when it opens.
-        let store = Store::open(dir.path()).unwrap();
-        assert_eq!(store.info(&id).unwrap().name, "Store");
-        assert_eq!(store.mcp_activity(10).unwrap().len(), 2);
-    }
-
-    #[tokio::test(flavor = "multi_thread")]
-    async fn in_an_app_package_lists_every_tool_and_says_when_the_app_is_closed() {
+    async fn lists_every_tool_and_says_when_the_app_is_closed() {
         let (dir, _) = store_with_shop();
-        let assistant = assistant(dir.path(), true).await;
+        let assistant = assistant(dir.path()).await;
 
         let tools = assistant.list_all_tools().await.unwrap();
         assert_eq!(tools.len(), SequillServer::tools().len());
@@ -283,7 +211,7 @@ mod tests {
     #[tokio::test(flavor = "multi_thread")]
     async fn reaches_the_app_once_it_opens_and_again_after_a_restart() {
         let (dir, id) = store_with_shop();
-        let assistant = assistant(dir.path(), true).await;
+        let assistant = assistant(dir.path()).await;
         let list = || assistant.call_tool(call("app_info", json!({})));
 
         assert_eq!(text(&list().await.unwrap()), APP_CLOSED_MESSAGE);
@@ -291,11 +219,6 @@ mod tests {
         let app = open_app(dir.path()).await;
         let opened = list().await.unwrap();
         assert!(text(&opened).contains(&id), "{}", text(&opened));
-        assert!(
-            text(&opened).contains(r#""appOpen":true"#),
-            "{}",
-            text(&opened)
-        );
 
         app.abort();
         let _ = app.await;
@@ -307,5 +230,43 @@ mod tests {
         }
         assert!(text(&reopened).contains(&id), "{}", text(&reopened));
         app.abort();
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn serves_several_assistants_at_once() {
+        let (dir, id) = store_with_shop();
+        let app = open_app(dir.path()).await;
+        let (chat, code) = (assistant(dir.path()).await, assistant(dir.path()).await);
+        let (a, b) = tokio::join!(
+            chat.call_tool(call("app_info", json!({}))),
+            code.call_tool(call("app_info", json!({}))),
+        );
+        for result in [a.unwrap(), b.unwrap()] {
+            assert!(text(&result).contains(&id), "{}", text(&result));
+        }
+        app.abort();
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_second_window_takes_over_when_the_first_closes() {
+        let (dir, id) = store_with_shop();
+        let first = open_app(dir.path()).await;
+        let second = tokio::spawn(host::serve(dir.path().to_owned()));
+        let assistant = assistant(dir.path()).await;
+        let list = || assistant.call_tool(call("app_info", json!({})));
+        assert!(text(&list().await.unwrap()).contains(&id));
+
+        first.abort();
+        let _ = first.await;
+        let mut last = String::new();
+        for _ in 0..100 {
+            last = text(&list().await.unwrap());
+            if last.contains(&id) {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+        assert!(last.contains(&id), "{last}");
+        second.abort();
     }
 }

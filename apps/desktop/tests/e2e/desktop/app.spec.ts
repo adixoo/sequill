@@ -2,7 +2,7 @@
  * The real desktop app end to end: the React UI, Tauri's IPC, the Rust engine on real files,
  * and the MCP server an assistant starts. Each test runs on a fresh data folder.
  */
-import { existsSync, readdirSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { cell, expectChanged, expectRowCount, goToPage, openTable, runSql } from "../helpers";
@@ -70,18 +70,19 @@ test("first start shows the guide once; edits reach the file and survive a resta
   await expect(cell(app.page, 4, 3)).toHaveText("paid");
 });
 
-test("an assistant's changes show in the open app, and it keeps working after the app closes", async ({
+test("an assistant works through the open app, and again after the app closes and reopens", async ({
   launch,
   mcp,
-  dataDir,
 }) => {
   let app = await launch();
   await getStarted(app.page);
   await trySample(app.page);
   await allowAssistants(app.page);
 
-  const assistant = await mcp();
+  // Two at once, like Claude's chat and Code.
+  const [assistant, other] = await Promise.all([mcp(), mcp()]);
   expect(await assistant.call("app_info")).toContain("Sample shop");
+  expect(await other.call("app_info")).toContain("Sample shop");
   await assistant.call("execute", {
     database: "Sample shop",
     sql: "CREATE TABLE from_ai (id INTEGER PRIMARY KEY, note TEXT); INSERT INTO from_ai (note) VALUES ('hello');",
@@ -110,17 +111,22 @@ test("an assistant's changes show in the open app, and it keeps working after th
   });
 
   await app.close();
-  // Sequill is closed: sequill mcp runs the call itself on the same folder.
-  await assistant.call("execute", {
-    database: "Sample shop",
-    sql: "INSERT INTO from_ai (note) VALUES ('while closed');",
-  });
-  expect(existsSync(join(dataDir, "catalog.sqlite3"))).toBe(true);
+  // Only the app opens the databases: while it is closed, calls say so and change nothing.
+  const insert = (note: string) =>
+    assistant.call("execute", {
+      database: "Sample shop",
+      sql: `INSERT INTO from_ai (note) VALUES ('${note}');`,
+    });
+  await expect(insert("while closed")).rejects.toThrow("Sequill isn't open");
+  await expect(other.call("app_info")).rejects.toThrow("Sequill isn't open");
 
   app = await launch();
   await expect(app.page.getByRole("heading", { name: /Pick a table/ })).toBeVisible({
     timeout: 30_000,
   });
+  // The same connections work again, without restarting the assistants.
+  expect(await other.call("app_info")).toContain("Sample shop");
+  await insert("after reopening");
   await openTable(app.page, "from_ai");
   await expectRowCount(app.page, 2);
 });
