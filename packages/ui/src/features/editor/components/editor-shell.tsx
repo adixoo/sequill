@@ -92,16 +92,13 @@ function Workspace() {
       else if (useWorkspace.getState().dbId) openDialog({ kind: "import", file });
       else toast.error("Open or create a database first, then drop the file to import it.");
     };
-    window.addEventListener("dragenter", onEnter);
-    window.addEventListener("dragleave", onLeave);
-    window.addEventListener("dragover", onOver);
-    window.addEventListener("drop", onDrop);
-    return () => {
-      window.removeEventListener("dragenter", onEnter);
-      window.removeEventListener("dragleave", onLeave);
-      window.removeEventListener("dragover", onOver);
-      window.removeEventListener("drop", onDrop);
-    };
+    const listeners = new AbortController();
+    const { signal } = listeners;
+    window.addEventListener("dragenter", onEnter, { signal });
+    window.addEventListener("dragleave", onLeave, { signal });
+    window.addEventListener("dragover", onOver, { signal });
+    window.addEventListener("drop", onDrop, { signal });
+    return () => listeners.abort();
   }, [actions, openDialog]);
 
   const active = tabs.find((t) => t.id === activeTabId);

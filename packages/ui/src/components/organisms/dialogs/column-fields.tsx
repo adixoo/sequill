@@ -2,13 +2,7 @@ import { useId, type ReactNode } from "react";
 import { Checkbox } from "@sequill/ui/components/atoms/checkbox.tsx";
 import { Input } from "@sequill/ui/components/atoms/input.tsx";
 import { Label } from "@sequill/ui/components/atoms/label.tsx";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@sequill/ui/components/atoms/select.tsx";
+import { SelectField } from "@sequill/ui/components/atoms/select.tsx";
 import { FK_ACTIONS } from "@sequill/ui/constants/index.ts";
 import type { ColumnDef, DefaultKind } from "@sequill/ui/types/lib/sqlite/ddl.ts";
 import { cn } from "@sequill/ui/utils/index.ts";
@@ -150,9 +144,7 @@ export function ColumnFields({
         <ConstraintChecks {...field} mode={mode} />
       </CompactRow>
       <CompactRow label={<FieldLabel htmlFor={`${id}-default`}>Default</FieldLabel>}>
-        <div className="flex flex-wrap items-center gap-2">
-          <DefaultFields {...field} />
-        </div>
+        <DefaultFields {...field} />
       </CompactRow>
       {tables.length > 0 && (
         <CompactRow label={<FieldLabel htmlFor={`${id}-references`}>References</FieldLabel>}>
@@ -251,48 +243,39 @@ function ConstraintChecks({
 function DefaultFields({ col, set, compact, id }: FieldProps) {
   const needsValue =
     col.defaultKind === "text" || col.defaultKind === "number" || col.defaultKind === "expression";
-  const kind = (
-    <Select value={col.defaultKind} onValueChange={(v) => set({ defaultKind: v as DefaultKind })}>
-      <SelectTrigger id={`${id}-default`} className={compact ? "w-full @sm:w-36" : "w-full"}>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {DEFAULT_KINDS.map((d) => (
-          <SelectItem key={d.value} value={d.value}>
-            {d.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
-  const value = needsValue && (
-    <Input
-      aria-label="Default value"
-      placeholder={col.defaultKind === "expression" ? "datetime('now')" : "value"}
-      value={col.defaultValue}
-      onChange={(e) => set({ defaultValue: e.target.value })}
-      className={compact ? "min-w-32 flex-1" : "w-full"}
-    />
-  );
-  if (compact) {
-    return (
-      <>
-        {kind}
-        {value}
-      </>
-    );
-  }
   return (
-    <div className={cn("grid gap-2", needsValue && "grid-cols-2")}>
-      {kind}
-      {value}
+    <div
+      className={
+        compact
+          ? "flex flex-wrap items-center gap-2"
+          : cn("grid gap-2", needsValue && "grid-cols-2")
+      }
+    >
+      <SelectField
+        id={`${id}-default`}
+        className={compact ? "w-full @sm:w-36" : "w-full"}
+        value={col.defaultKind}
+        onValueChange={(v) => set({ defaultKind: v as DefaultKind })}
+        options={DEFAULT_KINDS}
+      />
+      {needsValue && (
+        <Input
+          aria-label="Default value"
+          placeholder={col.defaultKind === "expression" ? "datetime('now')" : "value"}
+          value={col.defaultValue}
+          onChange={(e) => set({ defaultValue: e.target.value })}
+          className={compact ? "min-w-32 flex-1" : "w-full"}
+        />
+      )}
     </div>
   );
 }
 
 function ReferenceTable({ col, set, compact, id, tables }: FieldProps & { tables: Tables }) {
   return (
-    <Select
+    <SelectField
+      id={`${id}-references`}
+      className={compact ? "w-full @sm:w-36" : "w-full"}
       value={col.references?.table ?? NONE}
       onValueChange={(table) =>
         set({
@@ -302,19 +285,8 @@ function ReferenceTable({ col, set, compact, id, tables }: FieldProps & { tables
               : { table, column: "", onDelete: col.references?.onDelete ?? "NO ACTION" },
         })
       }
-    >
-      <SelectTrigger id={`${id}-references`} className={compact ? "w-full @sm:w-36" : "w-full"}>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value={NONE}>Nothing</SelectItem>
-        {tables.map((t) => (
-          <SelectItem key={t.name} value={t.name}>
-            {t.name}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+      options={[{ value: NONE, label: "Nothing" }, ...tables.map((t) => t.name)]}
+    />
   );
 }
 
@@ -324,28 +296,16 @@ function ReferenceColumn({ col, set, compact, id, tables }: FieldProps & { table
   const refTable = tables.find((t) => t.name === references?.table);
   if (!references || !refTable) return null;
   return (
-    <Select
+    <SelectField
+      id={`${id}-ref-column`}
+      className={compact ? "w-full @sm:w-32" : "w-full"}
+      aria-label={compact ? "Referenced column" : undefined}
       value={references.column || NONE}
       onValueChange={(column) =>
         set({ references: { ...references, column: column === NONE ? "" : column } })
       }
-    >
-      <SelectTrigger
-        id={`${id}-ref-column`}
-        className={compact ? "w-full @sm:w-32" : "w-full"}
-        aria-label={compact ? "Referenced column" : undefined}
-      >
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value={NONE}>Primary key</SelectItem>
-        {refTable.columns.map((c) => (
-          <SelectItem key={c} value={c}>
-            {c}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+      options={[{ value: NONE, label: "Primary key" }, ...refTable.columns]}
+    />
   );
 }
 
@@ -354,25 +314,17 @@ function OnDelete({ col, set, compact, id }: FieldProps) {
   const references = col.references;
   if (!references) return null;
   return (
-    <Select
+    <SelectField
+      id={`${id}-on-delete`}
+      className={compact ? "w-full @sm:w-44" : "w-full"}
+      aria-label={compact ? "On delete" : undefined}
       value={references.onDelete}
       onValueChange={(onDelete) => set({ references: { ...references, onDelete } })}
-    >
-      <SelectTrigger
-        id={`${id}-on-delete`}
-        className={compact ? "w-full @sm:w-44" : "w-full"}
-        aria-label={compact ? "On delete" : undefined}
-      >
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {FK_ACTIONS.map((a) => (
-          <SelectItem key={a} value={a}>
-            {/* The form layout labels the row "On delete" already. */}
-            {compact ? `on delete ${a.toLowerCase()}` : a.toLowerCase()}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+      // The form layout labels the row "On delete" already.
+      options={FK_ACTIONS.map((a) => ({
+        value: a,
+        label: compact ? `on delete ${a.toLowerCase()}` : a.toLowerCase(),
+      }))}
+    />
   );
 }

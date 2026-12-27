@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { toast } from "@sequill/ui/components/atoms/toast.tsx";
 import { Button } from "@sequill/ui/components/atoms/button.tsx";
 import {
@@ -20,6 +20,7 @@ import { CodeBlock } from "@sequill/ui/components/molecules/pastel/code-block.ts
 import { DB_FILE_ACCEPT } from "@sequill/ui/constants/index.ts";
 import { isDatabaseFile } from "@sequill/ui/hooks/use-db-actions.ts";
 import { useFileDrop } from "@sequill/ui/hooks/use-file-drop.ts";
+import { chooseFile } from "@sequill/ui/lib/choose-file.ts";
 import { getDialects } from "@sequill/ui/lib/sqlite/client.ts";
 import { errorMessage } from "@sequill/ui/lib/sqlite/errors.ts";
 import type { DbInfo } from "@sequill/ui/types/lib/sqlite/types.ts";
@@ -32,6 +33,8 @@ import {
   suggestSchemaName,
 } from "@sequill/ui/features/vis/lib/dialects.ts";
 import type { Dialect } from "@sequill/ui/types/features/vis/lib/dialects.ts";
+
+const FILE_ACCEPT = `${SCHEMA_FILE_ACCEPT},${DB_FILE_ACCEPT}`;
 
 interface ImportSchemaDialogProps {
   onImported(database: DbInfo, skipped: string[]): void;
@@ -166,7 +169,6 @@ function SchemaStep({
   const [name, setName] = useState("");
   // Until the name is typed in, it follows the schema.
   const [nameTyped, setNameTyped] = useState(false);
-  const fileInput = useRef<HTMLInputElement>(null);
 
   const sqliteFile = file !== null && isDatabaseFile(file);
   const hasSchema = file !== null || pasted.trim() !== "";
@@ -346,25 +348,15 @@ function SchemaStep({
                   variant="link"
                   size="xs"
                   className="h-auto p-0 text-sm"
-                  onClick={() => fileInput.current?.click()}
+                  onClick={() =>
+                    void chooseFile(FILE_ACCEPT).then((picked) => picked && pickFile(picked))
+                  }
                 >
                   choose one
                 </Button>
                 .
               </p>
             )}
-            <input
-              ref={fileInput}
-              type="file"
-              hidden
-              accept={`${SCHEMA_FILE_ACCEPT},${DB_FILE_ACCEPT}`}
-              aria-label="Schema file"
-              onChange={(e) => {
-                const picked = e.target.files?.[0];
-                if (picked) pickFile(picked);
-                e.target.value = "";
-              }}
-            />
           </div>
           {hasSchema && (
             <div className="flex flex-col gap-2">

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { ExternalToast, ToasterProps } from "sonner";
+import type { ExternalToast } from "sonner";
 
 export type ToastType = "default" | "success" | "error" | "warning" | "info" | "loading";
 
@@ -11,6 +11,7 @@ export type ToastAction = {
 // sonner's own styling options don't reach a custom toast, so they're left out
 type SonnerStyling =
   | "icon"
+  | "dismissible"
   | "richColors"
   | "invert"
   | "closeButton"
@@ -25,8 +26,3 @@ export type ToastOptions = Omit<ExternalToast, SonnerStyling | "description" | "
   description?: ReactNode;
   action?: ToastAction;
 };
-
-export type RareToasterProps = Omit<
-  ToasterProps,
-  "theme" | "richColors" | "invert" | "closeButton" | "icons"
->;

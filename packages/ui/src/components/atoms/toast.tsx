@@ -12,7 +12,6 @@ import { cn } from "cn";
 import { X } from "@sequill/ui/components/atoms/icons.tsx";
 import { Spinner } from "@sequill/ui/components/atoms/spinner.tsx";
 import type {
-  RareToasterProps,
   ToastAction,
   ToastOptions,
   ToastType,
@@ -159,7 +158,6 @@ type ToastCardProps = Omit<ComponentProps<"div">, "title"> & {
   title: ReactNode;
   description?: ReactNode;
   action?: ToastAction;
-  dismissible?: boolean;
 };
 
 export function ToastCard({
@@ -168,7 +166,6 @@ export function ToastCard({
   title,
   description,
   action,
-  dismissible = true,
   className,
   ...props
 }: ToastCardProps) {
@@ -239,18 +236,16 @@ export function ToastCard({
           )}
         </div>
       </div>
-      {dismissible && (
-        <button
-          type="button"
-          aria-label="Dismiss"
-          data-slot="toast-close"
-          onClick={() => sonner.dismiss(toastId)}
-          // sits on the corner, outside the clipped card, so it never pushes the content around
-          className="absolute -top-1.5 -left-1.5 grid size-5 cursor-pointer place-items-center rounded-full bg-popover text-ink-muted opacity-0 ring-1 ring-hairline transition-[opacity,color] outline-none group-hover/toast:opacity-100 hover:text-ink focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none [@media(hover:none)]:hidden"
-        >
-          <X className="size-2.5" strokeWidth={3} aria-hidden />
-        </button>
-      )}
+      <button
+        type="button"
+        aria-label="Dismiss"
+        data-slot="toast-close"
+        onClick={() => sonner.dismiss(toastId)}
+        // sits on the corner, outside the clipped card, so it never pushes the content around
+        className="absolute -top-1.5 -left-1.5 grid size-5 cursor-pointer place-items-center rounded-full bg-popover text-ink-muted opacity-0 ring-1 ring-hairline transition-[opacity,color] outline-none group-hover/toast:opacity-100 hover:text-ink focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none [@media(hover:none)]:hidden"
+      >
+        <X className="size-2.5" strokeWidth={3} aria-hidden />
+      </button>
     </div>
   );
 }
@@ -262,14 +257,7 @@ function show(
 ) {
   return sonner.custom(
     (id) => (
-      <ToastCard
-        toastId={id}
-        type={type}
-        title={title}
-        description={description}
-        action={action}
-        dismissible={options.dismissible}
-      />
+      <ToastCard toastId={id} type={type} title={title} description={description} action={action} />
     ),
     // loading stays up until it is updated or dismissed; anything else clears that Infinity
     // when it replaces a loading toast by id
@@ -291,26 +279,13 @@ export const toast = Object.assign(variant("default"), {
   dismiss: (id?: string | number) => sonner.dismiss(id),
 });
 
-export function Toaster({
-  position = "bottom-right",
-  gap = 10,
-  toastOptions,
-  ...props
-}: RareToasterProps) {
+export function Toaster() {
   // portaled so a z-index or transform on an ancestor can't trap or clip the stack
   return createPortal(
     <Sonner
-      position={position}
-      gap={gap}
-      {...props}
-      toastOptions={{
-        unstyled: true,
-        ...toastOptions,
-        classNames: {
-          ...toastOptions?.classNames,
-          toast: cn("group/toast w-full", toastOptions?.classNames?.toast),
-        },
-      }}
+      position="bottom-right"
+      gap={10}
+      toastOptions={{ unstyled: true, classNames: { toast: "group/toast w-full" } }}
     />,
     document.body,
   );

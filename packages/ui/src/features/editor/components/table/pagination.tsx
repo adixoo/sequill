@@ -33,50 +33,29 @@ export function Pagination({
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const from = total === 0 ? 0 : page * pageSize + 1;
   const to = Math.min(total, (page + 1) * pageSize);
+  const goTo = (label: string, Icon: typeof ChevronFirst, target: number, disabled: boolean) => (
+    <Button
+      variant="ghost"
+      size="icon-sm"
+      disabled={disabled}
+      onClick={() => onPageChange(target)}
+      aria-label={label}
+    >
+      <Icon />
+    </Button>
+  );
   return (
     <nav aria-label="Pages" className="flex items-center gap-1">
       <span className="q-num mr-2 text-xs text-ink-muted max-sm:hidden">
         {formatCount(from)}–{formatCount(to)} of {formatCount(total)}
       </span>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        disabled={page === 0}
-        onClick={() => onPageChange(0)}
-        aria-label="First page"
-      >
-        <ChevronFirst />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        disabled={page === 0}
-        onClick={() => onPageChange(page - 1)}
-        aria-label="Previous page"
-      >
-        <ChevronLeft />
-      </Button>
+      {goTo("First page", ChevronFirst, 0, page === 0)}
+      {goTo("Previous page", ChevronLeft, page - 1, page === 0)}
       <span className="q-num px-1 text-xs text-ink-soft">
         {page + 1}/{pages}
       </span>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        disabled={page >= pages - 1}
-        onClick={() => onPageChange(page + 1)}
-        aria-label="Next page"
-      >
-        <ChevronRight />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        disabled={page >= pages - 1}
-        onClick={() => onPageChange(pages - 1)}
-        aria-label="Last page"
-      >
-        <ChevronLast />
-      </Button>
+      {goTo("Next page", ChevronRight, page + 1, page >= pages - 1)}
+      {goTo("Last page", ChevronLast, pages - 1, page >= pages - 1)}
       <Select value={String(pageSize)} onValueChange={(v) => onPageSizeChange(Number(v))}>
         <SelectTrigger
           size="sm"

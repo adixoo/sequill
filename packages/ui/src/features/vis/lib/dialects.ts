@@ -1,4 +1,4 @@
-import type { Dialect, ObjectKind } from "@sequill/ui/types/features/vis/lib/dialects.ts";
+import type { Dialect } from "@sequill/ui/types/features/vis/lib/dialects.ts";
 import postgresqlSchemaQuery from "./postgresql-schema.sql?raw";
 
 /**
@@ -47,17 +47,6 @@ export const IMPORT_DIALECTS: readonly Dialect[] = [
     objectKinds: [],
   },
 ];
-
-/** Labels for object kinds in the outline, singular and plural. */
-export const OBJECT_KINDS: Record<ObjectKind, { one: string; many: string }> = {
-  enum: { one: "Enum", many: "Enums" },
-  type: { one: "Type", many: "Types" },
-  sequence: { one: "Sequence", many: "Sequences" },
-  function: { one: "Function", many: "Functions" },
-  procedure: { one: "Procedure", many: "Procedures" },
-  view: { one: "View", many: "Views" },
-  trigger: { one: "Trigger", many: "Triggers" },
-};
 
 /** The import dialect named `value`; undefined for SQLite designs. */
 export const dialectOf = (value: string | null | undefined) =>

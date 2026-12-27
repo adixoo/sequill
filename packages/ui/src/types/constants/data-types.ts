@@ -8,5 +8,5 @@ export interface DataType {
   /** What it holds, in a few words. */
   description: string;
   /** Other spellings of the same type, as schemas and dumps write them. */
-  aliases?: readonly string[];
+  aliases: readonly string[];
 }

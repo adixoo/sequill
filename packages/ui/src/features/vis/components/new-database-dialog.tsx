@@ -40,11 +40,9 @@ export function NewDatabaseDialog({ onClose }: { onClose(): void }) {
         label="Name"
         initial=""
         submitLabel="Create"
-        onSubmit={async (name) => {
-          if (sqlite) await actions.createEmpty(name);
-          else await actions.createDesign(name, dialect.value);
-          return true;
-        }}
+        onSubmit={(name) =>
+          sqlite ? actions.createEmpty(name) : actions.createDesign(name, dialect.value)
+        }
         onClose={onClose}
       />
     );

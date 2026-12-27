@@ -34,7 +34,7 @@ import { ConfirmSqlDialog } from "@sequill/ui/components/organisms/dialogs/simpl
 import { Button } from "@sequill/ui/components/atoms/button.tsx";
 import { IconLegend } from "@sequill/ui/components/molecules/schema-icon.tsx";
 import { Sheet, SheetContent, SheetTitle } from "@sequill/ui/components/atoms/sheet.tsx";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@sequill/ui/components/atoms/tooltip.tsx";
+import { Hint } from "@sequill/ui/components/atoms/tooltip.tsx";
 import { queryKeys } from "@sequill/ui/hooks/use-db.ts";
 import { STORAGE_KEYS } from "@sequill/ui/constants/index.ts";
 import { safeFileName } from "@sequill/ui/utils/data/export.ts";
@@ -543,21 +543,18 @@ function DesignerCanvas({
             position="top-left"
             className="flex flex-wrap gap-1 rounded-sm bg-raised p-1 ring-2 ring-hairline"
           >
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  className={cn("max-lg:hidden", viewingOriginal && "hidden")}
-                  aria-label={outlineShown ? "Hide tables sidebar" : "Show tables sidebar"}
-                  aria-pressed={outlineShown}
-                  onClick={() => showOutline(!outlineShown)}
-                >
-                  {outlineShown ? <PanelLeftClose /> : <PanelLeftOpen />}
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>{outlineShown ? "Hide sidebar" : "Show sidebar"}</TooltipContent>
-            </Tooltip>
+            <Hint label={outlineShown ? "Hide sidebar" : "Show sidebar"}>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className={cn("max-lg:hidden", viewingOriginal && "hidden")}
+                aria-label={outlineShown ? "Hide tables sidebar" : "Show tables sidebar"}
+                aria-pressed={outlineShown}
+                onClick={() => showOutline(!outlineShown)}
+              >
+                {outlineShown ? <PanelLeftClose /> : <PanelLeftOpen />}
+              </Button>
+            </Hint>
             <Button
               variant="ghost"
               size="icon-sm"
@@ -572,66 +569,52 @@ function DesignerCanvas({
                 <Plus /> Add table
               </Button>
             )}
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label="Auto-arrange tables"
-                  onClick={arrange}
-                >
-                  <LayoutGrid />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Auto-arrange</TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label="Fit everything in view"
-                  onClick={() => void flow.fitView({ padding: 0.15, duration: 400 })}
-                >
-                  <Maximize />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Fit to screen</TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={showViews ? "Hide views" : "Show views"}
-                  aria-pressed={showViews}
-                  onClick={() => {
-                    writeJson(STORAGE_KEYS.visShowViews, !showViews);
-                    setShowViews(!showViews);
-                  }}
-                >
-                  {showViews ? <Eye /> : <EyeOff />}
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>{showViews ? "Hide views" : "Show views"}</TooltipContent>
-            </Tooltip>
+            <Hint label="Auto-arrange">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Auto-arrange tables"
+                onClick={arrange}
+              >
+                <LayoutGrid />
+              </Button>
+            </Hint>
+            <Hint label="Fit to screen">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Fit everything in view"
+                onClick={() => void flow.fitView({ padding: 0.15, duration: 400 })}
+              >
+                <Maximize />
+              </Button>
+            </Hint>
+            <Hint label={showViews ? "Hide views" : "Show views"}>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={showViews ? "Hide views" : "Show views"}
+                aria-pressed={showViews}
+                onClick={() => {
+                  writeJson(STORAGE_KEYS.visShowViews, !showViews);
+                  setShowViews(!showViews);
+                }}
+              >
+                {showViews ? <Eye /> : <EyeOff />}
+              </Button>
+            </Hint>
             {!isDraftEmpty(draft) && (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label="Show the schema as saved"
-                    aria-pressed={viewingOriginal}
-                    onClick={() => setShowOriginal(!viewingOriginal)}
-                  >
-                    <History />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>
-                  {viewingOriginal ? "Back to your design" : "Show the schema as saved"}
-                </TooltipContent>
-              </Tooltip>
+              <Hint label={viewingOriginal ? "Back to your design" : "Show the schema as saved"}>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Show the schema as saved"
+                  aria-pressed={viewingOriginal}
+                  onClick={() => setShowOriginal(!viewingOriginal)}
+                >
+                  <History />
+                </Button>
+              </Hint>
             )}
             <IconLegend />
           </Panel>

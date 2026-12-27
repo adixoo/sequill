@@ -35,41 +35,20 @@ import {
 import { Textarea } from "@sequill/ui/components/atoms/textarea.tsx";
 import type { ExtraObject } from "@sequill/ui/types/lib/sqlite/types.ts";
 import { cn } from "@sequill/ui/utils/index.ts";
-import { dialectOf, OBJECT_KINDS } from "@sequill/ui/features/vis/lib/dialects.ts";
+import { dialectOf } from "@sequill/ui/features/vis/lib/dialects.ts";
 import type { ObjectKind } from "@sequill/ui/types/features/vis/lib/dialects.ts";
 import {
   duplicateValues,
   enumValues,
+  kindLabel,
+  objectEntries,
   objectKey,
   revertObject,
   setObject,
 } from "@sequill/ui/features/vis/lib/model.ts";
+import type { ObjectEntry } from "@sequill/ui/types/features/vis/lib/model.ts";
 import type { SchemaEditor } from "@sequill/ui/types/features/vis/components/column-editor.ts";
 import { EnumValuesEditor, toRows } from "./enum-values-editor";
-
-/** One object as the outline shows it: its key in the draft and what the draft does to it. */
-interface Entry {
-  key: string;
-  object: ExtraObject;
-  state: "same" | "changed" | "new" | "deleted";
-}
-
-/** The imported schema's objects with the draft's changes, stored ones first. */
-function entries(editor: SchemaEditor): Entry[] {
-  const stored = editor.schema?.objects ?? [];
-  const storedKeys = new Set(stored.map(objectKey));
-  return [
-    ...stored.map((o): Entry => {
-      const key = objectKey(o);
-      if (!(key in editor.draft.objects)) return { key, object: o, state: "same" };
-      const next = editor.draft.objects[key];
-      return next ? { key, object: next, state: "changed" } : { key, object: o, state: "deleted" };
-    }),
-    ...Object.entries(editor.draft.objects)
-      .filter(([key, o]) => !storedKeys.has(key) && o !== null)
-      .map(([key, o]): Entry => ({ key, object: o!, state: "new" })),
-  ];
-}
 
 const KIND_ICONS: Record<ObjectKind, typeof Eye> = {
   enum: ListBullet,
@@ -86,10 +65,7 @@ function KindIcon({ kind }: { kind: string }) {
   return Icon ? <Icon className="size-3.5 shrink-0 text-ink-muted" /> : null;
 }
 
-const label = (kind: string, plural = false) => {
-  const known = OBJECT_KINDS[kind as ObjectKind];
-  return known ? (plural ? known.many : known.one) : kind;
-};
+const label = (kind: string, plural = false) => kindLabel(kind) + (plural ? "s" : "");
 
 /**
  * The outline's part for a schema imported from another database: its enums, functions,
@@ -97,7 +73,7 @@ const label = (kind: string, plural = false) => {
  * "Add" offers the kinds that database has. Renders nothing for a SQLite design.
  */
 export function ObjectsOutline({ editor }: { editor: SchemaEditor }) {
-  const [editing, setEditing] = useState<Entry | null>(null);
+  const [editing, setEditing] = useState<ObjectEntry | null>(null);
   // Groups start collapsed, like tables; track the ones the user opens.
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const toggle = (kind: string) =>
@@ -108,7 +84,7 @@ export function ObjectsOutline({ editor }: { editor: SchemaEditor }) {
     });
   const dialect = dialectOf(editor.schema?.dialect);
   if (!editor.schema?.dialect) return null;
-  const all = entries(editor);
+  const all = objectEntries(editor.schema, editor.draft);
   const kinds = [...(dialect?.objectKinds ?? []), ...new Set(all.map((e) => e.object.kind))].filter(
     (k, i, list) => list.indexOf(k) === i,
   );
@@ -240,7 +216,7 @@ function ObjectDialog({
   onRevert,
   onClose,
 }: {
-  entry: Entry;
+  entry: ObjectEntry;
   onSave(object: ExtraObject): void;
   onDelete(): void;
   onRevert(): void;

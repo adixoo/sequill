@@ -17,7 +17,6 @@ export interface TableDef {
   columns: ColumnDef[];
   withoutRowid: boolean;
   strict: boolean;
-  ifNotExists?: boolean;
 }
 
 export interface IndexDef {

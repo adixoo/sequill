@@ -4,17 +4,16 @@ import { Badge } from "@sequill/ui/components/atoms/badge.tsx";
 import { Button } from "@sequill/ui/components/atoms/button.tsx";
 import { Input } from "@sequill/ui/components/atoms/input.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "@sequill/ui/components/atoms/popover.tsx";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@sequill/ui/components/atoms/select.tsx";
+import { SelectField } from "@sequill/ui/components/atoms/select.tsx";
 import { ToggleGroup, ToggleGroupItem } from "@sequill/ui/components/atoms/toggle-group.tsx";
 import { FILTER_OPS } from "@sequill/ui/lib/sqlite/sql.ts";
 import type { FilterMatch, Filter, FilterOp } from "@sequill/ui/types/lib/sqlite/sql.ts";
 import { newId } from "@sequill/ui/utils/index.ts";
+
+const OPERATORS = (Object.keys(FILTER_OPS) as FilterOp[]).map((op) => ({
+  value: op,
+  label: FILTER_OPS[op].label,
+}));
 
 interface FilterBuilderProps {
   columns: string[];
@@ -110,18 +109,13 @@ export function FilterBuilder({
                   key={f.id}
                   className="grid grid-cols-[1fr_auto] gap-2 sm:grid-cols-[9rem_9rem_1fr_auto]"
                 >
-                  <Select value={f.column} onValueChange={(column) => update(f.id, { column })}>
-                    <SelectTrigger className="w-full" aria-label="Column">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {columns.map((c) => (
-                        <SelectItem key={c} value={c}>
-                          {c}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <SelectField
+                    className="w-full"
+                    aria-label="Column"
+                    value={f.column}
+                    onValueChange={(column) => update(f.id, { column })}
+                    options={columns}
+                  />
                   <Button
                     type="button"
                     variant="ghost"
@@ -132,18 +126,13 @@ export function FilterBuilder({
                   >
                     <X />
                   </Button>
-                  <Select value={f.op} onValueChange={(op) => update(f.id, { op: op as FilterOp })}>
-                    <SelectTrigger className="w-full" aria-label="Condition">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {(Object.keys(FILTER_OPS) as FilterOp[]).map((op) => (
-                        <SelectItem key={op} value={op}>
-                          {FILTER_OPS[op].label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <SelectField
+                    className="w-full"
+                    aria-label="Condition"
+                    value={f.op}
+                    onValueChange={(op) => update(f.id, { op: op as FilterOp })}
+                    options={OPERATORS}
+                  />
                   <div className="flex gap-2 max-sm:col-span-2">
                     {arity >= 1 && (
                       <Input

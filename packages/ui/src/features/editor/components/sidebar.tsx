@@ -27,6 +27,7 @@ import type { Schema, SchemaObject, RelationInfo } from "@sequill/ui/types/lib/s
 import { useDialogs } from "@sequill/ui/store/dialogs.ts";
 import { useSavedQueries } from "@sequill/ui/store/saved-queries.ts";
 import { useWorkspace } from "@sequill/ui/store/workspace.ts";
+import type { TableViewState } from "@sequill/ui/types/store/workspace.ts";
 import { FOCUS_OUTLINE } from "@sequill/ui/constants/classes.ts";
 import { cn } from "@sequill/ui/utils/index.ts";
 import { RowMenu, SavedQueryList } from "./saved-query-list";
@@ -91,14 +92,15 @@ function RelationItem({
   const openDialog = useDialogs((s) => s.open);
   const count = useTableCount(dbId, relation.name, relation.kind !== "virtual");
   const Icon = relation.kind === "view" ? Eye : Table;
+  const show = (mode: TableViewState["mode"]) => {
+    openTable(relation.name, { mode });
+    onNavigate?.();
+  };
   return (
     <li className="group/row relative">
       <button
         type="button"
-        onClick={() => {
-          openTable(relation.name, { mode: "data" });
-          onNavigate?.();
-        }}
+        onClick={() => show("data")}
         className={cn(
           "flex h-8 w-full items-center gap-2 rounded-xs pr-9 pl-7 text-left text-sm hover:bg-active focus-visible:bg-active",
           FOCUS_OUTLINE,
@@ -115,20 +117,10 @@ function RelationItem({
         )}
       </button>
       <RowMenu name={relation.name}>
-        <DropdownMenuItem
-          onSelect={() => {
-            openTable(relation.name, { mode: "data" });
-            onNavigate?.();
-          }}
-        >
+        <DropdownMenuItem onSelect={() => show("data")}>
           <Table /> Browse data
         </DropdownMenuItem>
-        <DropdownMenuItem
-          onSelect={() => {
-            openTable(relation.name, { mode: "structure" });
-            onNavigate?.();
-          }}
-        >
+        <DropdownMenuItem onSelect={() => show("structure")}>
           <TableProperties /> Structure
         </DropdownMenuItem>
         {relation.kind === "table" && (

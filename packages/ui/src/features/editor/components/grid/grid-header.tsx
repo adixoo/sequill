@@ -70,22 +70,11 @@ export function GridHeaderCell({
     e.currentTarget.setPointerCapture(e.pointerId);
     resizing.current = { startX: e.clientX, startWidth: col.width };
   };
-  const moveResize = (e: ReactPointerEvent<HTMLDivElement>) => {
+  const resize = (e: ReactPointerEvent<HTMLDivElement>, commit: boolean) => {
     if (!resizing.current) return;
-    onResize(
-      col.name,
-      clampWidth(resizing.current.startWidth + e.clientX - resizing.current.startX),
-      false,
-    );
-  };
-  const endResize = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!resizing.current) return;
-    onResize(
-      col.name,
-      clampWidth(resizing.current.startWidth + e.clientX - resizing.current.startX),
-      true,
-    );
-    resizing.current = null;
+    const { startX, startWidth } = resizing.current;
+    onResize(col.name, clampWidth(startWidth + e.clientX - startX), commit);
+    if (commit) resizing.current = null;
   };
 
   return (
@@ -203,8 +192,8 @@ export function GridHeaderCell({
         aria-orientation="vertical"
         aria-label={`Resize ${col.name}`}
         onPointerDown={startResize}
-        onPointerMove={moveResize}
-        onPointerUp={endResize}
+        onPointerMove={(e) => resize(e, false)}
+        onPointerUp={(e) => resize(e, true)}
         onDoubleClick={() => onResize(col.name, 0, true)}
         className="absolute top-0 -right-1 z-10 h-full w-2 cursor-col-resize touch-none hover:bg-sky-ink/40"
       />

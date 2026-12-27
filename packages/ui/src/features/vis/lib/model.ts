@@ -35,6 +35,7 @@ import type {
   DiagramEdge,
   Diagram,
   ColumnEditMode,
+  ObjectEntry,
 } from "@sequill/ui/types/features/vis/lib/model.ts";
 import { columnKeys } from "@sequill/ui/utils/data/column-marks.ts";
 
@@ -50,21 +51,28 @@ export const EMPTY_DRAFT: Draft = {
 /** How an imported object is keyed in a draft: its kind and name as stored. */
 export const objectKey = (o: { kind: string; name: string }) => `${o.kind}:${o.name}`;
 
-/** The imported schema's objects as they will be after saving, in order. */
-export function currentObjects(schema: Schema | null | undefined, draft: Draft): ExtraObject[] {
+/** The imported schema's objects with what the draft does to each, stored ones first. */
+export function objectEntries(schema: Schema | null | undefined, draft: Draft): ObjectEntry[] {
   const stored = schema?.objects ?? [];
   const storedKeys = new Set(stored.map(objectKey));
-  const kept = stored.flatMap((o) => {
-    const key = objectKey(o);
-    if (!(key in draft.objects)) return [o];
-    const next = draft.objects[key];
-    return next ? [next] : [];
-  });
-  const added = Object.entries(draft.objects)
-    .filter(([key, o]) => !storedKeys.has(key) && o !== null)
-    .map(([, o]) => o!);
-  return [...kept, ...added];
+  return [
+    ...stored.map((o): ObjectEntry => {
+      const key = objectKey(o);
+      if (!(key in draft.objects)) return { key, object: o, state: "same" };
+      const next = draft.objects[key];
+      return next ? { key, object: next, state: "changed" } : { key, object: o, state: "deleted" };
+    }),
+    ...Object.entries(draft.objects)
+      .filter(([key, o]) => !storedKeys.has(key) && o !== null)
+      .map(([key, o]): ObjectEntry => ({ key, object: o!, state: "new" })),
+  ];
 }
+
+/** The imported schema's objects as they will be after saving, in order. */
+export const currentObjects = (schema: Schema | null | undefined, draft: Draft): ExtraObject[] =>
+  objectEntries(schema, draft)
+    .filter((e) => e.state !== "deleted")
+    .map((e) => e.object);
 
 /** Sets (or, with null, deletes) an imported object; `key` is its key as stored. */
 export function setObject(draft: Draft, key: string, object: ExtraObject | null): Draft {
@@ -432,16 +440,7 @@ export function draftStatements(draft: Draft, schema?: Schema | null): string[] 
     if (live(table) && name.trim() !== table) out.push(buildRenameTable(table, name));
   }
 
-  for (const t of draft.tables) {
-    out.push(
-      buildCreateTable({
-        name: t.name,
-        columns: t.columns,
-        withoutRowid: t.withoutRowid,
-        strict: t.strict,
-      }),
-    );
-  }
+  for (const t of draft.tables) out.push(buildCreateTable(t));
 
   // An imported schema's objects are rows of OBJECTS_TABLE: replace the changed ones.
   if (schema?.dialect) {
@@ -485,17 +484,7 @@ export function newDatabaseStatements(schema: Schema | null | undefined, draft: 
   return [...schemaStatements(schema), ...draftStatements(draft, schema)];
 }
 
-export function isDraftEmpty(draft: Draft): boolean {
-  return (
-    draft.tables.length === 0 &&
-    Object.values(draft.addedColumns).every((c) => c.length === 0) &&
-    Object.keys(draft.renamedTables).length === 0 &&
-    draft.droppedTables.length === 0 &&
-    Object.values(draft.columnChanges).every((c) => Object.keys(c).length === 0) &&
-    Object.keys(draft.columnOrder ?? {}).length === 0 &&
-    Object.keys(draft.objects).length === 0
-  );
-}
+export const isDraftEmpty = (draft: Draft): boolean => changeSummary(draft).length === 0;
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -522,7 +511,7 @@ export function changeSummary(draft: Draft): string[] {
 }
 
 /** "Enum", "Function"…: an object kind as the start of a sentence. */
-const kindLabel = (kind: string) => kind.charAt(0).toUpperCase() + kind.slice(1);
+export const kindLabel = (kind: string) => kind.charAt(0).toUpperCase() + kind.slice(1);
 
 /** An enum's values, from its stored body (a JSON array); [] if unreadable. */
 /** Non-empty values that appear more than once. */
@@ -703,12 +692,7 @@ export function validateDraft(schema: Schema | null | undefined, draft: Draft): 
     newNames.add(key);
     finalNames.set(key, t.name);
     try {
-      buildCreateTable({
-        name: t.name,
-        columns: t.columns,
-        withoutRowid: t.withoutRowid,
-        strict: t.strict,
-      });
+      buildCreateTable(t);
     } catch (error) {
       problems.push(`${t.name}: ${errorText(error)}`);
     }
@@ -965,30 +949,11 @@ export function connectColumns(
     column: to.column === TABLE_HANDLE ? "" : to.column,
     onDelete: "NO ACTION",
   };
-  const point = (c: ColumnDef): ColumnDef =>
-    c.name === from.column
-      ? { ...c, references, ...(targetColumn && { type: targetColumn.type }) }
-      : c;
-
-  if (source.draftId) {
-    return {
-      draft: {
-        ...draft,
-        tables: draft.tables.map((t) =>
-          t.id === source.draftId ? { ...t, columns: t.columns.map(point) } : t,
-        ),
-      },
-    };
-  }
-  if (column.draft) {
-    const key = source.originalName ?? source.name;
-    return { draft: setAddedColumns(draft, key, (draft.addedColumns[key] ?? []).map(point)) };
-  }
-  const rel = schema?.tables.find((t) => t.name === source.originalName);
-  const original = column.originalName ?? column.name;
-  const base = rel && currentColumnDef(draft, rel, original);
-  if (!rel || !base) return { error: "That column can't be changed here" };
-  return { draft: editExistingColumn(draft, rel, original, { ...base, references }) };
+  const editing = columnForEditing(draft, schema, source, column.key);
+  if (!editing) return { error: "That column can't be changed here" };
+  const type = column.draft && targetColumn ? targetColumn.type : editing.def.type;
+  const def = { ...editing.def, references, type };
+  return { draft: updateColumn(draft, schema, source, column.key, def) };
 }
 
 /** Whether a line's end is a column that isn't in the database yet. */
@@ -1126,18 +1091,11 @@ export function revertColumn(draft: Draft, table: DiagramTable, key: string): Dr
 /** Adds a column to a new or an existing table; returns its key so it can be edited right away. */
 export function addColumn(draft: Draft, table: DiagramTable): { draft: Draft; key: string } {
   const name = uniqueColumnName(table.columns.map((c) => c.name));
-  if (table.draftId) {
-    const t = draft.tables.find((x) => x.id === table.draftId)!;
-    return {
-      draft: updateDraftTable(draft, t.id, { ...t, columns: [...t.columns, emptyColumn(name)] }),
-      key: `n:${t.columns.length}`,
-    };
-  }
-  const original = table.originalName ?? table.name;
-  const added = draft.addedColumns[original] ?? [];
+  const kind = table.draftId ? "n" : "a";
+  const index = table.columns.filter((c) => c.key.startsWith(kind)).length;
   return {
-    draft: setAddedColumns(draft, original, [...added, emptyColumn(name)]),
-    key: `a:${added.length}`,
+    draft: mapNewColumns(draft, table, kind, (cols) => [...cols, emptyColumn(name)]),
+    key: `${kind}:${index}`,
   };
 }
 

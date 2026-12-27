@@ -17,7 +17,7 @@ import {
   DropdownMenuTrigger,
 } from "@sequill/ui/components/atoms/dropdown-menu.tsx";
 import { FOCUS_OUTLINE, ROW_ACTION_REVEAL } from "@sequill/ui/constants/classes.ts";
-import { useSavedQueryActions } from "@sequill/ui/hooks/use-saved-queries.ts";
+import { savedQueryActions } from "@sequill/ui/hooks/use-saved-queries.ts";
 import { useSortableRows } from "@sequill/ui/hooks/use-sortable-rows.ts";
 import { useDialogs } from "@sequill/ui/store/dialogs.ts";
 import { useSavedQueries } from "@sequill/ui/store/saved-queries.ts";
@@ -76,7 +76,6 @@ function QueryItem({
     return tab?.kind === "query" && tab.savedId === query.id;
   });
   const openDialog = useDialogs((s) => s.open);
-  const actions = useSavedQueryActions();
   const open = () => {
     openQuery(query.sql, { id: query.id, name: query.name });
     onNavigate?.();
@@ -108,7 +107,7 @@ function QueryItem({
         >
           <Pencil /> Rename
         </DropdownMenuItem>
-        <DropdownMenuItem variant="destructive" onSelect={() => actions.remove(query.id)}>
+        <DropdownMenuItem variant="destructive" onSelect={() => savedQueryActions.remove(query.id)}>
           <Trash /> Delete
         </DropdownMenuItem>
       </RowMenu>
@@ -129,7 +128,6 @@ function FolderItem({
   onToggle(): void;
 }) {
   const openDialog = useDialogs((s) => s.open);
-  const actions = useSavedQueryActions();
   const Icon = open ? FolderOpen : Folder;
   return (
     <>
@@ -157,7 +155,10 @@ function FolderItem({
         >
           <Pencil /> Rename
         </DropdownMenuItem>
-        <DropdownMenuItem variant="destructive" onSelect={() => actions.removeFolder(folder.id)}>
+        <DropdownMenuItem
+          variant="destructive"
+          onSelect={() => savedQueryActions.removeFolder(folder.id)}
+        >
           <Trash /> Delete folder
         </DropdownMenuItem>
       </RowMenu>

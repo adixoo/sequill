@@ -18,13 +18,7 @@ import {
 import { Input } from "@sequill/ui/components/atoms/input.tsx";
 import { Label } from "@sequill/ui/components/atoms/label.tsx";
 import { Textarea } from "@sequill/ui/components/atoms/textarea.tsx";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@sequill/ui/components/atoms/select.tsx";
+import { SelectField } from "@sequill/ui/components/atoms/select.tsx";
 import { ToggleGroup, ToggleGroupItem } from "@sequill/ui/components/atoms/toggle-group.tsx";
 import { useInvalidate, useSchema } from "@sequill/ui/hooks/use-db.ts";
 import { IMPORT_PREVIEW_ROWS } from "@sequill/ui/constants/index.ts";
@@ -347,24 +341,17 @@ export function ImportDialog({
                       />
                     </div>
                   ) : (
-                    <Select
+                    <SelectField
+                      className="w-56"
+                      aria-label="Target table"
+                      placeholder="Pick a table"
                       value={existing}
                       onValueChange={(v) => {
                         setExisting(v);
                         setMapping({});
                       }}
-                    >
-                      <SelectTrigger className="w-56" aria-label="Target table">
-                        <SelectValue placeholder="Pick a table" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {tables.map((t) => (
-                          <SelectItem key={t.name} value={t.name}>
-                            {t.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                      options={tables.map((t) => t.name)}
+                    />
                   )}
                   {parsed?.kind === "text" && (
                     <label className="flex items-center gap-2 text-sm text-ink-soft">
@@ -395,40 +382,29 @@ export function ImportDialog({
                             <div className="flex min-w-32 flex-col gap-1.5">
                               <span className="font-mono text-[0.6875rem] text-ink-muted">{c}</span>
                               {target === "new" ? (
-                                <Select
+                                <SelectField
+                                  className="font-mono"
+                                  itemClassName="font-mono"
+                                  aria-label={`Type for ${c}`}
                                   value={types[i]}
                                   onValueChange={(t) =>
                                     setTypeOverrides((s) => ({ ...s, [i]: t as ImportType }))
                                   }
-                                >
-                                  <SelectTrigger className="font-mono" aria-label={`Type for ${c}`}>
-                                    <SelectValue />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    {IMPORT_TYPES.map((t) => (
-                                      <SelectItem key={t} value={t} className="font-mono">
-                                        {t}
-                                      </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
+                                  options={IMPORT_TYPES}
+                                />
                               ) : (
-                                <Select
+                                <SelectField
+                                  aria-label={`Target column for ${c}`}
                                   value={mapped(i) ?? SKIP}
                                   onValueChange={(t) => setMapping((s) => ({ ...s, [i]: t }))}
-                                >
-                                  <SelectTrigger aria-label={`Target column for ${c}`}>
-                                    <SelectValue />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    <SelectItem value={SKIP}>Skip</SelectItem>
-                                    {targetTable?.columns.map((col) => (
-                                      <SelectItem key={col.name} value={col.name}>
-                                        → {col.name}
-                                      </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
+                                  options={[
+                                    { value: SKIP, label: "Skip" },
+                                    ...(targetTable?.columns.map((col) => ({
+                                      value: col.name,
+                                      label: `→ ${col.name}`,
+                                    })) ?? []),
+                                  ]}
+                                />
                               )}
                             </div>
                           </th>

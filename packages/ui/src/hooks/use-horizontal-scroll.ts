@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type RefObject } from "react";
+import { useEffect, useState, type RefObject } from "react";
 import { REDUCED_MOTION } from "@sequill/ui/constants/index.ts";
 
 /** Share of the visible width that one arrow press scrolls. */
@@ -64,35 +64,26 @@ export function useHorizontalScroll(ref: RefObject<HTMLElement | null>) {
     resize.observe(el);
     const children = new MutationObserver(update);
     children.observe(el, { childList: true, subtree: true });
-    el.addEventListener("scroll", update, { passive: true });
-    el.addEventListener("wheel", onWheel, { passive: false });
-    el.addEventListener("pointerdown", onPointerDown);
-    el.addEventListener("pointermove", onPointerMove);
-    el.addEventListener("pointerup", onPointerUp);
-    el.addEventListener("pointercancel", onPointerUp);
+    const listeners = new AbortController();
+    const { signal } = listeners;
+    el.addEventListener("scroll", update, { passive: true, signal });
+    el.addEventListener("wheel", onWheel, { passive: false, signal });
+    el.addEventListener("pointerdown", onPointerDown, { signal });
+    el.addEventListener("pointermove", onPointerMove, { signal });
+    el.addEventListener("pointerup", onPointerUp, { signal });
+    el.addEventListener("pointercancel", onPointerUp, { signal });
     return () => {
       resize.disconnect();
       children.disconnect();
-      el.removeEventListener("scroll", update);
-      el.removeEventListener("wheel", onWheel);
-      el.removeEventListener("pointerdown", onPointerDown);
-      el.removeEventListener("pointermove", onPointerMove);
-      el.removeEventListener("pointerup", onPointerUp);
-      el.removeEventListener("pointercancel", onPointerUp);
+      listeners.abort();
     };
   }, [ref]);
 
-  const scrollPage = useCallback(
-    (direction: -1 | 1) => {
-      const el = ref.current;
-      if (!el) return;
-      el.scrollBy({
-        left: direction * el.clientWidth * PAGE_FRACTION,
-        behavior: window.matchMedia(REDUCED_MOTION).matches ? "instant" : "smooth",
-      });
-    },
-    [ref],
-  );
+  const scrollPage = (direction: -1 | 1) =>
+    ref.current?.scrollBy({
+      left: direction * ref.current.clientWidth * PAGE_FRACTION,
+      behavior: window.matchMedia(REDUCED_MOTION).matches ? "instant" : "smooth",
+    });
 
   return { canScrollStart: edges.start, canScrollEnd: edges.end, scrollPage };
 }

@@ -88,6 +88,7 @@ export function TypePicker({
           name: value,
           kind: match?.type.kind ?? typeKind(value),
           description: match?.type.description ?? "This column's type",
+          aliases: [],
         }
       : undefined;
   const current = match?.exact ? match.type : own;
@@ -171,7 +172,7 @@ export function TypePicker({
                 <CommandItem
                   key={type.name}
                   value={type.name}
-                  keywords={[...(type.aliases ?? []), type.kind]}
+                  keywords={[...type.aliases, type.kind]}
                   data-checked={type === current}
                   onSelect={() => pick(type.name)}
                 >

@@ -32,7 +32,7 @@ describe("matchDataType", () => {
   test("every catalog spelling finds its own entry", () => {
     for (const [dialect, types] of Object.entries(DATA_TYPES)) {
       for (const type of types) {
-        for (const spelling of [type.name, ...(type.aliases ?? [])]) {
+        for (const spelling of [type.name, ...type.aliases]) {
           expect([dialect, spelling, matchDataType(types, spelling)?.type.name]).toEqual([
             dialect,
             spelling,

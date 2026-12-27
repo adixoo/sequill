@@ -3,7 +3,7 @@ import { lazyComponent } from "@sequill/ui/lib/lazy-component.tsx";
 import { Loader } from "@sequill/ui/components/molecules/pastel/loader.tsx";
 import { useDbActions } from "@sequill/ui/hooks/use-db-actions.ts";
 import { useRunStatements } from "@sequill/ui/hooks/use-db.ts";
-import { useSavedQueryActions } from "@sequill/ui/hooks/use-saved-queries.ts";
+import { savedQueryActions } from "@sequill/ui/hooks/use-saved-queries.ts";
 import { buildRenameColumn, buildRenameTable } from "@sequill/ui/lib/sqlite/ddl.ts";
 import { useDialogs } from "@sequill/ui/store/dialogs.ts";
 import { useSavedQueries } from "@sequill/ui/store/saved-queries.ts";
@@ -41,7 +41,6 @@ export function DialogHost() {
   const close = useDialogs((s) => s.close);
   const run = useRunStatements();
   const actions = useDbActions();
-  const savedQueries = useSavedQueryActions();
   useFirstRunGuide();
 
   if (!dialog) return null;
@@ -74,10 +73,7 @@ export function DialogHost() {
           label="Name"
           initial=""
           submitLabel="Create"
-          onSubmit={async (name) => {
-            await actions.createEmpty(name);
-            return true;
-          }}
+          onSubmit={(name) => actions.createEmpty(name)}
           onClose={close}
         />
       );
@@ -125,10 +121,7 @@ export function DialogHost() {
           initial={dialog.suggested}
           allowUnchanged
           submitLabel="Save"
-          onSubmit={async (name) => {
-            savedQueries.saveAs(dialog.tabId, name);
-            return true;
-          }}
+          onSubmit={(name) => savedQueryActions.saveAs(dialog.tabId, name)}
           onClose={close}
         />
       );
@@ -139,10 +132,7 @@ export function DialogHost() {
           label="Name"
           initial={dialog.name}
           submitLabel="Rename"
-          onSubmit={async (name) => {
-            savedQueries.rename(dialog.id, name);
-            return true;
-          }}
+          onSubmit={(name) => savedQueryActions.rename(dialog.id, name)}
           onClose={close}
         />
       );
@@ -154,10 +144,7 @@ export function DialogHost() {
           label="Name"
           initial=""
           submitLabel="Create"
-          onSubmit={async (name) => {
-            useSavedQueries.getState().addFolder(name);
-            return true;
-          }}
+          onSubmit={(name) => useSavedQueries.getState().addFolder(name)}
           onClose={close}
         />
       );
@@ -168,10 +155,7 @@ export function DialogHost() {
           label="Name"
           initial={dialog.name}
           submitLabel="Rename"
-          onSubmit={async (name) => {
-            useSavedQueries.getState().renameFolder(dialog.id, name);
-            return true;
-          }}
+          onSubmit={(name) => useSavedQueries.getState().renameFolder(dialog.id, name)}
           onClose={close}
         />
       );

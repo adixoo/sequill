@@ -52,6 +52,7 @@ export function tableWidth(table: {
 
 type Link = { source: string; target: string };
 type Card = { id: string; columns: number; width: number };
+type LinkGraph = InstanceType<typeof dagre.graphlib.Graph<object, Card>>;
 /** Cards placed relative to the block's own corner. */
 interface Block {
   at: Record<string, Point>;
@@ -61,6 +62,7 @@ interface Block {
 
 /** Width to height of a typical canvas: layouts aim for this shape, so they fit at the largest zoom. */
 const SCREEN = 1.6;
+const MARGIN = 24;
 const CARD_GAP = 40;
 const GROUP_GAP = 80;
 const LINK_GAP = 120;
@@ -93,7 +95,7 @@ function pack(blocks: Block[]): Record<string, Point> {
       }
       tops.fill(top + block.height, column, column + span(block));
       for (const [id, p] of Object.entries(block.at)) {
-        at[id] = { x: column * STEP + p.x, y: top + p.y };
+        at[id] = { x: MARGIN + column * STEP + p.x, y: MARGIN + top + p.y };
       }
     }
     const packed = { at, width, height: Math.max(...tops) };
@@ -105,20 +107,17 @@ function pack(blocks: Block[]): Record<string, Point> {
  * Linked tables left to right, each before the table it points to. Columns too tall for the
  * screen are split into several.
  */
-function layered(cards: Card[], links: Link[]): Block {
-  const degree = new Map<string, number>();
-  for (const end of links.flatMap((l) => [l.source, l.target])) {
-    degree.set(end, (degree.get(end) ?? 0) + 1);
-  }
+function layered(cards: Card[], all: LinkGraph): Block {
   const g = new dagre.graphlib.Graph();
   g.setGraph({ rankdir: "LR", nodesep: CARD_GAP, ranksep: LINK_GAP });
   g.setDefaultEdgeLabel(() => ({}));
   for (const c of cards) g.setNode(c.id, { width: c.width, height: tableHeight(c.columns) });
-  for (const l of links) {
-    const siblings = links.filter((o) => o.target === l.target && degree.get(o.source) === 1);
-    const flip = siblings.length >= HUB && siblings.indexOf(l) % 2 === 1;
-    if (flip) g.setEdge(l.target, l.source);
-    else g.setEdge(l.source, l.target);
+  for (const { v, w } of all.edges()) {
+    if (!g.hasNode(v)) continue;
+    const leaves = all.predecessors(w)!.filter((n) => all.nodeEdges(n)!.length === 1);
+    const flip = leaves.length >= HUB && leaves.indexOf(v) % 2 === 1;
+    if (flip) g.setEdge(w, v);
+    else g.setEdge(v, w);
   }
   dagre.layout(g);
 
@@ -179,17 +178,17 @@ function layered(cards: Card[], links: Link[]): Block {
  * own, then the groups and the tables without links are packed to fill a screen.
  */
 export function autoLayout(tables: Card[], edges: Link[]): Record<string, Point> {
+  const all: LinkGraph = new dagre.graphlib.Graph();
+  for (const t of tables) all.setNode(t.id, t);
+  for (const { source, target } of edges) {
+    // Only between tables being placed; the graph keeps one link per pair.
+    if (source !== target && all.hasNode(source) && all.hasNode(target))
+      all.setEdge(source, target);
+  }
   // Every table starts as its own group; a link merges the groups of its two ends.
   const groupOf = new Map(tables.map((t) => [t.id, [t]]));
-  // One link per pair of tables, and only between tables being placed.
-  const pairs = new Map(
-    edges
-      .filter((e) => e.source !== e.target && groupOf.has(e.source) && groupOf.has(e.target))
-      .map((e) => [`${e.source}\n${e.target}`, e]),
-  );
-  const links = [...pairs.values()];
-  for (const { source, target } of links) {
-    const [from, to] = [groupOf.get(source)!, groupOf.get(target)!];
+  for (const { v, w } of all.edges()) {
+    const [from, to] = [groupOf.get(v)!, groupOf.get(w)!];
     if (from === to) continue;
     to.push(...from);
     for (const t of from) groupOf.set(t.id, to);
@@ -198,10 +197,7 @@ export function autoLayout(tables: Card[], edges: Link[]): Record<string, Point>
   const linked = groups
     .filter((g) => g.length > 1)
     .map((g) => {
-      const block = layered(
-        g,
-        links.filter((l) => groupOf.get(l.source) === g),
-      );
+      const block = layered(g, all);
       return { ...block, width: block.width + GROUP_GAP, height: block.height + GROUP_GAP };
     })
     .sort((a, b) => b.width * b.height - a.width * a.height);
@@ -212,12 +208,7 @@ export function autoLayout(tables: Card[], edges: Link[]): Record<string, Point>
       width: t.width + CARD_GAP,
       height: tableHeight(t.columns) + CARD_GAP,
     }));
-  return Object.fromEntries(
-    Object.entries(pack([...linked, ...single])).map(([id, p]) => [
-      id,
-      { x: p.x + 24, y: p.y + 24 },
-    ]),
-  );
+  return pack([...linked, ...single]);
 }
 
 const words = (name: string) =>

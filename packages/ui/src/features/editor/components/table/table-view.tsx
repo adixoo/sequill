@@ -87,34 +87,19 @@ export function TableView({ dbId, tabId, relation, schema, view }: TableViewProp
 
   const columns = useMemo(() => visibleColumns(relation), [relation]);
   const columnNames = useMemo(() => columns.map((c) => c.name), [columns]);
-  const pkColumns = useMemo(
-    () => columns.filter((c) => c.pk > 0).sort((a, b) => a.pk - b.pk),
-    [columns],
-  );
+  const pkColumns = columns.filter((c) => c.pk > 0).sort((a, b) => a.pk - b.pk);
 
-  const query: TableQuery = useMemo(
-    () => ({
-      table: relation.name,
-      columns: columnNames,
-      rowidName: relation.rowidName,
-      filters: view.filters,
-      match: view.match,
-      search: view.search,
-      sort: view.sort,
-      limit: view.pageSize,
-      offset: view.page * view.pageSize,
-    }),
-    [
-      relation,
-      columnNames,
-      view.filters,
-      view.match,
-      view.search,
-      view.sort,
-      view.page,
-      view.pageSize,
-    ],
-  );
+  const query: TableQuery = {
+    table: relation.name,
+    columns: columnNames,
+    rowidName: relation.rowidName,
+    filters: view.filters,
+    match: view.match,
+    search: view.search,
+    sort: view.sort,
+    limit: view.pageSize,
+    offset: view.page * view.pageSize,
+  };
 
   const rowsQuery = useTableRows(dbId, query);
   const countQuery = useRowCount(dbId, query);

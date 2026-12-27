@@ -101,7 +101,7 @@ export function buildCreateTable(def: TableDef): string {
   }
   const options = [def.withoutRowid && "WITHOUT ROWID", def.strict && "STRICT"].filter(Boolean);
   return (
-    `CREATE TABLE ${def.ifNotExists ? "IF NOT EXISTS " : ""}${quoteIdent(name)} (\n${lines.join(",\n")}\n)` +
+    `CREATE TABLE ${quoteIdent(name)} (\n${lines.join(",\n")}\n)` +
     (options.length > 0 ? ` ${options.join(", ")}` : "") +
     ";"
   );

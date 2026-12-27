@@ -28,7 +28,7 @@ import {
 } from "@sequill/ui/components/atoms/dropdown-menu.tsx";
 import { Toggle } from "@sequill/ui/components/atoms/toggle.tsx";
 import { useInvalidate } from "@sequill/ui/hooks/use-db.ts";
-import { useSavedQueryActions } from "@sequill/ui/hooks/use-saved-queries.ts";
+import { savedQueryActions } from "@sequill/ui/hooks/use-saved-queries.ts";
 import {
   QUERY_HISTORY_LIMIT,
   QUERY_RESULT_ROW_LIMIT,
@@ -111,19 +111,18 @@ export default function QueryConsole({
   });
   const savedSql = useSavedQueries((s) => s.queries.find((q) => q.id === savedId)?.sql);
   const upToDate = savedSql !== undefined && savedSql === sql;
-  const savedQueries = useSavedQueryActions();
 
   // Ctrl/Cmd+S saves the open query instead of the browser saving the page.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "s") {
         e.preventDefault();
-        savedQueries.save(tabId);
+        savedQueryActions.save(tabId);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [savedQueries, tabId]);
+  }, [tabId]);
 
   const run = async () => {
     if (!dbId || running) return;
@@ -215,7 +214,7 @@ export default function QueryConsole({
         <Button
           variant="ghost"
           disabled={!sql.trim() || upToDate}
-          onClick={() => savedQueries.save(tabId)}
+          onClick={() => savedQueryActions.save(tabId)}
           aria-label={upToDate ? "Saved" : "Save query"}
         >
           {upToDate ? <Check /> : <Save />}

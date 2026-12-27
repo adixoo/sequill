@@ -163,7 +163,8 @@ export function NameDialog({
   allowUnchanged?: boolean;
   /** Optional SQL preview for the current value. */
   preview?(value: string): string | null;
-  onSubmit(value: string): Promise<boolean>;
+  /** Keeps the dialog open when it gives `false`. */
+  onSubmit(value: string): Promise<boolean | void> | void;
 }) {
   const [value, setValue] = useState(initial);
   const [busy, setBusy] = useState(false);
@@ -185,7 +186,7 @@ export function NameDialog({
             setBusy(true);
             const ok = await onSubmit(value.trim());
             setBusy(false);
-            if (ok) onClose();
+            if (ok !== false) onClose();
           }}
         >
           <DialogHeader>
@@ -244,57 +245,37 @@ export function DdlDialog({ title, sql, onClose }: Closable & { title: string; s
   );
 }
 
+/** Deletes a database Sequill keeps; a file opened in place only leaves the list. */
 export function DeleteDatabaseDialog({ db, onClose }: Closable & { db: DbInfo }) {
   const actions = useDbActions();
-  if (db.path) {
-    return (
-      <AlertDialog open onOpenChange={(open) => !open && onClose()}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Remove {db.name} from the list?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Sequill forgets it, but the file stays where it is: {db.path}. You can open it again
-              any time.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={async () => {
-                await actions.remove(db);
-                onClose();
-              }}
-            >
-              Remove from list
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    );
-  }
   return (
     <AlertDialog open onOpenChange={(open) => !open && onClose()}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete {db.name}?</AlertDialogTitle>
+          <AlertDialogTitle>
+            {db.path ? `Remove ${db.name} from the list?` : `Delete ${db.name}?`}
+          </AlertDialogTitle>
           <AlertDialogDescription>
-            It is removed {storedFrom()} and can&apos;t be recovered. Download it first if you need
-            a copy.
+            {db.path
+              ? `Sequill forgets it, but the file stays where it is: ${db.path}. You can open it again any time.`
+              : `It is removed ${storedFrom()} and can't be recovered. Download it first if you need a copy.`}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <Button variant="outline" onClick={() => void actions.download(db)}>
-            Download first
-          </Button>
+          {!db.path && (
+            <Button variant="outline" onClick={() => void actions.download(db)}>
+              Download first
+            </Button>
+          )}
           <AlertDialogAction
-            variant="destructive"
+            variant={db.path ? "default" : "destructive"}
             onClick={async () => {
               await actions.remove(db);
               onClose();
             }}
           >
-            Delete
+            {db.path ? "Remove from list" : "Delete"}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

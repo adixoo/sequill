@@ -23,6 +23,7 @@ import {
 } from "@sequill/ui/lib/sqlite/ddl.ts";
 import type { ColumnDef } from "@sequill/ui/types/lib/sqlite/ddl.ts";
 import { useWorkspace } from "@sequill/ui/store/workspace.ts";
+import { moveItem } from "@sequill/ui/utils/data/grid.ts";
 import { cn } from "@sequill/ui/utils/index.ts";
 import { Check, ColumnFields } from "./column-fields";
 import { SqlPreview } from "./simple-dialogs";
@@ -46,26 +47,28 @@ function tryBuild(build: () => string): { sql: string | null; problem: string | 
 function SchemaDialogFrame({
   title,
   description,
-  sql,
-  problem,
+  build,
+  success,
   submitLabel,
-  onSubmit,
+  onDone,
   onClose,
-  busy,
   children,
   wide,
 }: {
   title: string;
   description: string;
-  sql: string | null;
-  problem: string | null;
+  /** The SQL for what the fields say; throws what is still missing. */
+  build(): string;
+  /** The toast once it ran. */
+  success: string;
   submitLabel: string;
-  onSubmit(): void;
+  onDone?(): void;
   onClose(): void;
-  busy: boolean;
   children: ReactNode;
   wide?: boolean;
 }) {
+  const run = useRunStatements();
+  const { sql, problem } = tryBuild(build);
   return (
     <ResponsiveDialog open onOpenChange={(open) => !open && onClose()}>
       {/* Header and footer stay put; only the fields between them scroll. */}
@@ -79,7 +82,16 @@ function SchemaDialogFrame({
           className="flex min-h-0 flex-1 flex-col"
           onSubmit={(e) => {
             e.preventDefault();
-            if (sql) onSubmit();
+            if (!sql) return;
+            run.mutate(
+              { statements: [{ sql, params: [] }], schema: true, success },
+              {
+                onSuccess: () => {
+                  onClose();
+                  onDone?.();
+                },
+              },
+            );
           }}
         >
           <DialogHeader className="border-b-2 border-hairline p-4 pr-12">
@@ -104,7 +116,7 @@ function SchemaDialogFrame({
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit" disabled={!sql || busy}>
+            <Button type="submit" disabled={!sql || run.isPending}>
               {submitLabel}
             </Button>
           </DialogFooter>
@@ -117,7 +129,6 @@ function SchemaDialogFrame({
 export function CreateTableDialog({ onClose }: { onClose(): void }) {
   const tables = useTableList();
   const openTable = useWorkspace((s) => s.openTable);
-  const run = useRunStatements();
   const [name, setName] = useState("");
   const [withoutRowid, setWithoutRowid] = useState(false);
   const [strict, setStrict] = useState(false);
@@ -125,41 +136,35 @@ export function CreateTableDialog({ onClose }: { onClose(): void }) {
     { ...emptyColumn("id"), type: "INTEGER", primaryKey: true },
     emptyColumn(""),
   ]);
-  const built = tryBuild(() => buildCreateTable({ name, columns, withoutRowid, strict }));
 
-  const move = (i: number, by: number) =>
-    setColumns((cols) => {
-      const next = [...cols];
-      const [c] = next.splice(i, 1);
-      next.splice(i + by, 0, c);
-      return next;
-    });
+  const iconButton = (
+    label: string,
+    Icon: typeof Trash,
+    disabled: boolean,
+    change: (cols: ColumnDef[]) => ColumnDef[],
+  ) => (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-sm"
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => setColumns(change)}
+    >
+      <Icon />
+    </Button>
+  );
 
   return (
     <SchemaDialogFrame
       wide
       title="New table"
       description="Define the columns. You can add more later."
-      sql={built.sql}
-      problem={built.problem}
+      build={() => buildCreateTable({ name, columns, withoutRowid, strict })}
+      success={`Created ${name.trim()}`}
       submitLabel="Create table"
-      busy={run.isPending}
       onClose={onClose}
-      onSubmit={() =>
-        run.mutate(
-          {
-            statements: [{ sql: built.sql!, params: [] }],
-            schema: true,
-            success: `Created ${name.trim()}`,
-          },
-          {
-            onSuccess: () => {
-              onClose();
-              openTable(name.trim());
-            },
-          },
-        )
-      }
+      onDone={() => openTable(name.trim())}
     >
       <div className="flex flex-col gap-2">
         <Label htmlFor="table-name">Table name</Label>
@@ -185,36 +190,13 @@ export function CreateTableDialog({ onClose }: { onClose(): void }) {
             onChange={(c) => setColumns((cols) => cols.map((x, j) => (j === i ? c : x)))}
             actions={
               <span className="flex">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label="Move up"
-                  disabled={i === 0}
-                  onClick={() => move(i, -1)}
-                >
-                  <ArrowUp />
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label="Move down"
-                  disabled={i === columns.length - 1}
-                  onClick={() => move(i, 1)}
-                >
-                  <ArrowDown />
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label="Remove column"
-                  disabled={columns.length === 1}
-                  onClick={() => setColumns((cols) => cols.filter((_, j) => j !== i))}
-                >
-                  <Trash />
-                </Button>
+                {iconButton("Move up", ArrowUp, i === 0, (cols) => moveItem(cols, i, i - 1))}
+                {iconButton("Move down", ArrowDown, i === columns.length - 1, (cols) =>
+                  moveItem(cols, i, i + 1),
+                )}
+                {iconButton("Remove column", Trash, columns.length === 1, (cols) =>
+                  cols.filter((_, j) => j !== i),
+                )}
               </span>
             }
           />
@@ -243,28 +225,15 @@ export function CreateTableDialog({ onClose }: { onClose(): void }) {
 
 export function AddColumnDialog({ table, onClose }: { table: string; onClose(): void }) {
   const tables = useTableList();
-  const run = useRunStatements();
   const [col, setCol] = useState<ColumnDef>(emptyColumn(""));
-  const built = tryBuild(() => buildAddColumn(table, col));
   return (
     <SchemaDialogFrame
       title={`Add a column to ${table}`}
       description="Existing rows get the default value (or NULL)."
-      sql={built.sql}
-      problem={built.problem}
+      build={() => buildAddColumn(table, col)}
+      success={`Added ${col.name.trim()}`}
       submitLabel="Add column"
-      busy={run.isPending}
       onClose={onClose}
-      onSubmit={() =>
-        run.mutate(
-          {
-            statements: [{ sql: built.sql!, params: [] }],
-            schema: true,
-            success: `Added ${col.name.trim()}`,
-          },
-          { onSuccess: onClose },
-        )
-      }
     >
       <ColumnFields layout="form" col={col} onChange={setCol} tables={tables} mode="add" />
     </SchemaDialogFrame>
@@ -274,7 +243,6 @@ export function AddColumnDialog({ table, onClose }: { table: string; onClose(): 
 export function CreateIndexDialog({ table, onClose }: { table: string; onClose(): void }) {
   const tables = useTableList();
   const columns = tables.find((t) => t.name === table)?.columns ?? [];
-  const run = useRunStatements();
   const [picked, setPicked] = useState<{ name: string; desc: boolean }[]>([]);
   const [unique, setUnique] = useState(false);
   const [where, setWhere] = useState("");
@@ -284,29 +252,15 @@ export function CreateIndexDialog({ table, onClose }: { table: string; onClose()
   );
   const [name, setName] = useState<string | null>(null);
   const indexName = name ?? defaultName;
-  const built = tryBuild(() =>
-    buildCreateIndex({ name: indexName, table, columns: picked, unique, where }),
-  );
 
   return (
     <SchemaDialogFrame
       title={`Create an index on ${table}`}
       description="Pick columns in the order queries filter or sort by them."
-      sql={built.sql}
-      problem={built.problem}
+      build={() => buildCreateIndex({ name: indexName, table, columns: picked, unique, where })}
+      success={`Created ${indexName}`}
       submitLabel="Create index"
-      busy={run.isPending}
       onClose={onClose}
-      onSubmit={() =>
-        run.mutate(
-          {
-            statements: [{ sql: built.sql!, params: [] }],
-            schema: true,
-            success: `Created ${indexName}`,
-          },
-          { onSuccess: onClose },
-        )
-      }
     >
       <div className="flex flex-col gap-2">
         <Label htmlFor="index-name">Index name</Label>

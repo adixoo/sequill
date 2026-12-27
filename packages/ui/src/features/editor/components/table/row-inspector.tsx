@@ -1,5 +1,5 @@
 import { Braces, CornerDownRight, Download, Trash } from "@sequill/ui/components/atoms/icons.tsx";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import { ColumnMarks } from "@sequill/ui/components/molecules/schema-icon.tsx";
 import { columnKeys } from "@sequill/ui/utils/data/column-marks.ts";
 import { Button } from "@sequill/ui/components/atoms/button.tsx";
@@ -37,11 +37,8 @@ import type { CellValue, RelationInfo, ColumnInfo } from "@sequill/ui/types/lib/
 import { cn } from "@sequill/ui/utils/index.ts";
 import type { InspectorTarget } from "@sequill/ui/types/features/editor/components/table/row-inspector.ts";
 
-type FieldState =
-  | { mode: "keep" }
-  | { mode: "null" }
-  | { mode: "text"; text: string }
-  | { mode: "blob"; bytes: Uint8Array };
+/** What each field was set to (a string is text as typed); a missing one keeps its value or default. */
+type Fields = Record<string, string | Uint8Array | null | undefined>;
 
 interface RowInspectorProps {
   relation: RelationInfo;
@@ -104,25 +101,17 @@ function initialFields(
   columns: ColumnInfo[],
   target: InspectorTarget,
   defaults: Record<string, string>,
-): Record<string, FieldState> {
+): Fields {
   if (target.kind !== "new") return {};
-  if (!target.initial)
-    return Object.fromEntries(
-      Object.entries(defaults).map(([name, text]): [string, FieldState] => [
-        name,
-        { mode: "text", text },
-      ]),
-    );
-  const initial = target.initial;
+  const { initial } = target;
+  if (!initial) return defaults;
   return Object.fromEntries(
-    columns.map((c, i): [string, FieldState] => {
-      const v = initial[i];
+    columns.flatMap((c, i) => {
       // Let SQLite assign a new rowid alias / autoincrement key when duplicating.
       if (!isWritableColumn(c) || (c.pk > 0 && relation.rowidName && c.type === "INTEGER"))
-        return [c.name, { mode: "keep" }];
-      if (v === null) return [c.name, { mode: "null" }];
-      if (v instanceof Uint8Array) return [c.name, { mode: "blob", bytes: v }];
-      return [c.name, { mode: "text", text: valueToText(v) }];
+        return [];
+      const v = initial[i];
+      return [[c.name, v === null || v instanceof Uint8Array ? v : valueToText(v)]];
     }),
   );
 }
@@ -148,7 +137,7 @@ function InspectorForm({
   const columns = visibleColumns(relation);
   // Fixed for this opening, so a filled-in default doesn't count as the user's change.
   const [defaults] = useState(() => (target.kind === "new" ? defaultFields(columns) : {}));
-  const [fields, setFields] = useState<Record<string, FieldState>>(() =>
+  const [fields, setFields] = useState<Fields>(() =>
     initialFields(relation, columns, target, defaults),
   );
   // Long, multi-line or JSON values get a textarea; picked once so a field never swaps while typed in.
@@ -170,15 +159,11 @@ function InspectorForm({
 
   const changed = columns.flatMap((c) => {
     const f = fields[c.name];
-    if (!f || f.mode === "keep") return [];
-    const value =
-      f.mode === "null" ? null : f.mode === "blob" ? f.bytes : textToValue(f.text, c.type);
-    return [{ column: c.name, value }];
+    if (f === undefined) return [];
+    return [{ column: c.name, value: typeof f === "string" ? textToValue(f, c.type) : f }];
   });
-  const isDefault = (column: string) => {
-    const f = fields[column];
-    return f?.mode === "text" && f.text === defaults[column];
-  };
+  const isDefault = (column: string) =>
+    fields[column] !== undefined && fields[column] === defaults[column];
   const edited = changed.filter((c) => !isDefault(c.column)).length;
 
   const save = async () => {
@@ -214,21 +199,14 @@ function InspectorForm({
         <ul className="flex flex-col gap-4">
           {columns.map((c, i) => {
             const original = current(i);
-            const f = fields[c.name] ?? { mode: "keep" };
+            const f = fields[c.name];
             const writable = relation.editable && isWritableColumn(c);
             const fk = relation.foreignKeys.find((k) => k.from === c.name);
-            const shown: CellValue =
-              f.mode === "keep"
-                ? original
-                : f.mode === "null"
-                  ? null
-                  : f.mode === "blob"
-                    ? f.bytes
-                    : f.text;
-            const isNull = f.mode === "null" || (f.mode === "keep" && !isNew && original === null);
+            const shown: CellValue = f === undefined ? original : f;
+            const isNull = shown === null && !(isNew && f === undefined);
             const isBlob = shown instanceof Uint8Array;
-            const text =
-              f.mode === "text" ? f.text : f.mode === "keep" && !isNew ? valueToText(original) : "";
+            const text = valueToText(shown);
+            const long = multiline.has(c.name);
             const id = `field-${i}`;
             return (
               <li
@@ -264,9 +242,10 @@ function InspectorForm({
                 </div>
                 <div className="flex min-w-0 flex-col">
                   {(() => {
-                    const set = (next: FieldState) => setFields((s) => ({ ...s, [c.name]: next }));
+                    const set = (next: Fields[string]) =>
+                      setFields((s) => ({ ...s, [c.name]: next }));
                     const placeholder =
-                      isNew && f.mode === "keep"
+                      isNew && f === undefined
                         ? c.defaultValue !== null
                           ? `Default: ${c.defaultValue}`
                           : c.pk > 0
@@ -280,16 +259,14 @@ function InspectorForm({
                     // Small actions sit inside the field, so the form stays one control per row.
                     const actions = writable && (
                       <>
-                        {isNew && f.mode !== "keep" && !isDefault(c.name) && (
-                          <InputGroupButton onClick={() => set({ mode: "keep" })}>
+                        {isNew && f !== undefined && !isDefault(c.name) && (
+                          <InputGroupButton onClick={() => set(undefined)}>
                             Use default
                           </InputGroupButton>
                         )}
                         {!isBlob && looksLikeJson(text) && (
                           <InputGroupButton
-                            onClick={() =>
-                              set({ mode: "text", text: JSON.stringify(JSON.parse(text), null, 2) })
-                            }
+                            onClick={() => set(JSON.stringify(JSON.parse(text), null, 2))}
                           >
                             <Braces /> Format JSON
                           </InputGroupButton>
@@ -298,17 +275,25 @@ function InspectorForm({
                           <InputGroupButton
                             aria-label={`Set ${c.name} to NULL`}
                             className="font-mono"
-                            onClick={() => set({ mode: "null" })}
+                            onClick={() => set(null)}
                           >
                             NULL
                           </InputGroupButton>
                         )}
                       </>
                     );
-                    const valueClass = cn(
-                      "font-mono text-[0.8125rem] max-md:text-base",
-                      isNull && "placeholder:italic",
-                    );
+                    const control = {
+                      id,
+                      value: text,
+                      readOnly: !writable,
+                      placeholder,
+                      onChange: (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+                        set(e.target.value),
+                      className: cn(
+                        "font-mono text-[0.8125rem] max-md:text-base",
+                        isNull && "placeholder:italic",
+                      ),
+                    };
                     if (isBlob)
                       return (
                         <div className="flex flex-col gap-2 rounded-lg border border-input bg-raised p-3">
@@ -331,35 +316,21 @@ function InspectorForm({
                           </div>
                         </div>
                       );
-                    return multiline.has(c.name) ? (
+                    return (
                       <InputGroup>
-                        <InputGroupTextarea
-                          id={id}
-                          value={text}
-                          readOnly={!writable}
-                          placeholder={placeholder}
-                          onChange={(e) => set({ mode: "text", text: e.target.value })}
-                          rows={Math.min(10, Math.max(3, text.split("\n").length))}
-                          className={valueClass}
-                        />
-                        {writable && (
-                          <InputGroupAddon align="block-end" className="justify-end gap-1">
-                            {actions}
-                          </InputGroupAddon>
+                        {long ? (
+                          <InputGroupTextarea
+                            {...control}
+                            rows={Math.min(10, Math.max(3, text.split("\n").length))}
+                          />
+                        ) : (
+                          <InputGroupInput {...control} />
                         )}
-                      </InputGroup>
-                    ) : (
-                      <InputGroup>
-                        <InputGroupInput
-                          id={id}
-                          value={text}
-                          readOnly={!writable}
-                          placeholder={placeholder}
-                          onChange={(e) => set({ mode: "text", text: e.target.value })}
-                          className={valueClass}
-                        />
                         {writable && (
-                          <InputGroupAddon align="inline-end" className="gap-1">
+                          <InputGroupAddon
+                            align={long ? "block-end" : "inline-end"}
+                            className={cn("gap-1", long && "justify-end")}
+                          >
                             {actions}
                           </InputGroupAddon>
                         )}

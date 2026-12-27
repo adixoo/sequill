@@ -1,12 +1,8 @@
-import type { ColumnDef } from "@sequill/ui/types/lib/sqlite/ddl.ts";
+import type { ColumnDef, TableDef } from "@sequill/ui/types/lib/sqlite/ddl.ts";
 import type { ColumnKeys, ExtraObject } from "@sequill/ui/types/lib/sqlite/types.ts";
 
-export interface DraftTable {
+export interface DraftTable extends TableDef {
   id: string;
-  name: string;
-  columns: ColumnDef[];
-  withoutRowid: boolean;
-  strict: boolean;
 }
 
 /** A pending change to an existing column. `def.name` is the column's new name. */
@@ -94,3 +90,10 @@ export interface Diagram {
 }
 
 export type ColumnEditMode = "create" | "add";
+
+/** One imported object as the outline shows it: its key in the draft and what the draft does to it. */
+export interface ObjectEntry {
+  key: string;
+  object: ExtraObject;
+  state: "same" | "changed" | "new" | "deleted";
+}
