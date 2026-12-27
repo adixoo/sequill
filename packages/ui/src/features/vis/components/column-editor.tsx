@@ -155,7 +155,7 @@ function ColumnEditor({
             className="-my-1 shrink-0 text-ink-muted hover:text-rose-ink"
             aria-label={`Delete column ${column.name || "unnamed"}`}
             onClick={() => {
-              editor.onChange(dropColumn(draft, table, column.key));
+              editor.onChange(dropColumn(draft, editor.schema, table, column.key));
               // New columns disappear; existing ones stay listed as deleted.
               if (!existing) onClose();
             }}

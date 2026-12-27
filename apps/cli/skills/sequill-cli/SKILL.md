@@ -118,6 +118,7 @@ Draft shape (every key optional, unknown keys refused):
   "renamedTables": { "old_name": "new_name" },
   "droppedTables": ["old_table"],
   "columnChanges": { "customer": { "city": { "kind": "drop" }, "name": { "kind": "change", "def": COLUMN } } },
+  "columnOrder": { "customer": ["o:id", "a:0", "o:name", "o:city"] },
   "colors": { "customer": "mint" },
   "objects": { "enum:mood": null }
 }
@@ -125,7 +126,8 @@ Draft shape (every key optional, unknown keys refused):
 
 COLUMN is `{"name", "type", "primaryKey", "autoincrement", "notNull", "unique", "defaultKind":
 "none"|"null"|"text"|"number"|"expression", "defaultValue", "references": {"table", "column",
-"onDelete"}}` (only `name` and `type` are required). Colors: peach, butter, mint, sky, lilac,
+"onDelete"}}` (only `name` and `type` are required). `columnOrder` lists every column of an
+existing table in its new order: `o:<current name>`, or `a:<index>` for one in `addedColumns`. Colors: peach, butter, mint, sky, lilac,
 rose or `#rrggbb`. `objects` (`"kind:name"` → new definition or null) is for designs of other
 databases. Existing tables and columns must be named as they are now.
 

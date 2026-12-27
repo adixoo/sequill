@@ -26,7 +26,9 @@ import {
   edgeTypeProblems,
   EMPTY_DRAFT,
   isNewColumn,
+  moveColumn,
   existingId,
+  changeDetails,
   changeSummary,
   currentColumnDef,
   editExistingColumn,
@@ -494,7 +496,7 @@ describe("editing from the outline", () => {
     const editing = columnForEditing(draft, schema, orders, status.key)!;
     expect(editing.mode).toBe("create");
     draft = updateColumn(draft, schema, orders, status.key, { ...editing.def, name: "state" });
-    draft = dropColumn(draft, orders, "o:note");
+    draft = dropColumn(draft, schema, orders, "o:note");
     orders = tableOf(draft, schema, existingId("orders"));
     expect(orders.columns.find((c) => c.key === "o:status")).toMatchObject({
       name: "state",
@@ -522,6 +524,7 @@ describe("editing from the outline", () => {
     const second = addColumn(draft, tableOf(draft, schema, existingId("orders")));
     draft = dropColumn(
       second.draft,
+      schema,
       tableOf(second.draft, schema, existingId("orders")),
       second.key,
     );
@@ -570,6 +573,122 @@ describe("editing from the outline", () => {
     expect(dropTable(draft, t).tables).toEqual([]);
     expect(columnForEditing(draft, schema, t, "n:9")).toBeNull();
     expect(updateColumn(draft, schema, t, "n:9", emptyColumn("x"))).toEqual(draft);
+  });
+});
+
+describe("reordering columns", () => {
+  const SQL = `
+    CREATE TABLE owner (a INTEGER, b TEXT, PRIMARY KEY (b, a)) WITHOUT ROWID;
+    CREATE TABLE item (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, -- the key, not a name
+      "odd, (name" TEXT COLLATE NOCASE DEFAULT 'x, y)' CHECK (length("odd, (name") > 1),
+      price REAL,
+      twice REAL GENERATED ALWAYS AS (price * 2),
+      note TEXT,
+      owner_a INTEGER, owner_b TEXT,
+      UNIQUE (price, note),
+      FOREIGN KEY (owner_b, owner_a) REFERENCES owner (b, a)
+    );
+    CREATE INDEX item_price ON item (price);
+    CREATE VIEW cheap AS SELECT id, price FROM item WHERE price < 5;
+    INSERT INTO owner VALUES (1, 'o');
+    INSERT INTO item (id, "odd, (name", price, note, owner_a, owner_b) VALUES (7, 'seven', 3, 'n', 1, 'o');
+  `;
+  const names = (schema: Schema, table: string) =>
+    schema.tables.find((t) => t.name === table)!.columns.map((c) => c.name);
+  const shown = (draft: Draft, schema: Schema | null, id: string) =>
+    buildDiagram(schema, draft).tables.find((t) => t.id === id)!;
+
+  test("a stored table keeps its rows and every rule", async () => {
+    const s = await memorySession(SQL);
+    const schema = s.schema();
+    const draft = moveColumn(EMPTY_DRAFT, schema, shown(EMPTY_DRAFT, schema, "t:item"), 4, 1);
+    const order = ["id", "note", "odd, (name", "price", "twice", "owner_a", "owner_b"];
+    expect(shown(draft, schema, "t:item").columns.map((c) => c.name)).toEqual(order);
+    expect(validateDraft(schema, draft)).toEqual([]);
+    expect(saveWarnings(schema, draft)).toEqual([]);
+    expect(changeSummary(draft)).toEqual(["1 table reordered"]);
+    expect(changeDetails(schema, draft)).toEqual([
+      `"item": columns reordered to ${order.join(", ")}`,
+    ]);
+
+    s.applyDesign(draftStatements(draft, schema));
+    const after = s.schema();
+    expect(names(after, "item")).toEqual(order);
+    expect(s.query("SELECT * FROM item").rows).toEqual([[7, "n", "seven", 3, 6, 1, "o"]]);
+    expect(s.query("SELECT * FROM cheap").rows).toEqual([[7, 3]]);
+    const item = after.tables.find((t) => t.name === "item")!;
+    const before = schema.tables.find((t) => t.name === "item")!;
+    expect(item.foreignKeys).toEqual(before.foreignKeys);
+    for (const rule of ["AUTOINCREMENT", "COLLATE NOCASE", "CHECK (", "UNIQUE (price, note)"]) {
+      expect(item.sql).toContain(rule);
+    }
+    expect(after.indexes.some((i) => i.name === "item_price")).toBe(true);
+  });
+
+  test("a composite key and table options stay as they were", async () => {
+    const s = await memorySession(SQL);
+    const schema = s.schema();
+    const draft = moveColumn(EMPTY_DRAFT, schema, shown(EMPTY_DRAFT, schema, "t:owner"), 0, 1);
+    s.applyDesign(draftStatements(draft, schema));
+    const owner = s.schema().tables.find((t) => t.name === "owner")!;
+    expect(owner.columns.map((c) => [c.name, c.pk])).toEqual([
+      ["b", 1],
+      ["a", 2],
+    ]);
+    expect(owner.withoutRowid).toBe(true);
+  });
+
+  test("together with new, renamed, retyped and deleted columns", async () => {
+    const { s, schema } = await sample();
+    const orders = () => shown(draft, schema, "t:orders");
+    let draft: Draft = EMPTY_DRAFT;
+    for (const name of ["first", "second"]) {
+      const added = addColumn(draft, orders());
+      draft = updateColumn(added.draft, schema, orders(), added.key, emptyColumn(name));
+    }
+    draft = moveColumn(draft, schema, orders(), 6, 1); // second, after id
+    draft = dropColumn(draft, schema, orders(), "a:0"); // first
+    draft = dropColumn(draft, schema, orders(), "o:note");
+    const status = columnForEditing(draft, schema, orders(), "o:status")!.def;
+    draft = updateColumn(draft, schema, orders(), "o:status", { ...status, name: "state" });
+    const expected = ["id", "second", "customer_id", "ordered_at", "state"];
+
+    for (const type of [status.type, "BLOB"]) {
+      const next = updateColumn(draft, schema, orders(), "o:status", {
+        ...status,
+        name: "state",
+        type,
+      });
+      expect(validateDraft(schema, next)).toEqual([]);
+      const copy = (await sample()).s;
+      copy.applyDesign(draftStatements(next, schema));
+      expect(names(copy.schema(), "orders")).toEqual(expected);
+      expect(copy.count("SELECT count(state) FROM orders", [])).toBe(150);
+      expect(copy.query("PRAGMA foreign_key_check").rows).toEqual([]);
+    }
+    expect(s.count("SELECT count(*) FROM orders", [])).toBe(150);
+  });
+
+  test("moving a column back, or deleting the only moved one, leaves no change", async () => {
+    const { schema } = await sample();
+    const orders = (d: Draft) => shown(d, schema, "t:orders");
+    const moved = moveColumn(EMPTY_DRAFT, schema, orders(EMPTY_DRAFT), 0, 2);
+    expect(isDraftEmpty(moved)).toBe(false);
+    expect(isDraftEmpty(moveColumn(moved, schema, orders(moved), 2, 0))).toBe(true);
+
+    const added = addColumn(EMPTY_DRAFT, orders(EMPTY_DRAFT)).draft;
+    const first = moveColumn(added, schema, orders(added), 5, 0);
+    expect(orders(first).columns[0].key).toBe("a:0");
+    expect(isDraftEmpty(dropColumn(first, schema, orders(first), "a:0"))).toBe(true);
+  });
+
+  test("a new table's columns are created in their new order", () => {
+    const { draft, table } = createDraftTable(EMPTY_DRAFT, null);
+    const id = `d:${table.id}`;
+    const two = addColumn(draft, shown(draft, null, id)).draft;
+    const moved = moveColumn(two, null, shown(two, null, id), 1, 0);
+    expect(moved.tables[0].columns.map((c) => c.name)).toEqual(["column_2", "id"]);
   });
 });
 

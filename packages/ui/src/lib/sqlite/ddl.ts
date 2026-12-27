@@ -1,5 +1,6 @@
 /** Builders for schema changes. Each returns SQL that the UI previews before running. */
 import type { TableDef, ColumnDef, IndexDef } from "@sequill/ui/types/lib/sqlite/ddl.ts";
+import { tokenizeSql } from "./highlight";
 import { quoteIdent, sqlLiteral } from "./sql";
 
 export function emptyColumn(name = ""): ColumnDef {
@@ -104,6 +105,29 @@ export function buildCreateTable(def: TableDef): string {
     (options.length > 0 ? ` ${options.join(", ")}` : "") +
     ";"
   );
+}
+
+/**
+ * A stored CREATE TABLE taken apart: one part per column in order, then one per table rule,
+ * and the options after the closing parenthesis. Comments are left out. Null without a list.
+ */
+export function splitCreateTable(sql: string): { parts: string[]; options: string } | null {
+  const parts = [""];
+  let options: string | null = null;
+  let depth = 0;
+  for (const token of tokenizeSql(sql)) {
+    const text = token.type === "comment" ? " " : token.text;
+    if (options !== null) options += text;
+    else if (text === ")" && --depth === 0) options = "";
+    else if (text === "," && depth === 1) parts.push("");
+    else {
+      if (depth > 0) parts[parts.length - 1] += text;
+      if (text === "(") depth++;
+    }
+  }
+  return options === null
+    ? null
+    : { parts: parts.map((p) => p.trim()), options: options.trim().replace(/;$/, "") };
 }
 
 export function buildRenameTable(from: string, to: string): string {

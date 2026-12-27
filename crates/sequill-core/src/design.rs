@@ -26,6 +26,10 @@ pub struct Draft {
     /// Existing table name → existing column name → change.
     #[serde(default)]
     pub column_changes: BTreeMap<String, BTreeMap<String, ColumnChange>>,
+    /// A new column order for an existing table: its name → every column, as "o:<name>" for
+    /// an existing column (its current name) or "a:<index>" for one in `addedColumns`.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub column_order: BTreeMap<String, Vec<String>>,
     /// An imported schema's enums, functions, procedures, triggers, views, sequences and
     /// types: "kind:name" as stored → its new definition, or null to delete it.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -135,7 +139,8 @@ impl Draft {
             .keys()
             .chain(self.renamed_tables.keys())
             .chain(&self.dropped_tables)
-            .chain(self.column_changes.keys());
+            .chain(self.column_changes.keys())
+            .chain(self.column_order.keys());
         for table in table_names {
             if !tables.contains_key(table) && !unknown.contains(table) {
                 unknown.push(table.clone());
@@ -147,6 +152,20 @@ impl Draft {
             };
             for column in changes.keys().filter(|c| !columns.contains(c)) {
                 unknown.push(format!("{table}.{column}"));
+            }
+        }
+        for (table, order) in &self.column_order {
+            let Some(columns) = tables.get(table) else {
+                continue;
+            };
+            let added = self.added_columns.get(table).map_or(0, Vec::len);
+            let known = |key: &str| match key.split_once(':') {
+                Some(("o", name)) => columns.iter().any(|c| c == name),
+                Some(("a", index)) => index.parse::<usize>().is_ok_and(|i| i < added),
+                _ => false,
+            };
+            for key in order.iter().filter(|k| !known(k)) {
+                unknown.push(format!("{table}.{key}"));
             }
         }
         // Colored tables go by the name the diagram shows: existing, renamed or new.
@@ -216,6 +235,23 @@ mod tests {
             vec!["id".to_owned(), "city".to_owned()],
         )]);
         assert_eq!(draft.unknown_names(&tables), ["ghost", "customer.age"]);
+    }
+
+    #[test]
+    fn a_column_order_names_existing_and_added_columns() {
+        let draft: Draft = serde_json::from_value(json!({
+            "addedColumns": { "customer": [{ "name": "vip", "type": "INTEGER" }] },
+            "columnOrder": { "customer": ["a:0", "o:city", "o:id", "a:1", "city"], "ghost": [] }
+        }))
+        .unwrap();
+        let tables = BTreeMap::from([(
+            "customer".to_owned(),
+            vec!["id".to_owned(), "city".to_owned()],
+        )]);
+        assert_eq!(
+            draft.unknown_names(&tables),
+            ["ghost", "customer.a:1", "customer.city"]
+        );
     }
 
     #[test]

@@ -115,6 +115,59 @@ test("designs a new related table and applies it to the database", async ({ page
   await expect(edges(page)).toHaveCount(4);
 });
 
+test("reorders a table's columns by dragging and with the arrow keys", async ({ page }) => {
+  await createSample(page);
+  await openVisualizer(page);
+  const outline = page.getByRole("navigation", { name: "Tables and columns" });
+  await outline.getByRole("button", { name: "Expand products" }).click();
+  const columns = outline.getByRole("list", { name: "products columns" });
+  const names = async () =>
+    (await columns.getByRole("button", { name: /^Edit column/ }).all()).reduce<Promise<string[]>>(
+      async (list, b) => [
+        ...(await list),
+        /column (.+) of/.exec((await b.getAttribute("aria-label")) ?? "")![1],
+      ],
+      Promise.resolve([]),
+    );
+  const [first, second, third, ...rest] = await names();
+  const handle = (name: string) =>
+    columns.getByRole("button", { name: new RegExp(`^Move column ${name},`) });
+  const drag = async (name: string, rows: number) => {
+    await handle(name).hover();
+    const box = (await handle(name).boundingBox())!;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await page.mouse.down();
+    await page.mouse.move(x, y + (rows * box.height) / 2, { steps: 4 });
+    await page.mouse.move(x, y + rows * box.height, { steps: 4 });
+  };
+
+  // Escape puts the row back.
+  await drag(first, 2);
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  expect(await names()).toEqual([first, second, third, ...rest]);
+
+  await drag(first, 2);
+  await page.mouse.up();
+  expect(await names()).toEqual([second, third, first, ...rest]);
+
+  await handle(first).focus();
+  await page.keyboard.press("ArrowUp");
+  await expect(handle(first)).toBeFocused();
+  expect(await names()).toEqual([second, first, third, ...rest]);
+  // The diagram shows the same order.
+  await expect(node(page, "t:products").getByRole("listitem").nth(1)).toContainText(first);
+
+  await saveToDatabase(page);
+  await expect(unsavedBadge(page)).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator(".react-flow__node").first()).toBeVisible({ timeout: 30_000 });
+  await outline.getByRole("button", { name: "Expand products" }).click();
+  expect(await names()).toEqual([second, first, third, ...rest]);
+  await expect(edges(page)).toHaveCount(3);
+});
+
 test("designs on a new empty database and saves the table into it", async ({ page }) => {
   await createSample(page);
   await openVisualizer(page);

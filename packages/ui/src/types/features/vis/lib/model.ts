@@ -26,6 +26,11 @@ export interface Draft {
   /** Existing table → existing column → change. */
   columnChanges: Record<string, Record<string, ColumnChange>>;
   /**
+   * Existing table → its column keys (`DiagramColumn.key`: "o:<name>", "a:<index>") in their
+   * new order. Tables without an entry keep their order, new columns last.
+   */
+  columnOrder?: Record<string, string[]>;
+  /**
    * An imported schema's enums, functions, procedures, triggers, views, sequences and
    * types: `objectKey` as stored → its new definition, or null to delete it.
    */

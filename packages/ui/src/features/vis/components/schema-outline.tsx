@@ -4,6 +4,7 @@ import {
   ChevronsUpDown,
   ExternalLink,
   Eye,
+  GripVertical,
   MoreHorizontal,
   Pencil,
   Plus,
@@ -31,9 +32,15 @@ import {
   InputGroupInput,
 } from "@sequill/ui/components/atoms/input-group.tsx";
 import type { TableColor } from "@sequill/ui/types/features/vis/lib/colors.ts";
-import { addColumn, dropTable, renameTable } from "@sequill/ui/features/vis/lib/model.ts";
+import {
+  addColumn,
+  dropTable,
+  moveColumn,
+  renameTable,
+} from "@sequill/ui/features/vis/lib/model.ts";
 import type { DiagramTable, DiagramColumn } from "@sequill/ui/types/features/vis/lib/model.ts";
 import { ROW_ACTION_REVEAL } from "@sequill/ui/constants/classes.ts";
+import { useSortableRows } from "@sequill/ui/hooks/use-sortable-rows.ts";
 import { cn } from "@sequill/ui/utils/index.ts";
 import { ColumnIcon, ColumnName, tableChangeClass, tableChangeLabel } from "./change-marks";
 import { ColorDot } from "./color-picker";
@@ -218,50 +225,15 @@ export function SchemaOutline({
                 />
               </div>
               {open && (columns.length > 0 || isEditableTable(table)) && (
-                <ul
-                  className="mb-1 ml-5.5 border-l-2 border-hairline"
-                  aria-label={`${table.name} columns`}
-                >
-                  {columns.map((c) => {
-                    const id = `${table.id}|${c.key}`;
-                    return (
-                      <li key={c.key}>
-                        {isEditableTable(table) ? (
-                          <ColumnEditPopover
-                            table={table}
-                            column={c}
-                            editor={editor}
-                            open={editing === id}
-                            onOpenChange={(o) => setEditing(o ? id : null)}
-                          >
-                            <button
-                              type="button"
-                              aria-label={`Edit column ${c.name || "unnamed"} of ${table.name}`}
-                              className="group/col flex h-7 w-full items-center gap-2 rounded-r-xs pr-2 pl-2.5 text-left text-[0.8125rem] outline-none hover:bg-active focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-active"
-                            >
-                              <ColumnRow column={c} editable />
-                            </button>
-                          </ColumnEditPopover>
-                        ) : (
-                          <div className="flex h-7 items-center gap-2 pr-2 pl-2.5 text-[0.8125rem]">
-                            <ColumnRow column={c} />
-                          </div>
-                        )}
-                      </li>
-                    );
-                  })}
-                  {isEditableTable(table) && !q && (
-                    <li>
-                      <button
-                        type="button"
-                        onClick={() => addColumnTo(table)}
-                        className="flex h-7 w-full items-center gap-2 rounded-r-xs pr-2 pl-2.5 text-left text-[0.8125rem] text-ink-muted outline-none hover:bg-active hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        <Plus className="size-3" aria-hidden /> Add column
-                      </button>
-                    </li>
-                  )}
-                </ul>
+                <ColumnList
+                  table={table}
+                  columns={columns}
+                  editor={editor}
+                  searching={!!q}
+                  editing={editing}
+                  onEditingChange={setEditing}
+                  onAddColumn={() => addColumnTo(table)}
+                />
               )}
             </li>
           );
@@ -274,6 +246,102 @@ export function SchemaOutline({
         <ObjectsOutline editor={editor} />
       </ul>
     </nav>
+  );
+}
+
+/** A table's columns: click one to edit it, drag its handle to move it. */
+function ColumnList({
+  table,
+  columns,
+  editor,
+  searching,
+  editing,
+  onEditingChange,
+  onAddColumn,
+}: {
+  table: DiagramTable;
+  columns: DiagramColumn[];
+  editor: SchemaEditor;
+  searching: boolean;
+  editing: string | null;
+  onEditingChange(id: string | null): void;
+  onAddColumn(): void;
+}) {
+  const editable = isEditableTable(table);
+  const { handleProps, offsetOf, dragged } = useSortableRows(columns.length, (from, to) =>
+    editor.onChange(moveColumn(editor.draft, editor.schema, table, from, to)),
+  );
+  // A search can hide columns, so there is no telling where a drop would land.
+  const sortable = editable && !searching && columns.length > 1;
+  return (
+    <ul className="mb-1 ml-5.5 border-l-2 border-hairline" aria-label={`${table.name} columns`}>
+      {columns.map((c, i) => {
+        const id = `${table.id}|${c.key}`;
+        const name = c.name || "unnamed";
+        const offset = offsetOf(i);
+        return (
+          <li
+            key={c.key}
+            style={offset ? { transform: `translateY(${offset}px)` } : undefined}
+            className={cn(
+              "group/row relative",
+              // Only while dragging: on drop the rows are already where they belong.
+              dragged !== null &&
+                (dragged === i
+                  ? "z-10 rounded-r-xs bg-active shadow-md"
+                  : "transition-transform duration-150 motion-reduce:transition-none"),
+            )}
+          >
+            {sortable && (
+              <button
+                type="button"
+                {...handleProps(i)}
+                aria-label={`Move column ${name}, ${i + 1} of ${columns.length}`}
+                title="Drag, or press the arrow keys, to reorder"
+                className={cn(
+                  "absolute top-0 right-full flex h-7 w-5.5 cursor-grab touch-none items-center justify-center rounded-xs text-ink-muted outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-ring",
+                  dragged === i ? "cursor-grabbing text-ink" : ROW_ACTION_REVEAL,
+                )}
+              >
+                <GripVertical className="size-3.5" aria-hidden />
+              </button>
+            )}
+            {editable ? (
+              <ColumnEditPopover
+                table={table}
+                column={c}
+                editor={editor}
+                open={editing === id}
+                onOpenChange={(o) => onEditingChange(o ? id : null)}
+              >
+                <button
+                  type="button"
+                  aria-label={`Edit column ${name} of ${table.name}`}
+                  className="group/col flex h-7 w-full items-center gap-2 rounded-r-xs pr-2 pl-2.5 text-left text-[0.8125rem] outline-none hover:bg-active focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-active"
+                >
+                  <ColumnRow column={c} editable />
+                </button>
+              </ColumnEditPopover>
+            ) : (
+              <div className="flex h-7 items-center gap-2 pr-2 pl-2.5 text-[0.8125rem]">
+                <ColumnRow column={c} />
+              </div>
+            )}
+          </li>
+        );
+      })}
+      {editable && !searching && (
+        <li>
+          <button
+            type="button"
+            onClick={onAddColumn}
+            className="mt-0.5 ml-1.5 flex h-5.5 items-center gap-1 rounded-xs px-1.5 text-xs text-ink-muted outline-none hover:bg-active hover:text-ink focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Plus className="size-3" aria-hidden /> Add column
+          </button>
+        </li>
+      )}
+    </ul>
   );
 }
 

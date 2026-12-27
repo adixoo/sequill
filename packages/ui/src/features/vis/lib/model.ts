@@ -11,11 +11,14 @@ import {
   buildDropColumn,
   buildRenameColumn,
   buildRenameTable,
+  columnSql,
   emptyColumn,
+  splitCreateTable,
 } from "@sequill/ui/lib/sqlite/ddl.ts";
 import type { ColumnDef } from "@sequill/ui/types/lib/sqlite/ddl.ts";
 import { OBJECTS_TABLE, REBUILD_TABLE_PREFIX } from "@sequill/ui/constants/index.ts";
 import { typeAffinity } from "@sequill/ui/utils/data/format.ts";
+import { moveItem } from "@sequill/ui/utils/data/grid.ts";
 import { quoteIdent, sqlLiteral } from "@sequill/ui/lib/sqlite/sql.ts";
 import type {
   Schema,
@@ -155,6 +158,13 @@ export function needsRebuild(base: ColumnDef, def: ColumnDef): boolean {
   return strip(base) !== strip(def);
 }
 
+/** Columns in the order `keys` puts them; ones it doesn't name keep their order after those. */
+function orderColumns<T extends { key: string }>(columns: T[], keys: string[] | undefined): T[] {
+  if (!keys) return columns;
+  const place = (c: T) => (keys.includes(c.key) ? keys.indexOf(c.key) : keys.length);
+  return columns.toSorted((a, b) => place(a) - place(b));
+}
+
 export function buildDiagram(
   schema: Schema | null | undefined,
   draft: Draft,
@@ -205,7 +215,7 @@ export function buildDiagram(
       id: existingId(rel.name),
       name: renamed ?? rel.name,
       kind: rel.kind,
-      columns,
+      columns: orderColumns(columns, draft.columnOrder?.[rel.name]),
       originalName: rel.name,
       ...(dropped ? { change: "dropped" as const } : renamed ? { change: "renamed" as const } : {}),
     });
@@ -254,14 +264,80 @@ export function buildDiagram(
   return { tables, edges };
 }
 
+/** An existing table's columns after saving, before any new order: the stored ones, then new ones. */
+function savedColumns(
+  rel: RelationInfo,
+  draft: Draft,
+): { key: string; def: ColumnDef; stored: ColumnInfo | null }[] {
+  const changes = draft.columnChanges[rel.name] ?? {};
+  return [
+    ...rel.columns
+      .filter((c) => c.hidden !== 1 && changes[c.name]?.kind !== "drop")
+      .map((c) => {
+        const change = changes[c.name];
+        // Renamed later, so a rebuild still uses the current name.
+        const def =
+          change?.kind === "change" ? { ...change.def, name: c.name } : columnDefFromInfo(rel, c);
+        return { key: `o:${c.name}`, def, stored: c };
+      }),
+    ...(draft.addedColumns[rel.name] ?? []).map((def, i) => ({ key: `a:${i}`, def, stored: null })),
+  ];
+}
+
+/** Whether saving puts an existing table's columns in another order. */
+function isReordered(rel: RelationInfo, draft: Draft): boolean {
+  const columns = savedColumns(rel, draft);
+  return orderColumns(columns, draft.columnOrder?.[rel.name]).some((c, i) => c !== columns[i]);
+}
+
+/** Whether a pending change gives an existing column another type or other constraints. */
+function isRedefined(rel: RelationInfo, draft: Draft): boolean {
+  return Object.entries(draft.columnChanges[rel.name] ?? {}).some(([name, change]) => {
+    const col = rel.columns.find((c) => c.name === name);
+    return change.kind === "change" && col && needsRebuild(columnDefFromInfo(rel, col), change.def);
+  });
+}
+
 /**
- * Rebuilds a table with new column definitions (SQLite can't change a column's
- * type or constraints in place): copy into a new table, swap it in, recreate
+ * The copy a rebuild swaps in, and the columns whose data it takes. When only the order
+ * changes, the table's own SQL is rearranged, so rules the designer can't show (CHECK,
+ * COLLATE, multi-column keys, generated columns) stay.
+ */
+function rebuiltTable(rel: RelationInfo, draft: Draft): { create: string; copied: string[] } {
+  const name = `${REBUILD_TABLE_PREFIX}${rel.name}`;
+  // Without a new order, new columns are added after the rebuild.
+  const columns = isReordered(rel, draft)
+    ? orderColumns(savedColumns(rel, draft), draft.columnOrder?.[rel.name])
+    : savedColumns(rel, draft).filter((c) => c.stored);
+  const copied = columns.filter((c) => c.stored?.hidden === 0).map((c) => c.def.name);
+  const own = isRedefined(rel, draft) ? null : splitCreateTable(rel.sql ?? "");
+  if (!own) {
+    const defs = columns.map((c) => c.def);
+    const { withoutRowid, strict } = rel;
+    return { create: buildCreateTable({ name, columns: defs, withoutRowid, strict }), copied };
+  }
+  const lines = [
+    ...columns.map((c) =>
+      c.stored ? own.parts[rel.columns.indexOf(c.stored)] : columnSql(c.def, false),
+    ),
+    ...own.parts.slice(rel.columns.length),
+  ];
+  return {
+    create:
+      `CREATE TABLE ${quoteIdent(name)} (\n  ${lines.join(",\n  ")}\n) ${own.options}`.trim() + ";",
+    copied,
+  };
+}
+
+/**
+ * Rebuilds a table with new column definitions or a new column order (SQLite can't change
+ * a column's type, constraints or place): copy into a new table, swap it in, recreate
  * the table's indexes and triggers and every view.
  */
-function rebuildStatements(rel: RelationInfo, defs: ColumnDef[], schema: Schema): string[] {
+function rebuildStatements(rel: RelationInfo, draft: Draft, schema: Schema): string[] {
   const tmp = `${REBUILD_TABLE_PREFIX}${rel.name}`;
-  const cols = defs.map((d) => quoteIdent(d.name)).join(", ");
+  const { create, copied } = rebuiltTable(rel, draft);
+  const cols = copied.map(quoteIdent).join(", ");
   const views = schema.views.filter((v) => v.sql);
   const objects = [
     ...schema.indexes.filter((i) => i.table === rel.name && i.sql),
@@ -269,12 +345,7 @@ function rebuildStatements(rel: RelationInfo, defs: ColumnDef[], schema: Schema)
   ];
   return [
     ...views.map((v) => buildDrop("view", v.name)),
-    buildCreateTable({
-      name: tmp,
-      columns: defs,
-      withoutRowid: rel.withoutRowid,
-      strict: rel.strict,
-    }),
+    create,
     `INSERT INTO ${quoteIdent(tmp)} (${cols}) SELECT ${cols} FROM ${quoteIdent(rel.name)};`,
     buildDrop("table", rel.name),
     // Swap without re-validating other objects that point at the table mid-rebuild.
@@ -286,30 +357,14 @@ function rebuildStatements(rel: RelationInfo, defs: ColumnDef[], schema: Schema)
   ];
 }
 
-/** Final definitions for a rebuilt table: dropped columns left out, changes applied under the current names. */
-function rebuildDefs(rel: RelationInfo, changes: Record<string, ColumnChange>): ColumnDef[] {
-  return rel.columns
-    .filter((c) => c.hidden === 0 && changes[c.name]?.kind !== "drop")
-    .map((c) => {
-      const change = changes[c.name];
-      return change?.kind === "change"
-        ? { ...change.def, name: c.name }
-        : columnDefFromInfo(rel, c);
-    });
-}
-
 /** Tables whose pending changes need a rebuild. */
 export function tablesToRebuild(schema: Schema | null | undefined, draft: Draft): RelationInfo[] {
   if (!schema) return [];
-  return schema.tables.filter((rel) => {
-    if (draft.droppedTables.includes(rel.name)) return false;
-    return Object.entries(draft.columnChanges[rel.name] ?? {}).some(([name, change]) => {
-      const col = rel.columns.find((c) => c.name === name);
-      return (
-        change.kind === "change" && col && needsRebuild(columnDefFromInfo(rel, col), change.def)
-      );
-    });
-  });
+  return schema.tables.filter(
+    (rel) =>
+      !draft.droppedTables.includes(rel.name) &&
+      (isRedefined(rel, draft) || isReordered(rel, draft)),
+  );
 }
 
 /**
@@ -333,7 +388,7 @@ export function draftStatements(draft: Draft, schema?: Schema | null): string[] 
 
   if (schema) {
     for (const rel of tablesToRebuild(schema, draft)) {
-      out.push(...rebuildStatements(rel, rebuildDefs(rel, draft.columnChanges[rel.name]), schema));
+      out.push(...rebuildStatements(rel, draft, schema));
     }
   }
 
@@ -347,7 +402,9 @@ export function draftStatements(draft: Draft, schema?: Schema | null): string[] 
   }
 
   for (const [table, columns] of Object.entries(draft.addedColumns)) {
-    if (!live(table) || (schema && !rels.has(table))) continue;
+    const rel = rels.get(table);
+    if (!live(table) || (schema && !rel)) continue;
+    if (rel && isReordered(rel, draft)) continue; // the rebuild put them in place
     for (const c of columns) out.push(buildAddColumn(table, c));
   }
 
@@ -415,6 +472,7 @@ export function isDraftEmpty(draft: Draft): boolean {
     Object.keys(draft.renamedTables).length === 0 &&
     draft.droppedTables.length === 0 &&
     Object.values(draft.columnChanges).every((c) => Object.keys(c).length === 0) &&
+    Object.keys(draft.columnOrder ?? {}).length === 0 &&
     Object.keys(draft.objects).length === 0
   );
 }
@@ -428,11 +486,13 @@ export function changeSummary(draft: Draft): string[] {
   const dropped = changes.filter((c) => c.kind === "drop").length;
   const edited = changes.length - dropped;
   const renamed = Object.keys(draft.renamedTables).length;
+  const reordered = Object.keys(draft.columnOrder ?? {}).length;
   return [
     draft.tables.length > 0 && plural(draft.tables.length, "new table", "new tables"),
     added > 0 && plural(added, "new column", "new columns"),
     edited > 0 && plural(edited, "column changed", "columns changed"),
     dropped > 0 && plural(dropped, "column deleted", "columns deleted"),
+    reordered > 0 && plural(reordered, "table reordered", "tables reordered"),
     renamed > 0 && plural(renamed, "table renamed", "tables renamed"),
     draft.droppedTables.length > 0 &&
       plural(draft.droppedTables.length, "table deleted", "tables deleted"),
@@ -535,6 +595,12 @@ export function changeDetails(schema: Schema | null | undefined, draft: Draft): 
       out.push(`"${table}": column "${column}" ${diffs.length > 0 ? diffs.join(", ") : "changed"}`);
     }
   }
+  for (const [table, keys] of Object.entries(draft.columnOrder ?? {})) {
+    const rel = rels.get(table);
+    if (!rel || !live(table) || !isReordered(rel, draft)) continue;
+    const names = orderColumns(savedColumns(rel, draft), keys).map((c) => c.def.name);
+    out.push(`"${table}": columns reordered to ${names.join(", ")}`);
+  }
   const stored = new Map((schema?.objects ?? []).map((o) => [objectKey(o), o]));
   for (const [key, object] of Object.entries(draft.objects)) {
     const before = stored.get(key);
@@ -569,6 +635,7 @@ const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&
 /** Things to know before saving: what a rebuild can't keep, and views a deletion breaks. */
 export function saveWarnings(schema: Schema | null | undefined, draft: Draft): string[] {
   const rebuilds = tablesToRebuild(schema, draft)
+    .filter((rel) => isRedefined(rel, draft))
     .filter((rel) => /\bCHECK\b|\bCOLLATE\b|UNIQUE\s*\(/i.test(rel.sql ?? ""))
     .map(
       (rel) =>
@@ -656,17 +723,12 @@ export function validateDraft(schema: Schema | null | undefined, draft: Draft): 
   }
 
   for (const rel of tablesToRebuild(schema, draft)) {
-    if (rel.columns.some((c) => c.hidden >= 2)) {
+    if (isRedefined(rel, draft) && rel.columns.some((c) => c.hidden >= 2)) {
       problems.push(`${rel.name} has generated columns, so its column types can't be changed here`);
       continue;
     }
     try {
-      buildCreateTable({
-        name: rel.name,
-        columns: rebuildDefs(rel, draft.columnChanges[rel.name]),
-        withoutRowid: rel.withoutRowid,
-        strict: rel.strict,
-      });
+      rebuiltTable(rel, draft);
     } catch (error) {
       problems.push(`${rel.name}: ${errorText(error)}`);
     }
@@ -979,11 +1041,58 @@ export function updateColumn(
   return rel ? editExistingColumn(draft, rel, id, def) : draft;
 }
 
+/** Records an existing table's column order; the order it would have anyway clears it. */
+function setColumnOrder(
+  draft: Draft,
+  schema: Schema | null | undefined,
+  table: DiagramTable,
+  keys: string[],
+): Draft {
+  const rel = relationOf(schema, table);
+  if (!rel) return draft;
+  const usual = [
+    ...rel.columns.filter((c) => c.hidden !== 1).map((c) => `o:${c.name}`),
+    ...(draft.addedColumns[rel.name] ?? []).map((_, i) => `a:${i}`),
+  ];
+  const columnOrder = { ...draft.columnOrder, [rel.name]: keys };
+  if (usual.every((key, i) => key === keys[i])) delete columnOrder[rel.name];
+  return { ...draft, columnOrder };
+}
+
+/** Moves the column at index `from` of a table's list to index `to`. */
+export function moveColumn(
+  draft: Draft,
+  schema: Schema | null | undefined,
+  table: DiagramTable,
+  from: number,
+  to: number,
+): Draft {
+  if (table.draftId) return mapNewColumns(draft, table, "n", (cols) => moveItem(cols, from, to));
+  const keys = table.columns.map((c) => c.key);
+  return setColumnOrder(draft, schema, table, moveItem(keys, from, to));
+}
+
 /** Deletes a column: new ones disappear, existing ones are marked (revertColumn restores them). */
-export function dropColumn(draft: Draft, table: DiagramTable, key: string): Draft {
+export function dropColumn(
+  draft: Draft,
+  schema: Schema | null | undefined,
+  table: DiagramTable,
+  key: string,
+): Draft {
   const [kind, id] = [key.slice(0, 1), key.slice(2)];
-  if (kind === "n" || kind === "a")
-    return mapNewColumns(draft, table, kind, (cols) => cols.filter((_, i) => i !== Number(id)));
+  if (kind === "n" || kind === "a") {
+    const next = mapNewColumns(draft, table, kind, (cols) =>
+      cols.filter((_, i) => i !== Number(id)),
+    );
+    if (kind === "n" || !draft.columnOrder?.[table.originalName ?? ""]) return next;
+    // Later new columns move up one index, and so do their keys.
+    const keys = table.columns
+      .filter((c) => c.key !== key)
+      .map(({ key: k }) =>
+        k.startsWith("a:") && Number(k.slice(2)) > Number(id) ? `a:${Number(k.slice(2)) - 1}` : k,
+      );
+    return setColumnOrder(next, schema, table, keys);
+  }
   return setColumnChange(draft, table.originalName ?? "", id, { kind: "drop" });
 }
 
