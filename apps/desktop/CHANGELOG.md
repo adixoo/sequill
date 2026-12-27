@@ -1,5 +1,15 @@
 # sqlite-browser-editor
 
+## 1.3.2
+
+### Patch Changes
+
+- b1aa61f: The database menu is shorter: both downloads are under Download, and the sample database is offered there only while you have no databases (it stays in the Jump to menu, Ctrl K).
+- 26d56db: Schema designer: drag a table's columns, or use the arrow keys, to change their order. "Add column" is smaller.
+- f1766f5: Schema designer: a click on the empty canvas closes the color picker and the column editor.
+- fdc960d: Query page: Export is now at the bottom, next to the row count of the results it saves.
+- 71d06ee: Saved queries in the sidebar can be grouped in folders: make a folder, then drag queries into it, or into the order you like. Deleting a folder keeps its queries.
+
 ## 1.3.1
 
 ### Patch Changes
