@@ -185,7 +185,7 @@ impl Session {
     }
 
     /// Runs a design exactly like `apply_design`, then undoes it: Ok when saving would work.
-    fn check_design(&self, statements: &[String]) -> Result<()> {
+    pub fn check_design(&self, statements: &[String]) -> Result<()> {
         self.run_design(statements, false)
     }
 
@@ -316,41 +316,6 @@ impl Session {
         Ok(self
             .conn
             .query_row("PRAGMA data_version", [], |r| r.get(0))?)
-    }
-}
-
-/// The schema designer's structure-only copy of a database. Designs are checked on it, so the
-/// database itself is only touched when the user saves.
-pub struct DesignCopy {
-    base: Option<i64>,
-    session: Session,
-}
-
-impl DesignCopy {
-    /// A copy of `source`'s structure, remembering which version of it was copied.
-    pub fn of(source: &Session) -> Result<Self> {
-        Ok(Self {
-            base: Some(source.schema_version()?),
-            session: source.schema_only_copy()?,
-        })
-    }
-
-    /// An empty database, for a design that will become a new one.
-    pub fn empty() -> Result<Self> {
-        Ok(Self {
-            base: None,
-            session: Session::memory()?,
-        })
-    }
-
-    /// The structure version this copy was made from; None for an empty one.
-    pub fn base(&self) -> Option<i64> {
-        self.base
-    }
-
-    /// Runs the design on the copy and undoes it: Ok when saving it would work.
-    pub fn check(&self, statements: &[String]) -> Result<()> {
-        self.session.check_design(statements)
     }
 }
 

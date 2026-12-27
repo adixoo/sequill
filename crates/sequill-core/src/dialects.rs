@@ -637,6 +637,17 @@ CREATE INDEX active_customer ON public.customer USING btree (name) WHERE (status
         session
     }
 
+    fn types(table: &RelationInfo) -> Vec<&str> {
+        table.columns.iter().map(|c| c.type_name.as_str()).collect()
+    }
+
+    fn kept(converted: &Converted) -> Vec<(&str, &str)> {
+        let objects = converted.objects.iter();
+        objects
+            .map(|o| (o.kind.as_str(), o.name.as_str()))
+            .collect()
+    }
+
     #[test]
     fn reads_a_postgres_dump_with_keys_added_after_the_tables() {
         let converted = to_sqlite("postgresql", PG_DUMP).unwrap();
@@ -646,26 +657,16 @@ CREATE INDEX active_customer ON public.customer USING btree (name) WHERE (status
             "the partial index is listed"
         );
         // The function (its $$ body whole) and the sequence are kept as written.
-        let kept: Vec<(&str, &str)> = converted
-            .objects
-            .iter()
-            .map(|o| (o.kind.as_str(), o.name.as_str()))
-            .collect();
         assert_eq!(
-            kept,
+            kept(&converted),
             [("function", "touch"), ("sequence", "customer_id_seq")]
         );
         assert!(converted.objects[0].body.ends_with("RETURN NEW; END; $$"));
         let schema = run(&converted.statements).schema().unwrap();
 
         let customer = schema.tables.iter().find(|t| t.name == "customer").unwrap();
-        let types: Vec<&str> = customer
-            .columns
-            .iter()
-            .map(|c| c.type_name.as_str())
-            .collect();
         assert_eq!(
-            types,
+            types(customer),
             [
                 "INTEGER",
                 "CHARACTER VARYING(120)",
@@ -698,13 +699,8 @@ CREATE INDEX active_customer ON public.customer USING btree (name) WHERE (status
             ["CREATE INDEX"],
             "only the partial index"
         );
-        let kept: Vec<(&str, &str)> = converted
-            .objects
-            .iter()
-            .map(|o| (o.kind.as_str(), o.name.as_str()))
-            .collect();
         assert_eq!(
-            kept,
+            kept(&converted),
             [
                 ("type", "address"),
                 ("enum", "mood"),
@@ -748,9 +744,8 @@ CREATE INDEX active_customer ON public.customer USING btree (name) WHERE (status
         assert_eq!(converted.objects[0].kind, "sequence");
         let schema = run(&converted.statements).schema().unwrap();
         let event = schema.tables.iter().find(|t| t.name == "event").unwrap();
-        let types: Vec<&str> = event.columns.iter().map(|c| c.type_name.as_str()).collect();
         assert_eq!(
-            types,
+            types(event),
             [
                 "BIGINT",
                 "INTEGER",
@@ -780,10 +775,9 @@ CREATE INDEX active_customer ON public.customer USING btree (name) WHERE (status
             .schema()
             .unwrap();
         let post = &schema.tables[0];
-        let types: Vec<&str> = post.columns.iter().map(|c| c.type_name.as_str()).collect();
         // An inline ENUM keeps its values exactly (not upper-cased).
         assert_eq!(
-            types,
+            types(post),
             ["INT UNSIGNED", "VARCHAR(200)", "ENUM('draft', 'live')"]
         );
         assert!(post.indexes.iter().any(|i| i.origin == "u"));
@@ -792,12 +786,7 @@ CREATE INDEX active_customer ON public.customer USING btree (name) WHERE (status
         let schema = run(&to_sqlite("mssql", mssql).unwrap().statements)
             .schema()
             .unwrap();
-        let types: Vec<&str> = schema.tables[0]
-            .columns
-            .iter()
-            .map(|c| c.type_name.as_str())
-            .collect();
-        assert_eq!(types, ["INT", "NVARCHAR(MAX)"]);
+        assert_eq!(types(&schema.tables[0]), ["INT", "NVARCHAR(MAX)"]);
     }
 
     #[test]

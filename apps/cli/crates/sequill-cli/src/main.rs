@@ -309,7 +309,8 @@ fn read_text(path: &Path) -> Result<String, String> {
 }
 
 /// Writes `bytes` to `out` and says so, or returns the text to print.
-fn write_or_print(text: String, out: Option<&Path>) -> Outcome {
+fn write_or_print(text: sequill_core::Result<String>, out: Option<&Path>) -> Outcome {
+    let text = text.map_err(|e| e.to_string())?;
     match out {
         Some(out) => write_file(out, text.as_bytes()),
         None => Ok(Output::Text(text)),
@@ -559,10 +560,7 @@ fn run(command: Cmd, dir: &Path) -> Outcome {
             )
         }
         Cmd::Dump { db, out } => recorded(dir, "dump", Some(&db), None, None, || {
-            write_or_print(
-                ops::dump(dir, &db).map_err(|e| e.to_string())?,
-                out.as_deref(),
-            )
+            write_or_print(ops::dump(dir, &db), out.as_deref())
         }),
         Cmd::Import {
             db,
@@ -594,10 +592,7 @@ fn run(command: Cmd, dir: &Path) -> Outcome {
             format,
             out,
         } => recorded(dir, "export_rows", Some(&db), Some(&sql), None, || {
-            write_or_print(
-                ops::export_rows(dir, &db, &sql, format).map_err(|e| e.to_string())?,
-                out.as_deref(),
-            )
+            write_or_print(ops::export_rows(dir, &db, &sql, format), out.as_deref())
         }),
         Cmd::SchemaImport {
             name,
@@ -617,12 +612,7 @@ fn run(command: Cmd, dir: &Path) -> Outcome {
             Some(&db),
             None,
             Some(json!({ "target": target })),
-            || {
-                write_or_print(
-                    ops::export_schema(dir, &db, &target).map_err(|e| e.to_string())?,
-                    out.as_deref(),
-                )
-            },
+            || write_or_print(ops::export_schema(dir, &db, &target), out.as_deref()),
         ),
         Cmd::Show {
             db,

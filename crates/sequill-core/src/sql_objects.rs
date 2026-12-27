@@ -166,21 +166,26 @@ fn split(text: &str, dollar: bool, mysql: bool) -> Vec<String> {
     out
 }
 
+/// `sql` from its first word on, after any comments.
+fn skip_comments(mut sql: &str) -> &str {
+    loop {
+        sql = sql.trim_start();
+        if let Some(r) = sql.strip_prefix("--") {
+            sql = r.find('\n').map_or("", |p| &r[p..]);
+        } else if let Some(r) = sql.strip_prefix("/*") {
+            sql = r.find("*/").map_or("", |p| &r[p + 2..]);
+        } else {
+            return sql;
+        }
+    }
+}
+
 /// The first `n` words of a statement, upper-cased, after comments; a quoted name is one word.
 fn leading_words(sql: &str, n: usize) -> Vec<String> {
     let mut words = Vec::new();
     let mut rest = sql;
     while words.len() < n {
-        rest = rest.trim_start();
-        if let Some(r) = rest.strip_prefix("--") {
-            rest = r.find('\n').map_or("", |p| &r[p..]);
-            continue;
-        }
-        if let Some(r) = rest.strip_prefix("/*") {
-            rest = r.find("*/").map_or("", |p| &r[p + 2..]);
-            continue;
-        }
-        let Some((word, after)) = read_word(rest) else {
+        let Some((word, after)) = read_word(skip_comments(rest)) else {
             break;
         };
         words.push(word.to_ascii_uppercase());
@@ -226,18 +231,7 @@ fn read_name(text: &str) -> Option<(String, &str)> {
 /// What kind of object a `CREATE` statement makes, if it's one SQLite can't run but an
 /// imported schema keeps: its kind, name, table (triggers) and body (enums: the values).
 pub fn object_of(sql: &str) -> Option<ExtraObject> {
-    let mut rest = sql.trim_start();
-    // Skip leading comments.
-    loop {
-        if let Some(r) = rest.strip_prefix("--") {
-            rest = r.find('\n').map_or("", |p| &r[p..]).trim_start();
-        } else if let Some(r) = rest.strip_prefix("/*") {
-            rest = r.find("*/").map_or("", |p| &r[p + 2..]).trim_start();
-        } else {
-            break;
-        }
-    }
-    let (first, mut rest) = read_word(rest)?;
+    let (first, mut rest) = read_word(skip_comments(sql))?;
     if !first.eq_ignore_ascii_case("CREATE") {
         return None;
     }

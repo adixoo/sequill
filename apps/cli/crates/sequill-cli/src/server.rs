@@ -19,11 +19,12 @@ use rust_embed::RustEmbed;
 use sequill_api::{DIALECT_HEADER, NAME_HEADER};
 use sequill_core::Store;
 use sequill_core::dialects::{self, Target};
+use sequill_core::store::now_ms;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::Duration;
 use tokio::sync::{broadcast, watch};
 use tokio_stream::wrappers::BroadcastStream;
 
@@ -38,12 +39,6 @@ struct Assets;
 const EXTERNAL_CHANGE_EVENT: &str = "external-change";
 const SHOW_EVENT: &str = "show";
 const POLL_INTERVAL: Duration = Duration::from_secs(1);
-
-pub fn now_ms() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
-}
 
 struct AppState {
     store: Arc<Mutex<Store>>,
@@ -72,17 +67,20 @@ pub fn allowed(host: Option<&str>, origin: Option<&str>, port: u16) -> bool {
     host_ok && origin_ok
 }
 
+fn refusal(status: StatusCode, error: impl ToString) -> Response {
+    (status, Json(json!({ "error": error.to_string() }))).into_response()
+}
+
 async fn same_origin_only(State(state): State<Shared>, request: Request, next: Next) -> Response {
     let ok = {
         let text = |name| request.headers().get(name).and_then(|v| v.to_str().ok());
         allowed(text(header::HOST), text(header::ORIGIN), state.port)
     };
     if !ok {
-        return (
+        return refusal(
             StatusCode::FORBIDDEN,
-            Json(json!({ "error": "Requests from other sites are refused" })),
-        )
-            .into_response();
+            "Requests from other sites are refused",
+        );
     }
     next.run(request).await
 }
@@ -295,16 +293,8 @@ async fn call(
         Ok(Ok(Reply::Bytes(bytes))) => {
             ([(header::CONTENT_TYPE, "application/octet-stream")], bytes).into_response()
         }
-        Ok(Err(error)) => (
-            StatusCode::BAD_REQUEST,
-            Json(json!({ "error": error.to_string() })),
-        )
-            .into_response(),
-        Err(error) => (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({ "error": error.to_string() })),
-        )
-            .into_response(),
+        Ok(Err(error)) => refusal(StatusCode::BAD_REQUEST, error),
+        Err(error) => refusal(StatusCode::INTERNAL_SERVER_ERROR, error),
     }
 }
 
@@ -317,18 +307,11 @@ fn run(
     headers: &HeaderMap,
     body: &[u8],
 ) -> sequill_core::Result<Reply> {
-    let json_args = || -> sequill_core::Result<Value> {
-        if body.is_empty() {
-            Ok(json!({}))
-        } else {
-            serde_json::from_slice(body)
-                .map_err(|e| sequill_core::Error::msg(format!("Bad request body: {e}")))
-        }
-    };
-    let a = if command == "import_schema" {
+    let a: Value = if body.is_empty() || command == "import_schema" {
         json!({})
     } else {
-        json_args()?
+        serde_json::from_slice(body)
+            .map_err(|e| sequill_core::Error::msg(format!("Bad request body: {e}")))?
     };
     let id = || arg::<String>(&a, "id");
     match command {

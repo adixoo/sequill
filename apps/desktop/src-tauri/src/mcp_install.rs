@@ -4,7 +4,7 @@
 
 use serde_json::{Map, Value, json};
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Command;
 
 /// The server's name in every client's settings; matches `MCP_SERVER_NAME` in `packages/ui/src/lib/mcp.ts`.
@@ -22,36 +22,33 @@ pub fn install(client: &str, command: &str) -> Res<String> {
     let config = || dirs::config_dir().ok_or("Sequill can't find your settings folder.");
     let home = || dirs::home_dir().ok_or("Sequill can't find your home folder.");
     match client {
-        "cursor" => add_to_files(
+        "cursor" => add_to_file(
             "Cursor",
-            &[home()?.join(".cursor")],
+            &home()?.join(".cursor"),
             "mcp.json",
             "mcpServers",
             &entry,
         ),
         "vscode" => {
             let entry = json!({ "type": "stdio", "command": command, "args": MCP_ARGS });
-            add_to_files(
+            add_to_file(
                 "VS Code",
-                &[config()?.join("Code").join("User")],
+                &config()?.join("Code").join("User"),
                 "mcp.json",
                 "servers",
                 &entry,
             )
         }
-        "windsurf" => {
-            let folder = home()?.join(".codeium").join("windsurf");
-            add_to_files(
-                "Windsurf",
-                &[folder],
-                "mcp_config.json",
-                "mcpServers",
-                &entry,
-            )
-        }
-        "gemini" => add_to_files(
+        "windsurf" => add_to_file(
+            "Windsurf",
+            &home()?.join(".codeium").join("windsurf"),
+            "mcp_config.json",
+            "mcpServers",
+            &entry,
+        ),
+        "gemini" => add_to_file(
             "Gemini CLI",
-            &[home()?.join(".gemini")],
+            &home()?.join(".gemini"),
             "settings.json",
             "mcpServers",
             &entry,
@@ -67,28 +64,15 @@ pub fn install(client: &str, command: &str) -> Res<String> {
     }
 }
 
-/// Writes the entry into `file` in each of `folders` that exists (the app is installed).
-fn add_to_files(
-    app: &str,
-    folders: &[PathBuf],
-    file: &str,
-    key: &str,
-    entry: &Value,
-) -> Res<String> {
-    let installed: Vec<&PathBuf> = folders.iter().filter(|f| f.is_dir()).collect();
-    if installed.is_empty() {
+/// Adds the entry to `file` in `folder`, which exists once the app is installed.
+fn add_to_file(app: &str, folder: &Path, file: &str, key: &str, entry: &Value) -> Res<String> {
+    if !folder.is_dir() {
         return Err(format!(
             "{app} isn't set up on this computer yet. Install it and open it once, then try again."
         ));
     }
-    for folder in &installed {
-        add_to_file(app, &folder.join(file), key, entry)?;
-    }
-    Ok(format!("Saved in {}", installed[0].join(file).display()))
-}
-
-fn add_to_file(app: &str, path: &Path, key: &str, entry: &Value) -> Res<()> {
-    let text = match fs::read_to_string(path) {
+    let path = folder.join(file);
+    let text = match fs::read_to_string(&path) {
         Ok(text) => text,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
         Err(e) => return Err(format!("Couldn't read {}: {e}", path.display())),
@@ -99,8 +83,9 @@ fn add_to_file(app: &str, path: &Path, key: &str, entry: &Value) -> Res<()> {
     // Write a copy, then swap it in, so a failed write never leaves half a file.
     let tmp = path.with_extension("sequill-tmp");
     fs::write(&tmp, merged)
-        .and_then(|()| fs::rename(&tmp, path))
-        .map_err(|e| format!("Couldn't save {}: {e}", path.display()))
+        .and_then(|()| fs::rename(&tmp, &path))
+        .map_err(|e| format!("Couldn't save {}: {e}", path.display()))?;
+    Ok(format!("Saved in {}", path.display()))
 }
 
 /// `text` (a JSON settings file, maybe empty) with `entry` as `key.sequill`; everything else kept.
@@ -205,8 +190,7 @@ mod tests {
     #[test]
     fn says_when_the_app_is_missing() {
         let missing = std::env::temp_dir().join("sequill-no-such-app");
-        let err =
-            add_to_files("Cursor", &[missing], "mcp.json", "mcpServers", &entry()).unwrap_err();
+        let err = add_to_file("Cursor", &missing, "mcp.json", "mcpServers", &entry()).unwrap_err();
         assert!(err.contains("Cursor isn't set up"));
     }
 

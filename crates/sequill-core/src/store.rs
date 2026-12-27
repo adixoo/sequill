@@ -5,7 +5,6 @@
 
 use crate::dialects;
 use crate::error::{Error, Result};
-use crate::session::DesignCopy;
 use crate::session::Session;
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use serde::{Deserialize, Serialize};
@@ -189,8 +188,8 @@ pub struct Store {
     catalog_version: i64,
     current: Option<OpenDb>,
     /// The schema designer's structure-only copy of a database (None for a blank design),
-    /// kept while that database's structure is unchanged.
-    design: Option<(Option<String>, DesignCopy)>,
+    /// with the structure version it was made from; kept while that structure is unchanged.
+    design: Option<(Option<String>, Option<i64>, Session)>,
 }
 
 /// SQLite integers are signed; no file comes close to the limit.
@@ -198,7 +197,8 @@ fn sql_size(size: u64) -> i64 {
     i64::try_from(size).unwrap_or(i64::MAX)
 }
 
-fn now_ms() -> i64 {
+/// Now, in milliseconds since 1970.
+pub fn now_ms() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
@@ -406,13 +406,9 @@ impl Store {
             .prepare("SELECT id FROM databases WHERE path IS NULL")?
             .query_map([], |r| r.get(0))?
             .collect::<rusqlite::Result<_>>()?;
-        let now = now_ms();
         for id in files.iter().filter(|id| !known.contains(id)) {
             let size = fs::metadata(self.managed_file(id)).map_or(0, |m| m.len());
-            self.catalog.execute(
-                "INSERT INTO databases (id, name, size, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
-                params![id, format!("Recovered {}", &id[..8]), sql_size(size), now, now],
-            )?;
+            self.register(id, &format!("Recovered {}", &id[..8]), size, None)?;
         }
         for id in known.iter().filter(|id| !files.contains(id)) {
             self.catalog
@@ -475,11 +471,12 @@ impl Store {
         }
     }
 
-    fn register(&self, id: &str, name: &str, size: u64) -> Result<DbInfo> {
+    /// Adds a database to the list; `path` is set for a file opened in place.
+    fn register(&self, id: &str, name: &str, size: u64, path: Option<&str>) -> Result<DbInfo> {
         let now = now_ms();
         self.catalog.execute(
-            "INSERT INTO databases (id, name, size, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
-            params![id, name, sql_size(size), now, now],
+            "INSERT INTO databases (id, name, size, created_at, updated_at, path) VALUES (?, ?, ?, ?, ?, ?)",
+            params![id, name, sql_size(size), now, now, path],
         )?;
         self.info(id)
     }
@@ -496,7 +493,7 @@ impl Store {
             session.size_bytes()
         })();
         match created {
-            Ok(size) => self.register(&id, name, size),
+            Ok(size) => self.register(&id, name, size, None),
             Err(error) => {
                 remove_database_files(&path);
                 Err(error)
@@ -614,15 +611,9 @@ impl Store {
             .file_stem()
             .and_then(|s| s.to_str())
             .filter(|s| !s.trim().is_empty())
-            .unwrap_or("Untitled")
-            .to_owned();
+            .unwrap_or("Untitled");
         let id = uuid::Uuid::new_v4().to_string();
-        let now = now_ms();
-        self.catalog.execute(
-            "INSERT INTO databases (id, name, size, created_at, updated_at, path) VALUES (?, ?, ?, ?, ?, ?)",
-            params![id, name, sql_size(fs::metadata(&path)?.len()), now, now, text],
-        )?;
-        self.info(&id)
+        self.register(&id, name, fs::metadata(&path)?.len(), Some(&text))
     }
 
     /// A consistent copy of the database file (includes anything still in a WAL).
@@ -666,7 +657,7 @@ impl Store {
         if self
             .design
             .as_ref()
-            .is_some_and(|(of, _)| of.as_deref() == Some(id))
+            .is_some_and(|(of, ..)| of.as_deref() == Some(id))
         {
             self.design = None;
         }
@@ -723,19 +714,19 @@ impl Store {
         let fresh = self
             .design
             .as_ref()
-            .is_some_and(|(of, copy)| of.as_deref() == id && copy.base() == base);
+            .is_some_and(|(of, copied, _)| of.as_deref() == id && *copied == base);
         if !fresh {
             self.design = None;
             let copy = match id {
-                Some(id) => DesignCopy::of(self.session(id)?)?,
-                None => DesignCopy::empty()?,
+                Some(id) => self.session(id)?.schema_only_copy()?,
+                None => Session::memory()?,
             };
-            self.design = Some((id.map(str::to_owned), copy));
+            self.design = Some((id.map(str::to_owned), base, copy));
         }
-        let (_, copy) = self.design.as_ref().expect("made above");
+        let (.., copy) = self.design.as_ref().expect("made above");
         Ok(DesignPreview {
             base,
-            error: copy.check(statements).err().map(|e| e.to_string()),
+            error: copy.check_design(statements).err().map(|e| e.to_string()),
         })
     }
 
@@ -985,14 +976,7 @@ impl Store {
 
     /// Days the MCP history is kept; None keeps it forever. A week unless the user changed it.
     pub fn mcp_history_days(&self) -> Result<Option<u32>> {
-        let value: Option<String> = self
-            .catalog
-            .query_row(
-                "SELECT value FROM settings WHERE key = ?",
-                [MCP_HISTORY_DAYS_KEY],
-                |r| r.get(0),
-            )
-            .optional()?;
+        let value = self.setting(MCP_HISTORY_DAYS_KEY)?;
         Ok(match value.and_then(|v| v.parse::<u32>().ok()) {
             None => Some(DEFAULT_MCP_HISTORY_DAYS),
             Some(0) => None,
@@ -1005,11 +989,7 @@ impl Store {
         if days == Some(0) {
             return Err(Error::msg("Keep the history for at least one day"));
         }
-        self.catalog.execute(
-            "INSERT INTO settings (key, value) VALUES (?, ?)
-             ON CONFLICT (key) DO UPDATE SET value = excluded.value",
-            params![MCP_HISTORY_DAYS_KEY, days.unwrap_or(0).to_string()],
-        )?;
+        self.set_setting(MCP_HISTORY_DAYS_KEY, &days.unwrap_or(0).to_string())?;
         self.prune_mcp_activity()
     }
 
@@ -1083,17 +1063,20 @@ impl Store {
 
     /// An on/off setting; off until set.
     fn switch(&self, key: &str) -> Result<bool> {
-        let value: Option<String> = self
-            .catalog
-            .query_row("SELECT value FROM settings WHERE key = ?", [key], |r| {
-                r.get(0)
-            })
-            .optional()?;
-        Ok(value.as_deref() == Some("1"))
+        Ok(self.setting(key)?.as_deref() == Some("1"))
     }
 
     fn set_switch(&self, key: &str, on: bool) -> Result<()> {
         self.set_setting(key, if on { "1" } else { "0" })
+    }
+
+    fn setting(&self, key: &str) -> Result<Option<String>> {
+        Ok(self
+            .catalog
+            .query_row("SELECT value FROM settings WHERE key = ?", [key], |r| {
+                r.get(0)
+            })
+            .optional()?)
     }
 
     fn set_setting(&self, key: &str, value: &str) -> Result<()> {
@@ -1108,14 +1091,7 @@ impl Store {
     /// What the window shows (its page and database, as JSON), saved by the app whenever it
     /// changes so assistants can ask over MCP.
     pub fn ui_state(&self) -> Result<Option<String>> {
-        Ok(self
-            .catalog
-            .query_row(
-                "SELECT value FROM settings WHERE key = ?",
-                [UI_STATE_KEY],
-                |r| r.get(0),
-            )
-            .optional()?)
+        self.setting(UI_STATE_KEY)
     }
 
     pub fn set_ui_state(&self, state: &str) -> Result<()> {
@@ -1124,15 +1100,7 @@ impl Store {
 
     /// The folder the user picked for exports and downloads; None until they pick one.
     pub fn export_folder(&self) -> Result<Option<PathBuf>> {
-        Ok(self
-            .catalog
-            .query_row(
-                "SELECT value FROM settings WHERE key = ?",
-                [EXPORT_FOLDER_KEY],
-                |r| r.get::<_, String>(0),
-            )
-            .optional()?
-            .map(PathBuf::from))
+        Ok(self.setting(EXPORT_FOLDER_KEY)?.map(PathBuf::from))
     }
 
     pub fn set_export_folder(&self, folder: &Path) -> Result<()> {
@@ -1313,12 +1281,7 @@ mod tests {
         let (dir, mut store) = store();
         assert!(store.create("Bad", Some("CREATE TABLE")).is_err());
         assert!(store.list().unwrap().is_empty());
-        assert_eq!(
-            fs::read_dir(dir.path().join(DATABASES_DIR))
-                .unwrap()
-                .count(),
-            0
-        );
+        assert_eq!(managed_files(dir.path()), 0);
     }
 
     #[test]
@@ -1342,12 +1305,7 @@ mod tests {
             .to_string();
         assert!(error.starts_with("This file does not look like a SQLite database"));
         assert!(store.list().unwrap().is_empty());
-        assert_eq!(
-            fs::read_dir(dir.path().join(DATABASES_DIR))
-                .unwrap()
-                .count(),
-            0
-        );
+        assert_eq!(managed_files(dir.path()), 0);
     }
 
     #[test]
