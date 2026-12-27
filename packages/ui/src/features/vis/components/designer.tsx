@@ -54,6 +54,7 @@ import {
 import type { TableColor } from "@sequill/ui/types/features/vis/lib/colors.ts";
 import {
   autoLayout,
+  guessLinks,
   edgeSides,
   handleColumn,
   handleId,
@@ -80,7 +81,7 @@ import {
   changeDetails,
   currentObjects,
 } from "@sequill/ui/features/vis/lib/model.ts";
-import type { Draft } from "@sequill/ui/types/features/vis/lib/model.ts";
+import type { DiagramTable, Draft } from "@sequill/ui/types/features/vis/lib/model.ts";
 import { dialectOf } from "@sequill/ui/features/vis/lib/dialects.ts";
 import { DATA_TYPES } from "@sequill/ui/constants/data-types.ts";
 import type { TypeChoices } from "@sequill/ui/types/components/organisms/dialogs/type-picker.ts";
@@ -187,11 +188,32 @@ function DesignerCanvas({
     fitted.current = true;
     void flow.fitView({ padding: 0.15 });
   }, [allMeasured, flow]);
-  const fallback = autoLayout(
-    diagram.tables.map((t) => ({ id: t.id, columns: t.columns.length, width: tableWidth(t) })),
-    diagram.edges,
+  const widths = Object.fromEntries(shown.tables.map((t) => [t.id, tableWidth(t)]));
+  const widthOf = (id: string) => widths[id] ?? TABLE_WIDTH;
+
+  const links = [...diagram.edges, ...guessLinks(diagram.tables, diagram.edges)];
+  const layoutOf = (tables: DiagramTable[]) =>
+    autoLayout(
+      tables.map((t) => ({ id: t.id, columns: t.columns.length, width: tableWidth(t) })),
+      links,
+    );
+  // Tables without a place yet are laid out together, right of those that have one.
+  const placed = Object.fromEntries(
+    diagram.tables.flatMap((t) => (positions[t.id] ? [[t.id, positions[t.id]]] : [])),
   );
-  const positionOf = (id: string) => positions[id] ?? fallback[id] ?? { x: 0, y: 0 };
+  const fallback = layoutOf(diagram.tables.filter((t) => !positions[t.id]));
+  const origin = nextFreePosition(placed, widths);
+  const positionOf = (id: string): Point =>
+    positions[id] ?? {
+      x: origin.x + (fallback[id]?.x ?? 0),
+      y: origin.y + (fallback[id]?.y ?? 0),
+    };
+  /** Every table where it is now: from the first move or edit on, only the person moves cards. */
+  const current = () => Object.fromEntries(diagram.tables.map((t) => [t.id, positionOf(t.id)]));
+  const editDraft = (next: Draft) => {
+    setPositions({ ...positions, ...current() });
+    setDraft(next);
+  };
 
   // Focus mode: the selected table and its direct relations stay bright.
   const focus =
@@ -220,11 +242,8 @@ function DesignerCanvas({
     schema,
     refTables: referenceTargets(diagram),
     types: dialectTypes,
-    onChange: setDraft,
+    onChange: editDraft,
   };
-
-  const widths = Object.fromEntries(shown.tables.map((t) => [t.id, tableWidth(t)]));
-  const widthOf = (id: string) => widths[id] ?? TABLE_WIDTH;
 
   // Kept apart from positions: a drag frame re-renders only the card being moved, not every card.
   const nodeData = new Map(
@@ -289,7 +308,7 @@ function DesignerCanvas({
       if (c.type === "position" && c.position) moved[c.id] = c.position;
       if (c.type === "dimensions" && c.dimensions) measured[c.id] = c.dimensions;
     }
-    if (Object.keys(moved).length > 0) setPositions((p) => ({ ...p, ...moved }));
+    if (Object.keys(moved).length > 0) setPositions((p) => ({ ...current(), ...p, ...moved }));
     if (Object.keys(measured).length > 0) setSizes((s) => ({ ...s, ...measured }));
   };
 
@@ -303,7 +322,7 @@ function DesignerCanvas({
     const forward = connectColumns(draft, diagram, from, to, schema);
     const result = "error" in forward ? connectColumns(draft, diagram, to, from, schema) : forward;
     if ("error" in result) toast.error("error" in forward ? forward.error : result.error);
-    else setDraft(result.draft);
+    else editDraft(result.draft);
   };
 
   /** Selects a table and pans it into the middle of the canvas. */
@@ -320,15 +339,15 @@ function DesignerCanvas({
   const addTable = () => {
     const { draft: next, table } = createDraftTable(draft, schema);
     const id = `d:${table.id}`;
-    const all = Object.fromEntries(diagram.tables.map((t) => [t.id, positionOf(t.id)]));
+    const all = current();
     const at = nextFreePosition(all, widths);
     setDraft(next);
-    setPositions((p) => ({ ...p, [id]: at }));
+    setPositions({ ...positions, ...all, [id]: at });
     focusTable(id, at, table.columns.length);
   };
 
   const arrange = () => {
-    setPositions(fallback);
+    setPositions(layoutOf(diagram.tables));
     requestAnimationFrame(() => void flow.fitView({ padding: 0.15, duration: 400 }));
   };
 

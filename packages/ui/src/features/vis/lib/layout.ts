@@ -50,24 +50,224 @@ export function tableWidth(table: {
   return Math.round(Math.min(TABLE_MAX_WIDTH, Math.max(TABLE_WIDTH, width)));
 }
 
-/** Positions (top-left corners) for every table; parents end up to the right of their children. */
-export function autoLayout(
-  tables: { id: string; columns: number; width: number }[],
-  edges: { source: string; target: string }[],
-): Record<string, Point> {
+type Link = { source: string; target: string };
+type Card = { id: string; columns: number; width: number };
+/** Cards placed relative to the block's own corner. */
+interface Block {
+  at: Record<string, Point>;
+  width: number;
+  height: number;
+}
+
+/** Width to height of a typical canvas: layouts aim for this shape, so they fit at the largest zoom. */
+const SCREEN = 1.6;
+const CARD_GAP = 40;
+const GROUP_GAP = 80;
+const LINK_GAP = 120;
+/** From this many tables linked only to one table, half of them go to its other side. */
+const HUB = 6;
+
+const spread = (b: { width: number; height: number }) => Math.max(b.width / SCREEN, b.height);
+
+/** Blocks are placed on columns this wide; the narrowest card and its gap take exactly four. */
+const STEP = (TABLE_WIDTH + CARD_GAP) / 4;
+
+/**
+ * Puts each block at the highest free spot, on a canvas as wide as fills the screen best.
+ * Sizes include the gap to the next block.
+ */
+function pack(blocks: Block[]): Record<string, Point> {
+  const span = (b: Block) => Math.ceil(b.width / STEP);
+  let best: Block | null = null;
+  for (let count = Math.max(1, ...blocks.map(span)); ; count += 2) {
+    const width = count * STEP;
+    if (best && width / SCREEN > spread(best)) return best.at;
+    const tops = Array<number>(count).fill(0);
+    const at: Record<string, Point> = {};
+    for (const block of blocks) {
+      let column = 0;
+      let top = Infinity;
+      for (let i = 0; i + span(block) <= count; i++) {
+        const free = Math.max(...tops.slice(i, i + span(block)));
+        if (free < top) [column, top] = [i, free];
+      }
+      tops.fill(top + block.height, column, column + span(block));
+      for (const [id, p] of Object.entries(block.at)) {
+        at[id] = { x: column * STEP + p.x, y: top + p.y };
+      }
+    }
+    const packed = { at, width, height: Math.max(...tops) };
+    if (!best || spread(packed) < spread(best)) best = packed;
+  }
+}
+
+/**
+ * Linked tables left to right, each before the table it points to. Columns too tall for the
+ * screen are split into several.
+ */
+function layered(cards: Card[], links: Link[]): Block {
+  const degree = new Map<string, number>();
+  for (const end of links.flatMap((l) => [l.source, l.target])) {
+    degree.set(end, (degree.get(end) ?? 0) + 1);
+  }
   const g = new dagre.graphlib.Graph();
-  g.setGraph({ rankdir: "LR", nodesep: 40, ranksep: 120, marginx: 24, marginy: 24 });
+  g.setGraph({ rankdir: "LR", nodesep: CARD_GAP, ranksep: LINK_GAP });
   g.setDefaultEdgeLabel(() => ({}));
-  for (const t of tables) g.setNode(t.id, { width: t.width, height: tableHeight(t.columns) });
-  for (const e of edges) if (e.source !== e.target) g.setEdge(e.source, e.target);
+  for (const c of cards) g.setNode(c.id, { width: c.width, height: tableHeight(c.columns) });
+  for (const l of links) {
+    const siblings = links.filter((o) => o.target === l.target && degree.get(o.source) === 1);
+    const flip = siblings.length >= HUB && siblings.indexOf(l) % 2 === 1;
+    if (flip) g.setEdge(l.target, l.source);
+    else g.setEdge(l.source, l.target);
+  }
   dagre.layout(g);
 
-  const positions: Record<string, Point> = {};
-  for (const t of tables) {
-    const n = g.node(t.id);
-    positions[t.id] = { x: Math.round(n.x - n.width / 2), y: Math.round(n.y - n.height / 2) };
+  const boxes = cards.map(({ id }) => ({ id, ...g.node(id) }));
+  const { width = 0, height = 0 } = g.graph();
+  let best: Block = {
+    at: Object.fromEntries(
+      boxes.map((n) => [
+        n.id,
+        { x: Math.round(n.x - n.width / 2), y: Math.round(n.y - n.height / 2) },
+      ]),
+    ),
+    width,
+    height,
+  };
+  const ranks = [...new Set(boxes.map((n) => n.x))]
+    .sort((a, b) => a - b)
+    .map((x) => boxes.filter((n) => n.x === x).sort((a, b) => a.y - b.y));
+  for (let parts = 2; parts <= cards.length; parts++) {
+    const limit = height / parts;
+    const at: Record<string, Point> = {};
+    let x = -LINK_GAP;
+    let tallest = 0;
+    for (const rank of ranks) {
+      x += LINK_GAP - CARD_GAP;
+      const columns: (typeof rank)[] = [[]];
+      let filled = 0;
+      for (const n of rank) {
+        if (filled > 0 && filled + n.height > limit) {
+          columns.push([]);
+          filled = 0;
+        }
+        columns.at(-1)!.push(n);
+        filled += n.height + CARD_GAP;
+      }
+      for (const column of columns) {
+        x += CARD_GAP;
+        let y = -(column.reduce((sum, n) => sum + n.height + CARD_GAP, -CARD_GAP) / 2);
+        tallest = Math.max(tallest, -y * 2);
+        for (const n of column) {
+          at[n.id] = { x, y };
+          y += n.height + CARD_GAP;
+        }
+        x += Math.max(...column.map((n) => n.width));
+      }
+    }
+    if (x / SCREEN > spread(best)) break;
+    if (Math.max(x / SCREEN, tallest) < spread(best)) {
+      for (const p of Object.values(at)) p.y = Math.round(p.y + tallest / 2);
+      best = { at, width: x, height: tallest };
+    }
   }
-  return positions;
+  return best;
+}
+
+/**
+ * Positions (top-left corners) for every table: each group of linked tables is laid out on its
+ * own, then the groups and the tables without links are packed to fill a screen.
+ */
+export function autoLayout(tables: Card[], edges: Link[]): Record<string, Point> {
+  // Every table starts as its own group; a link merges the groups of its two ends.
+  const groupOf = new Map(tables.map((t) => [t.id, [t]]));
+  // One link per pair of tables, and only between tables being placed.
+  const pairs = new Map(
+    edges
+      .filter((e) => e.source !== e.target && groupOf.has(e.source) && groupOf.has(e.target))
+      .map((e) => [`${e.source}\n${e.target}`, e]),
+  );
+  const links = [...pairs.values()];
+  for (const { source, target } of links) {
+    const [from, to] = [groupOf.get(source)!, groupOf.get(target)!];
+    if (from === to) continue;
+    to.push(...from);
+    for (const t of from) groupOf.set(t.id, to);
+  }
+  const groups = [...new Set(groupOf.values())];
+  const linked = groups
+    .filter((g) => g.length > 1)
+    .map((g) => {
+      const block = layered(
+        g,
+        links.filter((l) => groupOf.get(l.source) === g),
+      );
+      return { ...block, width: block.width + GROUP_GAP, height: block.height + GROUP_GAP };
+    })
+    .sort((a, b) => b.width * b.height - a.width * a.height);
+  const single = groups
+    .filter((g) => g.length === 1)
+    .map(([t]) => ({
+      at: { [t.id]: { x: 0, y: 0 } },
+      width: t.width + CARD_GAP,
+      height: tableHeight(t.columns) + CARD_GAP,
+    }));
+  return Object.fromEntries(
+    Object.entries(pack([...linked, ...single])).map(([id, p]) => [
+      id,
+      { x: p.x + 24, y: p.y + 24 },
+    ]),
+  );
+}
+
+const words = (name: string) =>
+  name
+    .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+
+/** "order_items" and "OrderItem" → "order_item". */
+const singular = (parts: string[]) =>
+  parts
+    .join("_")
+    .replace(/ies$/, "y")
+    .replace(/(ss|sh|ch|x)es$/, "$1")
+    .replace(/([^su])s$/, "$1");
+
+/**
+ * Links that names suggest where the schema has no foreign key: a column "customer_id" to
+ * "customers" and, for a table with no other link, "job_postings" to "job". Only for arranging.
+ */
+export function guessLinks(
+  tables: { id: string; name: string; columns: { name: string }[] }[],
+  edges: Link[],
+): Link[] {
+  const byName = new Map(tables.map((t) => [singular(words(t.name)), t.id]));
+  const linked = new Set(edges.flatMap((e) => [e.source, e.target]));
+  const guesses: Link[] = [];
+  const guess = (source: string, target: string | undefined) => {
+    if (!target || target === source) return false;
+    guesses.push({ source, target });
+    linked.add(source).add(target);
+    return true;
+  };
+  for (const t of tables) {
+    for (const column of t.columns) {
+      const parts = words(column.name);
+      if (parts.length < 2 || parts.pop() !== "id") continue;
+      // "billing_address_id" also matches "addresses".
+      while (parts.length > 0 && !guess(t.id, byName.get(singular(parts)))) parts.shift();
+    }
+  }
+  for (const t of tables) {
+    const parts = words(t.name);
+    while (!linked.has(t.id) && parts.length > 1) {
+      parts.pop();
+      guess(t.id, byName.get(singular(parts)));
+    }
+  }
+  return guesses;
 }
 
 /** Handle id for a column (or the table header) on one side of a card. */
