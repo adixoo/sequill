@@ -224,19 +224,6 @@ export default function QueryConsole({
             <Kbd className="ml-1 bg-transparent text-current max-lg:hidden">Ctrl S</Kbd>
           )}
         </Button>
-        {result && result.columns.length > 0 && !result.error && (
-          <div className="ml-auto">
-            <ExportMenu
-              name="query_result"
-              sources={[
-                {
-                  label: `${formatCount(result.rows.length)} result rows`,
-                  load: async () => result,
-                },
-              ]}
-            />
-          </div>
-        )}
       </div>
 
       <div
@@ -309,14 +296,24 @@ export default function QueryConsole({
               result && <ResultView key={`${activeResult}-${result.sql}`} result={result} />
             )}
             {result && (
-              <p
-                className="q-num border-t-2 border-hairline bg-surface px-3 py-1.5 text-xs text-ink-muted"
-                aria-live="polite"
-              >
-                {result.error
-                  ? "Stopped at this statement; earlier statements were applied."
-                  : `${formatCount(result.rows.length)} rows${result.truncated ? ` (first ${formatCount(QUERY_RESULT_ROW_LIMIT)})` : ""} · ${formatDuration(result.durationMs)}`}
-              </p>
+              <footer className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-hairline bg-surface px-3 py-1">
+                <p className="q-num text-xs text-ink-muted" aria-live="polite">
+                  {result.error
+                    ? "Stopped at this statement; earlier statements were applied."
+                    : `${formatCount(result.rows.length)} rows${result.truncated ? ` (first ${formatCount(QUERY_RESULT_ROW_LIMIT)})` : ""} · ${formatDuration(result.durationMs)}`}
+                </p>
+                {result.columns.length > 0 && !result.error && (
+                  <ExportMenu
+                    name="query_result"
+                    sources={[
+                      {
+                        label: `${formatCount(result.rows.length)} result rows`,
+                        load: async () => result,
+                      },
+                    ]}
+                  />
+                )}
+              </footer>
             )}
           </>
         )}
