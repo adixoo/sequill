@@ -11,7 +11,7 @@
     "start": "serve out -l 3001",
     "analyze": "next analyze",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p src/sw",
+    "typecheck": "next typegen && tsc --noEmit && tsc --noEmit -p src/sw",
     "test": "bun test src scripts",
     "test:e2e": "playwright test",
     "icons": "bun scripts/generate-icons.ts"

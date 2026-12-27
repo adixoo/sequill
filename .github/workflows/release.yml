@@ -11,8 +11,7 @@ name: Release
 
 on:
   push:
-    # monorepo-update releases until it is merged; drop it then.
-    branches: [master, monorepo-update]
+    branches: [master]
   # Retries a release whose build failed (the desktop draft release is reused).
   workflow_dispatch:
 
