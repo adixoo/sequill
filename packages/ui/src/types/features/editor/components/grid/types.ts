@@ -1,11 +1,9 @@
-import type { CellValue, ForeignKey } from "@sequill/ui/types/lib/sqlite/types.ts";
+import type { CellValue, ColumnKeys } from "@sequill/ui/types/lib/sqlite/types.ts";
 
-export interface GridColumn {
+export interface GridColumn extends ColumnKeys {
   name: string;
   /** Declared type ("" when none). */
   type: string;
-  pk?: boolean;
-  fk?: ForeignKey | null;
   /** False for generated columns and read-only results. */
   editable: boolean;
 }

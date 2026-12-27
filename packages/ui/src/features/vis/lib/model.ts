@@ -36,6 +36,7 @@ import type {
   Diagram,
   ColumnEditMode,
 } from "@sequill/ui/types/features/vis/lib/model.ts";
+import { columnKeys } from "@sequill/ui/utils/data/column-marks.ts";
 
 export const EMPTY_DRAFT: Draft = {
   tables: [],
@@ -127,6 +128,7 @@ function draftColumn(c: ColumnDef, key: string): DiagramColumn {
     fk: c.references?.table
       ? { table: c.references.table, column: c.references.column || null }
       : null,
+    unique: c.unique,
     draft: true,
   };
 }
@@ -185,9 +187,12 @@ export function buildDiagram(
       .filter((c) => c.hidden !== 1)
       .map((c) => {
         const change = changes[c.name];
+        const { unique, uniqueWith, indexed } = columnKeys(rel, c.name);
         if (change?.kind === "change") {
           return {
             ...draftColumn(change.def, `o:${c.name}`),
+            uniqueWith,
+            indexed,
             draft: false,
             change: "edited",
             originalName: c.name,
@@ -200,7 +205,16 @@ export function buildDiagram(
           type: c.type,
           pk: c.pk > 0,
           notNull: c.notNull || c.pk > 0,
-          fk: fk ? { table: fk.table, column: fk.to } : null,
+          fk: fk
+            ? {
+                table: fk.table,
+                column: fk.to,
+                with: rel.foreignKeys.filter((k) => k.id === fk.id && k !== fk).map((k) => k.from),
+              }
+            : null,
+          unique,
+          uniqueWith,
+          indexed,
           draft: false,
           originalName: c.name,
           ...(change?.kind === "drop" && { change: "dropped" as const }),
@@ -229,6 +243,12 @@ export function buildDiagram(
       columns: t.columns.map((c, i) => draftColumn(c, `n:${i}`)),
       draftId: t.id,
     });
+  }
+
+  // Composite primary keys, by the names and columns the design ends up with.
+  for (const t of tables) {
+    const keys = t.columns.filter((c) => c.pk && c.change !== "dropped");
+    for (const c of keys) c.pkWith = keys.filter((k) => k !== c).map((k) => k.name);
   }
 
   // References may use a table's current or its new name.

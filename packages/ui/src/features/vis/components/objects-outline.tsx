@@ -12,7 +12,20 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@sequill/ui/components/atoms/dropdown-menu.tsx";
-import { ChevronDown, Plus, RotateCcw, Trash, Undo } from "@sequill/ui/components/atoms/icons.tsx";
+import {
+  Braces,
+  ChevronDown,
+  Eye,
+  FunctionFx,
+  Hash,
+  ListBullet,
+  Plus,
+  RotateCcw,
+  SquareTerminal,
+  Trash,
+  Undo,
+  Zap,
+} from "@sequill/ui/components/atoms/icons.tsx";
 import { Input } from "@sequill/ui/components/atoms/input.tsx";
 import { Label } from "@sequill/ui/components/atoms/label.tsx";
 import {
@@ -56,6 +69,21 @@ function entries(editor: SchemaEditor): Entry[] {
       .filter(([key, o]) => !storedKeys.has(key) && o !== null)
       .map(([key, o]): Entry => ({ key, object: o!, state: "new" })),
   ];
+}
+
+const KIND_ICONS: Record<ObjectKind, typeof Eye> = {
+  enum: ListBullet,
+  type: Braces,
+  sequence: Hash,
+  function: FunctionFx,
+  procedure: SquareTerminal,
+  view: Eye,
+  trigger: Zap,
+};
+
+function KindIcon({ kind }: { kind: string }) {
+  const Icon = KIND_ICONS[kind as ObjectKind];
+  return Icon ? <Icon className="size-3.5 shrink-0 text-ink-muted" /> : null;
 }
 
 const label = (kind: string, plural = false) => {
@@ -107,7 +135,7 @@ export function ObjectsOutline({ editor }: { editor: SchemaEditor }) {
             <DropdownMenuContent align="end">
               {(dialect?.objectKinds ?? []).map((kind) => (
                 <DropdownMenuItem key={kind} onSelect={() => add(kind)}>
-                  <Plus /> New {label(kind).toLowerCase()}
+                  <KindIcon kind={kind} /> New {label(kind).toLowerCase()}
                 </DropdownMenuItem>
               ))}
             </DropdownMenuContent>
@@ -134,6 +162,7 @@ export function ObjectsOutline({ editor }: { editor: SchemaEditor }) {
                   )}
                 />
               </span>
+              <KindIcon kind={kind} />
               <span className="truncate font-medium text-ink-soft">{label(kind, true)}</span>
               <span className="ml-auto font-mono text-xs text-ink-muted">{ofKind.length}</span>
             </button>

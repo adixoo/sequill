@@ -32,6 +32,7 @@ import { createPortal } from "react-dom";
 import { toast } from "@sequill/ui/components/atoms/toast.tsx";
 import { ConfirmSqlDialog } from "@sequill/ui/components/organisms/dialogs/simple-dialogs.tsx";
 import { Button } from "@sequill/ui/components/atoms/button.tsx";
+import { IconLegend } from "@sequill/ui/components/molecules/schema-icon.tsx";
 import { Sheet, SheetContent, SheetTitle } from "@sequill/ui/components/atoms/sheet.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@sequill/ui/components/atoms/tooltip.tsx";
 import { queryKeys } from "@sequill/ui/hooks/use-db.ts";
@@ -619,6 +620,7 @@ function DesignerCanvas({
                 </TooltipContent>
               </Tooltip>
             )}
+            <IconLegend />
           </Panel>
           {viewingOriginal && (
             <Panel

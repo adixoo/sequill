@@ -1,5 +1,7 @@
-import { KeyRound, Link, Minus } from "@sequill/ui/components/atoms/icons.tsx";
+import { Minus } from "@sequill/ui/components/atoms/icons.tsx";
+import { SchemaIcon } from "@sequill/ui/components/molecules/schema-icon.tsx";
 import type { DiagramTable, DiagramColumn } from "@sequill/ui/types/features/vis/lib/model.ts";
+import { columnMarks } from "@sequill/ui/utils/data/column-marks.ts";
 import { cn } from "@sequill/ui/utils/index.ts";
 
 /*
@@ -7,16 +9,20 @@ import { cn } from "@sequill/ui/utils/index.ts";
  * struck through. Color is the only visual cue besides the strike; screen readers get text.
  */
 
-/** The icon before a column name: deleted, primary key or foreign key. */
+/** The icon before a column name: deleted, or its most important key or index. */
 export function ColumnIcon({ column }: { column: DiagramColumn }) {
   if (column.change === "dropped") {
     return <Minus className="size-3 text-rose-ink" aria-label="Deleted when you save" />;
   }
-  if (column.pk) return <KeyRound className="size-3 text-butter-ink" aria-label="Primary key" />;
-  if (column.fk) {
-    return <Link className="size-3 text-sky-ink" aria-label={`References ${column.fk.table}`} />;
-  }
-  return null;
+  const [first] = columnMarks(column);
+  return first ? <SchemaIcon {...first} className="size-3" /> : null;
+}
+
+/** A column's other keys and indexes, after its name so the names stay lined up. */
+export function MoreColumnIcons({ column }: { column: DiagramColumn }) {
+  return columnMarks(column)
+    .slice(1)
+    .map((m) => <SchemaIcon key={m.mark} {...m} className="size-3" />);
 }
 
 /** A column's name in the color of its pending change. */

@@ -6,9 +6,18 @@ import {
   ROWID_ALIAS,
 } from "@sequill/ui/constants/index.ts";
 import type { ColumnLayout } from "@sequill/ui/types/store/workspace.ts";
-import type { CellValue, QueryResult, Row } from "@sequill/ui/types/lib/sqlite/types.ts";
+import type {
+  CellValue,
+  ColumnKeys,
+  QueryResult,
+  Row,
+} from "@sequill/ui/types/lib/sqlite/types.ts";
+import { columnMarks } from "./column-marks";
 import { typeAffinity, valueToText } from "./format";
 import type { LaidOutColumn } from "@sequill/ui/types/utils/data/grid.ts";
+
+/** A key or index icon in the column header, with its gap. */
+const MARK_WIDTH = 18;
 
 export function defaultWidth(declaredType: string): number {
   switch (typeAffinity(declaredType)) {
@@ -47,7 +56,7 @@ export function alignRows(
 
 /** Applies saved order, visibility, pinning and widths to the current columns. */
 export function layoutColumns(
-  columns: { name: string; type: string }[],
+  columns: (ColumnKeys & { name: string; type: string })[],
   layout: ColumnLayout,
 ): LaidOutColumn[] {
   const byName = new Map(columns.map((c, index) => [c.name, { ...c, index }]));
@@ -65,7 +74,9 @@ export function layoutColumns(
   let left = 0;
   return sorted.map((name) => {
     const col = byName.get(name)!;
-    const width = clampWidth(layout.widths[name] ?? defaultWidth(col.type));
+    const width = clampWidth(
+      layout.widths[name] ?? defaultWidth(col.type) + columnMarks(col).length * MARK_WIDTH,
+    );
     const item = { name, index: col.index, width, pinned: pinned.has(name), left };
     if (item.pinned) left += width;
     return item;

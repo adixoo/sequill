@@ -42,10 +42,13 @@ import {
   FolderAddIcon,
   FolderOpenIcon,
   FullScreenIcon,
+  FunctionIcon,
   GridViewIcon,
+  HelpCircleIcon,
   HistoryIcon,
   Image01Icon,
   Key01Icon,
+  KeyGeneratorFobIcon,
   Layout2RowIcon,
   Layout3ColumnIcon,
   Layout3RowIcon,
@@ -161,8 +164,11 @@ export const Filter = icon(FilterIcon, "Filter");
 export const Folder = icon(Folder01Icon, "Folder");
 export const FolderPlus = icon(FolderAddIcon, "FolderPlus");
 export const FolderOpen = icon(FolderOpenIcon, "FolderOpen");
+export const FunctionFx = icon(FunctionIcon, "FunctionFx");
+export const HelpCircle = icon(HelpCircleIcon, "HelpCircle");
 export const History = icon(HistoryIcon, "History");
 export const Image = icon(Image01Icon, "Image");
+export const KeyRing = icon(KeyGeneratorFobIcon, "KeyRing");
 export const KeyRound = icon(Key01Icon, "KeyRound");
 export const LayoutGrid = icon(GridViewIcon, "LayoutGrid");
 export const Lightbulb = icon(BulbIcon, "Lightbulb");

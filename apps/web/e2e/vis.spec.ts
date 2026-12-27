@@ -43,6 +43,23 @@ test("draws a database's tables and foreign keys", async ({ page }) => {
   await expect(page.locator(".react-flow__node")).toHaveCount(5);
   await expect(edges(page)).toHaveCount(3);
   await expect(node(page, "t:order_totals")).toContainText("view");
+  // Each key and index of a column has its own icon.
+  const customerId = node(page, "t:orders")
+    .getByRole("listitem")
+    .filter({ hasText: "customer_id" });
+  await expect(customerId.getByRole("img", { name: "Foreign key to customers" })).toBeVisible();
+  await expect(customerId.getByRole("img", { name: "Indexed" })).toBeVisible();
+  await expect(
+    node(page, "t:order_items").getByRole("img", {
+      name: "Primary key together with product_id",
+    }),
+  ).toBeVisible();
+  // The legend says what each icon means; a click on the canvas closes it.
+  await page.getByRole("button", { name: "What the icons mean" }).click();
+  const legend = page.getByRole("dialog", { name: "What the icons mean" });
+  await expect(legend.getByRole("listitem")).toHaveCount(7);
+  await page.locator(".react-flow__pane").click({ position: { x: 600, y: 20 } });
+  await expect(legend).toBeHidden();
 
   // The outline on the left lists every table with its columns and types.
   const outline = page.getByRole("navigation", { name: "Tables and columns" });

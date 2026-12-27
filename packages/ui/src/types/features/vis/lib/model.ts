@@ -1,5 +1,5 @@
 import type { ColumnDef } from "@sequill/ui/types/lib/sqlite/ddl.ts";
-import type { ExtraObject } from "@sequill/ui/types/lib/sqlite/types.ts";
+import type { ColumnKeys, ExtraObject } from "@sequill/ui/types/lib/sqlite/types.ts";
 
 export interface DraftTable {
   id: string;
@@ -44,14 +44,14 @@ export interface Draft {
 
 export type DiagramTableKind = "table" | "view" | "virtual" | "draft";
 
-export interface DiagramColumn {
+export interface DiagramColumn extends ColumnKeys {
   /** Name as it will be after saving. */
   name: string;
   type: string;
   pk: boolean;
   notNull: boolean;
   /** Referenced table and column, when this column is a foreign key. */
-  fk: { table: string; column: string | null } | null;
+  fk: { table: string; column: string | null; with?: string[] } | null;
   /** Not in the database yet. */
   draft: boolean;
   /** Pending change to an existing column. */

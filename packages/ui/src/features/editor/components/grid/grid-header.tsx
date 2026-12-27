@@ -4,8 +4,6 @@ import {
   ChevronDown,
   EyeOff,
   Filter,
-  KeyRound,
-  Link,
   Pencil,
   Pin,
   PinOff,
@@ -19,6 +17,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@sequill/ui/components/atoms/dropdown-menu.tsx";
+import { ColumnMarks } from "@sequill/ui/components/molecules/schema-icon.tsx";
 import { Button } from "@sequill/ui/components/atoms/button.tsx";
 import { ROW_NUMBER_WIDTH } from "@sequill/ui/constants/index.ts";
 import { FOCUS_OUTLINE, ROW_ACTION_REVEAL } from "@sequill/ui/constants/classes.ts";
@@ -126,15 +125,7 @@ export function GridHeaderCell({
           FOCUS_OUTLINE,
         )}
       >
-        {info.pk && (
-          <KeyRound className="size-3 shrink-0 text-butter-ink" aria-label="Primary key" />
-        )}
-        {info.fk && (
-          <Link
-            className="size-3 shrink-0 text-sky-ink"
-            aria-label={`References ${info.fk.table}`}
-          />
-        )}
+        <ColumnMarks keys={info} className="size-3" />
         <span className="min-w-[3ch] truncate text-(length:--text-cell) font-semibold text-ink">
           {col.name}
         </span>

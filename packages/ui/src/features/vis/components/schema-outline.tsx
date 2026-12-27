@@ -42,7 +42,13 @@ import type { DiagramTable, DiagramColumn } from "@sequill/ui/types/features/vis
 import { ROW_ACTION_REVEAL } from "@sequill/ui/constants/classes.ts";
 import { useSortableRows } from "@sequill/ui/hooks/use-sortable-rows.ts";
 import { cn } from "@sequill/ui/utils/index.ts";
-import { ColumnIcon, ColumnName, tableChangeClass, tableChangeLabel } from "./change-marks";
+import {
+  ColumnIcon,
+  ColumnName,
+  MoreColumnIcons,
+  tableChangeClass,
+  tableChangeLabel,
+} from "./change-marks";
 import { ColorDot } from "./color-picker";
 import { ColumnEditPopover, ColumnType, isEditableTable } from "./column-editor";
 import type { SchemaEditor } from "@sequill/ui/types/features/vis/components/column-editor.ts";
@@ -353,6 +359,7 @@ function ColumnRow({ column, editable }: { column: DiagramColumn; editable?: boo
         <ColumnIcon column={column} />
       </span>
       <ColumnName column={column} />
+      <MoreColumnIcons column={column} />
       <ColumnType column={column} editable={editable} />
     </>
   );

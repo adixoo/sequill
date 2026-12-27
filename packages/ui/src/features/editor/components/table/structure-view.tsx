@@ -1,12 +1,7 @@
-import {
-  KeyRound,
-  Link,
-  ListPlus,
-  Pencil,
-  Plus,
-  Trash,
-} from "@sequill/ui/components/atoms/icons.tsx";
+import { ListPlus, Pencil, Plus, Trash } from "@sequill/ui/components/atoms/icons.tsx";
 import type { ReactNode } from "react";
+import { ColumnMarks, SchemaIcon } from "@sequill/ui/components/molecules/schema-icon.tsx";
+import { columnKeys } from "@sequill/ui/utils/data/column-marks.ts";
 import { CodeBlock } from "@sequill/ui/components/molecules/pastel/code-block.tsx";
 import { Button } from "@sequill/ui/components/atoms/button.tsx";
 import { buildDrop, buildDropColumn } from "@sequill/ui/lib/sqlite/ddl.ts";
@@ -126,12 +121,7 @@ export function StructureView({ relation, schema }: { relation: RelationInfo; sc
                     <tr key={c.name}>
                       <td className={`${td} font-medium text-ink`}>
                         <span className="flex items-center gap-1.5">
-                          {c.pk > 0 && (
-                            <KeyRound
-                              className="size-3.5 text-butter-ink"
-                              aria-label="Primary key"
-                            />
-                          )}
+                          <ColumnMarks keys={columnKeys(relation, c.name)} />
                           {c.name}
                         </span>
                       </td>
@@ -152,7 +142,7 @@ export function StructureView({ relation, schema }: { relation: RelationInfo; sc
                           {c.hidden >= 2 && <span className="q-table-head">generated</span>}
                           {fk && (
                             <span className="flex items-center gap-1 text-xs text-sky-ink">
-                              <Link className="size-3" /> {fk.table}
+                              <SchemaIcon mark="fk" className="size-3" /> {fk.table}
                               {fk.to ? `.${fk.to}` : ""}
                               {fk.onDelete !== "NO ACTION" && (
                                 <span className="text-ink-muted">
@@ -241,6 +231,17 @@ export function StructureView({ relation, schema }: { relation: RelationInfo; sc
               <ul className="flex flex-col divide-y divide-hairline rounded-sm bg-surface ring-2 ring-hairline ring-inset">
                 {relation.indexes.map((ix) => (
                   <li key={ix.name} className="flex flex-wrap items-center gap-2 px-3 py-2 text-sm">
+                    <SchemaIcon
+                      mark={
+                        ix.origin === "pk"
+                          ? ix.columns.length > 1
+                            ? "compositePk"
+                            : "pk"
+                          : ix.unique
+                            ? "unique"
+                            : "index"
+                      }
+                    />
                     <span className="font-medium text-ink">{ix.name}</span>
                     <span className="font-mono text-xs text-ink-soft">
                       ({ix.columns.join(", ")})
@@ -282,6 +283,7 @@ export function StructureView({ relation, schema }: { relation: RelationInfo; sc
               {triggers.map((t) => (
                 <li key={t.name} className="flex flex-col gap-2">
                   <div className="flex items-center gap-2">
+                    <SchemaIcon mark="trigger" />
                     <span className="text-sm font-medium text-ink">{t.name}</span>
                     <Button
                       variant="ghost"

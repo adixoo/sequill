@@ -18,6 +18,7 @@ import {
 import { useState, type ReactNode } from "react";
 import { Button } from "@sequill/ui/components/atoms/button.tsx";
 import { DropdownMenuItem } from "@sequill/ui/components/atoms/dropdown-menu.tsx";
+import { SchemaIcon } from "@sequill/ui/components/molecules/schema-icon.tsx";
 import { DialectIcon } from "@sequill/ui/components/molecules/dialect-icon.tsx";
 import { useDatabases, useTableCount } from "@sequill/ui/hooks/use-db.ts";
 import { useDbActions } from "@sequill/ui/hooks/use-db-actions.ts";
@@ -179,7 +180,7 @@ function ObjectItem({ object, icon }: { object: SchemaObject; icon: ReactNode })
           FOCUS_OUTLINE,
         )}
       >
-        <span className="text-ink-muted">{icon}</span>
+        {icon}
         <span className="truncate">{object.name}</span>
         <span className="ml-auto truncate font-mono text-[0.6875rem] text-ink-muted">
           {object.table}
@@ -350,7 +351,17 @@ export function Sidebar({ dbId, schema, onNavigate, className }: SidebarProps) {
                 icon={<ListTree className="size-3.5" />}
               >
                 {schema.indexes.map((o) => (
-                  <ObjectItem key={o.name} object={o} icon={<ListTree className="size-3.5" />} />
+                  <ObjectItem
+                    key={o.name}
+                    object={o}
+                    icon={
+                      /^\s*CREATE\s+UNIQUE\b/i.test(o.sql ?? "") ? (
+                        <SchemaIcon mark="unique" label="Unique index" />
+                      ) : (
+                        <SchemaIcon mark="index" label="Index" />
+                      )
+                    }
+                  />
                 ))}
               </Group>
             )}
@@ -361,7 +372,11 @@ export function Sidebar({ dbId, schema, onNavigate, className }: SidebarProps) {
                 icon={<Zap className="size-3.5" />}
               >
                 {schema.triggers.map((o) => (
-                  <ObjectItem key={o.name} object={o} icon={<Zap className="size-3.5" />} />
+                  <ObjectItem
+                    key={o.name}
+                    object={o}
+                    icon={<SchemaIcon mark="trigger" label="Trigger" />}
+                  />
                 ))}
               </Group>
             )}

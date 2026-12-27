@@ -1,11 +1,7 @@
-import {
-  Braces,
-  CornerDownRight,
-  Download,
-  KeyRound,
-  Trash,
-} from "@sequill/ui/components/atoms/icons.tsx";
+import { Braces, CornerDownRight, Download, Trash } from "@sequill/ui/components/atoms/icons.tsx";
 import { useEffect, useMemo, useState } from "react";
+import { ColumnMarks } from "@sequill/ui/components/molecules/schema-icon.tsx";
+import { columnKeys } from "@sequill/ui/utils/data/column-marks.ts";
 import { Button } from "@sequill/ui/components/atoms/button.tsx";
 import { Label } from "@sequill/ui/components/atoms/label.tsx";
 import {
@@ -242,12 +238,7 @@ function InspectorForm({
                 {/* Label on the left, aligned with the first line of the field. */}
                 <div className="flex min-w-0 flex-col gap-1 sm:pt-1.5">
                   <div className="flex min-w-0 items-center gap-1.5">
-                    {c.pk > 0 && (
-                      <KeyRound
-                        className="size-3.5 shrink-0 text-butter-ink"
-                        aria-label="Primary key"
-                      />
-                    )}
+                    <ColumnMarks keys={columnKeys(relation, c.name)} />
                     <Label htmlFor={id} className="min-w-0 font-semibold break-all text-ink">
                       {c.name}
                     </Label>

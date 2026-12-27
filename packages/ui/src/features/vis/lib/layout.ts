@@ -1,5 +1,7 @@
 /** Automatic left-to-right layout for the schema diagram (dagre). */
 import type { Side, Point } from "@sequill/ui/types/features/vis/lib/layout.ts";
+import type { ColumnKeys } from "@sequill/ui/types/lib/sqlite/types.ts";
+import { columnMarks } from "@sequill/ui/utils/data/column-marks.ts";
 import dagre from "@dagrejs/dagre";
 
 /** A card's narrowest width; cards grow to fit long names and types, up to TABLE_MAX_WIDTH. */
@@ -18,6 +20,8 @@ const TITLE_CHAR = 7.7;
 const TYPE_CHAR = 6.6;
 /** Row padding, key icon, the gaps around the name and room to breathe before the type. */
 const ROW_CHROME = 62;
+/** A key or index icon after the name, with its gap. */
+const MARK = 20;
 /** Header padding, table icon, gaps and the column count. */
 const HEADER_CHROME = 80;
 const KIND_BADGE = 56;
@@ -29,11 +33,16 @@ const KIND_BADGE = 56;
 export function tableWidth(table: {
   name: string;
   kind: string;
-  columns: { name: string; type: string }[];
+  columns: (ColumnKeys & { name: string; type: string })[];
 }): number {
   const row = Math.max(
     0,
-    ...table.columns.map((c) => c.name.length * NAME_CHAR + (c.type || "any").length * TYPE_CHAR),
+    ...table.columns.map(
+      (c) =>
+        c.name.length * NAME_CHAR +
+        (c.type || "any").length * TYPE_CHAR +
+        Math.max(0, columnMarks(c).length - 1) * MARK,
+    ),
   );
   const badge = table.kind === "view" || table.kind === "virtual" ? KIND_BADGE : 0;
   const header = table.name.length * TITLE_CHAR + HEADER_CHROME + badge;

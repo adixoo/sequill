@@ -6,6 +6,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@sequill/ui/components/atoms/input-group.tsx";
+import { IconLegend } from "@sequill/ui/components/molecules/schema-icon.tsx";
 import { ScrollStrip } from "@sequill/ui/components/atoms/scroll-strip.tsx";
 import { ToggleGroup, ToggleGroupItem } from "@sequill/ui/components/atoms/toggle-group.tsx";
 import { useRowCount, useRunStatements, useTableRows } from "@sequill/ui/hooks/use-db.ts";
@@ -46,6 +47,7 @@ import { Pagination } from "./pagination";
 import { RowInspector } from "./row-inspector";
 import type { InspectorTarget } from "@sequill/ui/types/features/editor/components/table/row-inspector.ts";
 import { StructureView } from "./structure-view";
+import { columnKeys } from "@sequill/ui/utils/data/column-marks.ts";
 
 const EMPTY_SELECTION: ReadonlySet<number> = new Set();
 let inspectorSeq = 0;
@@ -147,8 +149,7 @@ export function TableView({ dbId, tabId, relation, schema, view }: TableViewProp
       columns.map((c) => ({
         name: c.name,
         type: c.type,
-        pk: c.pk > 0,
-        fk: relation.foreignKeys.find((k) => k.from === c.name) ?? null,
+        ...columnKeys(relation, c.name),
         editable: relation.editable && isWritableColumn(c),
       })),
     [columns, relation],
@@ -258,6 +259,7 @@ export function TableView({ dbId, tabId, relation, schema, view }: TableViewProp
             Structure
           </ToggleGroupItem>
         </ToggleGroup>
+        <IconLegend />
 
         {view.mode === "data" && (
           <>

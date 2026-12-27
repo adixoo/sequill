@@ -11,7 +11,13 @@ import {
 } from "@sequill/ui/features/vis/lib/layout.ts";
 import { TABLE_HANDLE } from "@sequill/ui/features/vis/lib/model.ts";
 import { cn } from "@sequill/ui/utils/index.ts";
-import { ColumnIcon, ColumnName, tableChangeClass, tableChangeLabel } from "./change-marks";
+import {
+  ColumnIcon,
+  ColumnName,
+  MoreColumnIcons,
+  tableChangeClass,
+  tableChangeLabel,
+} from "./change-marks";
 import { ColumnEditPopover, ColumnType, isEditableTable } from "./column-editor";
 import type { TableNodeType } from "@sequill/ui/types/features/vis/components/table-node.ts";
 
@@ -120,6 +126,7 @@ export const TableNode = memo(function TableNode({ id, data, selected }: NodePro
               <ColumnIcon column={c} />
             </span>
             <ColumnName column={c} className={cn((c.pk || c.fk) && "font-medium")} />
+            <MoreColumnIcons column={c} />
             {editable ? (
               <ColumnEditPopover
                 table={table}

@@ -89,6 +89,27 @@ export interface IndexInfo {
   sql: string | null;
 }
 
+/** The keys and indexes a column belongs to. */
+export interface ColumnKeys {
+  pk?: boolean;
+  /** The other columns of a composite primary key. */
+  pkWith?: string[];
+  /**
+   * Set when the column is a foreign key; `table` is the table it points to, `with` the other
+   * columns of a composite one.
+   */
+  fk?: { table: string; with?: string[] } | null;
+  /** Its own values can't repeat. */
+  unique?: boolean;
+  /** Its values can't repeat together with those of these columns. */
+  uniqueWith?: string[];
+  /** Part of an index that doesn't make it unique by itself. */
+  indexed?: boolean;
+}
+
+/** The parts of a schema that have their own icon. */
+export type SchemaMark = "pk" | "compositePk" | "fk" | "unique" | "index" | "trigger";
+
 export type RelationKind = "table" | "view" | "virtual";
 
 export interface RelationInfo {
