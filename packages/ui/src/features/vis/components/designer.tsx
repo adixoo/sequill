@@ -15,6 +15,7 @@ import {
   type Edge,
   type NodeChange,
 } from "@xyflow/react";
+import { DismissableLayer } from "radix-ui/internal";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Eye,
@@ -374,6 +375,10 @@ function DesignerCanvas({
     setSelection(null);
   };
 
+  // The canvas stops mousedown to pan, which Radix takes as "ignore this click"; as a surface,
+  // clicking it closes open popovers.
+  const canvasRef = DismissableLayer.useDismissableLayerSurface();
+
   /**
    * Checks the design on the structure copy once more, then asks before it touches the
    * database: the person sees what will change and where, and nothing is written until
@@ -491,6 +496,7 @@ function DesignerCanvas({
       </Sheet>
       <div className="relative min-w-0 flex-1">
         <ReactFlow
+          ref={canvasRef}
           className="pn-flow"
           nodes={nodes}
           edges={edges}

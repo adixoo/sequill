@@ -146,8 +146,9 @@ test("tables keep their own colors: presets, custom, and through apply", async (
     .getByRole("radiogroup", { name: "Color for customers" })
     .getByRole("radio", { name: "Mint" })
     .click();
-  // The popover stays open after a pick; the trigger closes it.
-  await outline.getByRole("button", { name: /^Color for customers/ }).click();
+  // The popover stays open after a pick; a click on the empty canvas closes it.
+  await page.locator(".react-flow__pane").click({ position: { x: 5, y: 300 } });
+  await expect(page.getByRole("radiogroup", { name: "Color for customers" })).toHaveCount(0);
   await expect(outline.getByRole("button", { name: "Color for customers: Mint" })).toBeVisible();
   await expect(header("t:customers")).toHaveCSS("box-shadow", /inset/);
 
