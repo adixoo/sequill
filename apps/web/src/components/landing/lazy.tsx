@@ -2,6 +2,8 @@
 
 import dynamic from "next/dynamic";
 import { APP_TAGLINE } from "@/lib/constants";
+import { cn } from "@/lib/utils";
+import type { FigureName } from "./figure-drawing";
 
 /*
  * Landing-page extras that nothing on first paint needs, loaded after hydration
@@ -32,6 +34,22 @@ export const Note = dynamic(
   () => import("@sequill/ui/components/molecules/pastel/annotation.tsx").then((m) => m.Note),
   { ssr: false },
 );
+
+const FigureDrawing = dynamic(() => import("./figure-drawing").then((m) => m.FigureDrawing), {
+  ssr: false,
+});
+
+/**
+ * An isometric line figure in its tile's own colours, for decoration. The box
+ * holds its 5:4 shape until the drawing loads; size and place it with `className`.
+ */
+export function Figure({ name, className }: { name: FigureName; className?: string }) {
+  return (
+    <div aria-hidden className={cn("ln-figure", className)}>
+      <FigureDrawing name={name} />
+    </div>
+  );
+}
 
 const MARQUEE_BAND = "ln-band py-6 lg:py-10";
 const MARQUEE_LINE = <span className="ln-display pr-[0.6em]">{APP_TAGLINE}.</span>;

@@ -52,14 +52,15 @@
     overflow: hidden;
     border-radius: var(--ln-radius);
     padding: var(--ln-pad);
-    background: var(--surface);
+    --tone: var(--surface);
+    background: var(--tone);
     color: var(--ink);
   }
   .ln-tile[data-tone="raised"] {
-    background: var(--raised);
+    --tone: var(--raised);
   }
   .ln-tile[data-tone="inverse"] {
-    background: var(--ink);
+    --tone: var(--ink);
     color: var(--canvas);
   }
   .ln-tile[data-tone="mint"],
@@ -67,7 +68,6 @@
   .ln-tile[data-tone="peach"],
   .ln-tile[data-tone="butter"],
   .ln-tile[data-tone="rose"] {
-    background: var(--tone);
     color: var(--on-accent);
   }
   .ln-tile[data-tone="mint"] {
@@ -94,6 +94,20 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
+  }
+
+  /*
+   * Hairline figures: plates take the tile's fill, lines are steps of its text
+   * colour. Set here on the box because the library's own rules are unlayered.
+   */
+  .ln-figure {
+    aspect-ratio: 5 / 4;
+    --hairline-plate: var(--tone, var(--canvas));
+    --hairline-hi: currentColor;
+    --hairline-edge: color-mix(in srgb, currentColor 80%, var(--hairline-plate));
+    --hairline-mid: color-mix(in srgb, currentColor 50%, var(--hairline-plate));
+    --hairline-lo: color-mix(in srgb, currentColor 25%, var(--hairline-plate));
+    --hairline-stroke: 1.25;
   }
 
   /*

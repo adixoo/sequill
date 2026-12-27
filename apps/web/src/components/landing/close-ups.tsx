@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { Figure } from "./lazy";
 import { LoopVideo } from "./loop-video";
 import { Shot, Tile, type TileTone } from "./tile";
 
@@ -79,6 +80,10 @@ export function CloseUps() {
             The editor and the schema designer open the same databases. Switch between them from
             either header.
           </p>
+          <Figure
+            name="exploded"
+            className="absolute inset-y-0 -right-16 h-full max-[1399px]:hidden"
+          />
         </Tile>
 
         <PictureTile

@@ -103,6 +103,11 @@ test("the command-line section copies each install and run command", async ({ pa
   expect(prompt).toContain("sequill-cli guide");
 });
 
+test("the line figures draw and stay hidden from screen readers", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".ln-figure[aria-hidden] > [data-hairline] > svg")).toHaveCount(10);
+});
+
 test("the orders board opens one row at a time", async ({ page }) => {
   await page.goto("/");
   const board = page.getByRole("list", { name: "Orders in the sample shop" });

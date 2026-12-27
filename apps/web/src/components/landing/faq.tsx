@@ -1,3 +1,5 @@
+import { Figure } from "./lazy";
+
 export const QUESTIONS: [string, string][] = [
   [
     "Where are my databases kept?",
@@ -53,12 +55,12 @@ export function Faq() {
       aria-labelledby="questions-title"
       className="ln-board ln-faq scroll-mt-2 items-start"
     >
-      <h2
-        id="questions-title"
-        className="ln-heading col-span-2 px-(--ln-pad) pt-(--ln-pad) pb-4 lg:sticky lg:top-24 lg:col-span-4 lg:pb-0"
-      >
-        Questions
-      </h2>
+      <div className="col-span-2 px-(--ln-pad) pt-(--ln-pad) pb-4 lg:sticky lg:top-24 lg:col-span-4 lg:pb-0">
+        <h2 id="questions-title" className="ln-heading">
+          Questions
+        </h2>
+        <Figure name="query" className="mt-6 max-lg:hidden" />
+      </div>
       <div className="col-span-2 flex flex-col gap-(--ln-gap) lg:col-span-8">
         {QUESTIONS.map(([question, answer], i) => (
           <details

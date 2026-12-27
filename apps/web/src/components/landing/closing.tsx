@@ -14,6 +14,7 @@ import {
   WEB_REPO_URL,
 } from "@/lib/constants";
 import { WORDMARK_HEIGHTS, WORDMARK_TONES } from "@/lib/logo";
+import { Figure } from "./lazy";
 import { ExternalLink, Shot, Tile } from "./tile";
 
 /** The close: the action tile between two cropped flanks. */
@@ -33,8 +34,9 @@ export function Closing() {
       </Tile>
       <Tile
         tone="mint"
-        className="col-span-2 flex min-h-[300px] flex-col justify-center gap-5 max-lg:order-first lg:col-span-8 lg:h-[360px] lg:p-10"
+        className="col-span-2 flex min-h-[300px] flex-col justify-center gap-5 max-lg:order-first min-[1400px]:pr-70 lg:col-span-8 lg:h-[360px] lg:p-10"
       >
+        <Figure name="drawer" className="absolute inset-y-6 -right-8 max-[1399px]:hidden" />
         <h2 id="closing-title" className="ln-heading">
           Open a database now
         </h2>

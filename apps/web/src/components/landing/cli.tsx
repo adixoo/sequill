@@ -4,6 +4,7 @@ import { Icon } from "@/components/ui/icon";
 import { CLI_REPO } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { CopyCommand } from "./copy-command";
+import { Figure } from "./lazy";
 import { ExternalLink, Tile } from "./tile";
 
 /** One numbered step of the install-and-run guide. */
@@ -66,14 +67,20 @@ export function Cli() {
               Also in your terminal
             </h2>
           </div>
-          <div className="flex flex-col gap-6">
-            <p className="ln-statement max-w-[40ch] font-normal">
-              One command runs the editor as a web page on your computer, and gives your AI agent
-              JSON commands for the same databases as the desktop app.
-            </p>
-            <p>
-              <CliRepoLink />
-            </p>
+          <div className="flex flex-col gap-x-8 gap-y-2 lg:flex-row lg:items-end lg:justify-between">
+            <div className="flex flex-col gap-6">
+              <p className="ln-statement max-w-[40ch] font-normal">
+                One command runs the editor as a web page on your computer, and gives your AI agent
+                JSON commands for the same databases as the desktop app.
+              </p>
+              <p>
+                <CliRepoLink />
+              </p>
+            </div>
+            <Figure
+              name="terminal"
+              className="w-full max-lg:mx-auto max-lg:max-w-96 lg:-my-6 lg:-mr-6 lg:w-[42%] lg:shrink-0"
+            />
           </div>
         </Tile>
         <Tile
@@ -81,6 +88,7 @@ export function Cli() {
           className="col-span-2 flex flex-col justify-end gap-4 lg:col-span-4"
           data-reveal
         >
+          <Figure name="format" className="mx-auto mb-auto w-3/4 max-lg:max-w-72" />
           <h3 className="ln-heading">Made for agents</h3>
           <p className="max-w-[40ch]">
             Every command prints one JSON value, and your open web page refreshes within a second of

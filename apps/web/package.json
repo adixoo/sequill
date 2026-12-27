@@ -19,6 +19,7 @@
   "dependencies": {
     "@hugeicons/core-free-icons": "catalog:",
     "@hugeicons/react": "catalog:",
+    "@lucasmarkes/hairline": "0.5.1",
     "@sequill/ui": "workspace:*",
     "@sqlite.org/sqlite-wasm": "^3.54.1-build1",
     "@tanstack/react-query": "catalog:",

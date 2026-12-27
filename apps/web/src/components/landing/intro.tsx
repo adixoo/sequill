@@ -1,4 +1,5 @@
 import { FileInspector } from "./file-inspector";
+import { Figure } from "./lazy";
 import { Shot, Tile } from "./tile";
 
 /** The privacy claim as a slogan board, then how it works beside the live file reader. */
@@ -11,6 +12,10 @@ export function Intro() {
           className="col-span-2 flex min-h-[46svh] items-end lg:col-span-8 lg:row-span-2 lg:min-h-0"
           data-reveal
         >
+          <Figure
+            name="vault"
+            className="absolute top-0 right-0 h-3/5 lg:top-(--ln-pad) lg:h-[72%]"
+          />
           <h2 id="your-file-title" className="ln-display uppercase">
             Nothing
             <br />

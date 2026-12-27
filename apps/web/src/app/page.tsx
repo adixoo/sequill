@@ -9,7 +9,7 @@ import { DesktopApp } from "@/components/landing/desktop-app";
 import { Faq, QUESTIONS } from "@/components/landing/faq";
 import { Hero } from "@/components/landing/hero";
 import { Intro } from "@/components/landing/intro";
-import { Marquee, ScrollReveal, SmoothScroll, WarmEditor } from "@/components/landing/lazy";
+import { Figure, Marquee, ScrollReveal, SmoothScroll, WarmEditor } from "@/components/landing/lazy";
 import { OrdersBoard } from "@/components/landing/orders-board";
 import { Tile } from "@/components/landing/tile";
 import type { Metadata } from "next";
@@ -37,6 +37,7 @@ export default function Home() {
               <h2 id="editor-title" className="ln-heading">
                 The editor
               </h2>
+              <Figure name="loupe" className="absolute inset-y-0 right-0 h-full max-xl:hidden" />
             </Tile>
             <Tile className="col-span-2 flex flex-col gap-4 lg:col-span-7" data-reveal>
               <p className="ln-statement max-w-[40ch]">
