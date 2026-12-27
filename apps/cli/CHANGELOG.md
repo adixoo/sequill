@@ -1,5 +1,12 @@
 # @sequill/cli
 
+## 1.1.3
+
+### Patch Changes
+
+- 1066511: Schema designer: an enum's values can also be reordered by touch, and rows make room as you drag.
+- 330d06b: Schema designer: saving a new table under the name a renamed table gave up no longer mixes up the two tables' colors.
+
 ## 1.1.2
 
 ### Patch Changes

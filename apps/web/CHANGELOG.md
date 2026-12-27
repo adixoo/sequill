@@ -1,5 +1,12 @@
 # sqlite-browser-editor
 
+## 0.5.3
+
+### Patch Changes
+
+- 4982bc2: Home page: line drawings that move with your pointer now sit beside the text of the main sections.
+- 330d06b: Schema designer: saving a new table under the name a renamed table gave up no longer mixes up the two tables' colors.
+
 ## 0.5.2
 
 ### Patch Changes
