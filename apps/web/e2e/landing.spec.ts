@@ -51,7 +51,7 @@ test("the first screen links to both products", async ({ page }) => {
     "href",
     "/vis",
   );
-  await expect(nav.getByRole("link", { name: "Desktop app and CLI" })).toHaveAttribute(
+  await expect(nav.getByRole("link", { name: "Download app" })).toHaveAttribute(
     "href",
     "/download",
   );
