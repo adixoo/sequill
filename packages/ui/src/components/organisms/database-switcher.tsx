@@ -2,7 +2,6 @@ import { storedAtCapitalized } from "@sequill/ui/lib/app-config.ts";
 import {
   ChevronsUpDown,
   Download,
-  FileCode,
   FileUp,
   FolderOpen,
   Pencil,
@@ -19,10 +18,15 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@sequill/ui/components/atoms/dropdown-menu.tsx";
 import { useDbActions } from "@sequill/ui/hooks/use-db-actions.ts";
 import { useDatabases } from "@sequill/ui/hooks/use-db.ts";
+import { useIsMobile } from "@sequill/ui/hooks/use-mobile.ts";
+import type { DbInfo } from "@sequill/ui/types/lib/sqlite/types.ts";
 import type { DatabaseScope } from "@sequill/ui/types/hooks/use-db.ts";
 import { DialectIcon } from "@sequill/ui/components/molecules/dialect-icon.tsx";
 import { formatBytes } from "@sequill/ui/utils/data/format.ts";
@@ -68,6 +72,40 @@ export function DatabaseSwitcher({
   const current = dbs.data?.find((d) => d.id === dbId);
   const switchTo = onSwitch ?? setDb;
   const label = current?.name ?? "No database";
+  const row = (d: DbInfo) => (
+    <DropdownMenuRadioItem key={d.id} value={d.id} title={d.path ?? undefined}>
+      <DialectIcon dialect={d.dialect ?? "sqlite"} className="size-(--icon)" />
+      <span className="truncate">{d.name}</span>
+      {hasDraft?.(d.id) && (
+        <span className="q-table-head shrink-0 text-peach-ink" title="Has an unsaved schema design">
+          draft
+        </span>
+      )}
+      {d.dialect ? (
+        <span className="q-table-head ml-auto text-ink-muted">{d.dialect}</span>
+      ) : (
+        <span className="ml-auto font-mono text-[0.6875rem] text-ink-muted">
+          {formatBytes(d.sizeBytes)}
+        </span>
+      )}
+    </DropdownMenuRadioItem>
+  );
+  // A submenu doesn't fit beside the menu on a phone, so there the downloads are in the menu itself.
+  const isMobile = useIsMobile();
+  const downloads = current && (
+    <>
+      <DropdownMenuItem onSelect={() => void actions.download(current)}>
+        {isMobile && <Download />}
+        {isMobile ? "Download file" : "SQLite file"}
+        <span className="ml-auto font-mono text-[0.6875rem] text-ink-muted">.sqlite</span>
+      </DropdownMenuItem>
+      <DropdownMenuItem onSelect={() => void actions.downloadDump(current)}>
+        {isMobile && <Download />}
+        {isMobile ? "Download SQL dump" : "SQL dump"}
+        <span className="ml-auto font-mono text-[0.6875rem] text-ink-muted">.sql</span>
+      </DropdownMenuItem>
+    </>
+  );
 
   return (
     <DropdownMenu>
@@ -96,28 +134,13 @@ export function DatabaseSwitcher({
         align="start"
         className="w-(--radix-dropdown-menu-trigger-width) min-w-64"
       >
-        <DropdownMenuLabel className="q-label text-ink-muted">
-          {storedAtCapitalized()}
-        </DropdownMenuLabel>
         {/* Radio items mark the open database with a check, not only a colour. */}
-        <DropdownMenuRadioGroup value={current?.id ?? ""} onValueChange={switchTo}>
-          {databases?.map((d) => (
-            <DropdownMenuRadioItem key={d.id} value={d.id} title={d.path ?? undefined}>
-              <DialectIcon dialect="sqlite" className="size-(--icon)" />
-              <span className="truncate">{d.name}</span>
-              {hasDraft?.(d.id) && (
-                <span
-                  className="q-table-head shrink-0 text-peach-ink"
-                  title="Has an unsaved schema design"
-                >
-                  draft
-                </span>
-              )}
-              <span className="ml-auto font-mono text-[0.6875rem] text-ink-muted">
-                {formatBytes(d.sizeBytes)}
-              </span>
-            </DropdownMenuRadioItem>
-          ))}
+        <DropdownMenuRadioGroup
+          aria-label={storedAtCapitalized()}
+          value={current?.id ?? ""}
+          onValueChange={switchTo}
+        >
+          {databases?.map(row)}
         </DropdownMenuRadioGroup>
         {databases?.length === 0 && (
           <p className="px-2 py-1.5 text-sm text-ink-muted">Nothing saved yet</p>
@@ -129,28 +152,9 @@ export function DatabaseSwitcher({
               Designs of other databases
             </DropdownMenuLabel>
             <DropdownMenuRadioGroup value={current?.id ?? ""} onValueChange={switchTo}>
-              {designs.map((d) => (
-                <DropdownMenuRadioItem key={d.id} value={d.id}>
-                  <DialectIcon dialect={d.dialect ?? ""} className="size-(--icon)" />
-                  <span className="truncate">{d.name}</span>
-                  {hasDraft?.(d.id) && (
-                    <span
-                      className="q-table-head shrink-0 text-peach-ink"
-                      title="Has an unsaved schema design"
-                    >
-                      draft
-                    </span>
-                  )}
-                  <span className="q-table-head ml-auto text-ink-muted">{d.dialect}</span>
-                </DropdownMenuRadioItem>
-              ))}
+              {designs.map(row)}
             </DropdownMenuRadioGroup>
           </>
-        )}
-        {onImportSchema && (
-          <DropdownMenuItem onSelect={onImportSchema}>
-            <FileUp /> Import a schema…
-          </DropdownMenuItem>
         )}
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={onNewDatabase ?? (() => openDialog({ kind: "newDatabase" }))}>
@@ -159,31 +163,27 @@ export function DatabaseSwitcher({
         <DropdownMenuItem onSelect={() => void actions.pickFile()}>
           <FolderOpen /> Open a file…
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => void actions.createSample()}>
-          <Sparkles /> Create sample database
-        </DropdownMenuItem>
+        {onImportSchema && (
+          <DropdownMenuItem onSelect={onImportSchema}>
+            <FileUp /> Import a schema…
+          </DropdownMenuItem>
+        )}
+        {/* For a first look; later it is in the command palette. */}
+        {databases?.length === 0 && (
+          <DropdownMenuItem onSelect={() => void actions.createSample()}>
+            <Sparkles /> Create sample database
+          </DropdownMenuItem>
+        )}
         {current && (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuLabel className="q-label text-ink-muted">{current.name}</DropdownMenuLabel>
             {current.path && (
               <p
-                className="truncate px-2 pb-1.5 font-mono text-[0.6875rem] text-ink-muted"
+                className="truncate px-2 py-1.5 font-mono text-[0.6875rem] text-ink-muted"
                 title={current.path}
               >
                 Changes save to {current.path}
               </p>
-            )}
-            {/* A design is kept as a SQLite file inside Sequill; its real SQL comes from Export. */}
-            {!current.dialect && (
-              <>
-                <DropdownMenuItem onSelect={() => void actions.download(current)}>
-                  <Download /> Download .sqlite
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => void actions.downloadDump(current)}>
-                  <FileCode /> Download SQL dump
-                </DropdownMenuItem>
-              </>
             )}
             <DropdownMenuItem
               onSelect={() =>
@@ -192,6 +192,16 @@ export function DatabaseSwitcher({
             >
               <Pencil /> Rename
             </DropdownMenuItem>
+            {/* A design is kept as a SQLite file inside Sequill; its real SQL comes from Export. */}
+            {!current.dialect && isMobile && downloads}
+            {!current.dialect && !isMobile && (
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>
+                  <Download /> Download
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent className="w-44">{downloads}</DropdownMenuSubContent>
+              </DropdownMenuSub>
+            )}
             <DropdownMenuItem
               variant="destructive"
               onSelect={() => openDialog({ kind: "deleteDatabase", db: current })}
