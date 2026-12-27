@@ -4,8 +4,7 @@ import {
   inheritingCrateName,
   readWorkspaceVersion,
   setLockVersions,
-  setPackageVersion,
-  setWorkspaceVersion,
+  setVersion,
 } from "./cargo-version";
 
 const CARGO_TOML = `[workspace]
@@ -57,36 +56,36 @@ version.workspace = true
 edition.workspace = true
 `;
 
-describe("setWorkspaceVersion", () => {
+describe("setVersion in [workspace.package]", () => {
   test("changes only [workspace.package]'s version", () => {
-    const next = setWorkspaceVersion(CARGO_TOML, "0.3.0");
+    const next = setVersion(CARGO_TOML, "workspace.package", "0.3.0");
     expect(readWorkspaceVersion(next)).toBe("0.3.0");
     expect(next).toContain('serde = { version = "1"');
     expect(next).toBe(CARGO_TOML.replace('version = "0.2.2"', 'version = "0.3.0"'));
   });
 
   test("keeps pre-release versions from Changesets' pre mode", () => {
-    expect(readWorkspaceVersion(setWorkspaceVersion(CARGO_TOML, "1.0.0-beta.1"))).toBe(
+    expect(readWorkspaceVersion(setVersion(CARGO_TOML, "workspace.package", "1.0.0-beta.1"))).toBe(
       "1.0.0-beta.1",
     );
   });
 
   test("rejects a manifest without a workspace version", () => {
     const noVersion = CARGO_TOML.replace('version = "0.2.2"\n', "");
-    expect(() => setWorkspaceVersion(noVersion, "0.3.0")).toThrow("no version");
+    expect(() => setVersion(noVersion, "workspace.package", "0.3.0")).toThrow("no version");
     expect(() => readWorkspaceVersion('[package]\nversion = "1.0.0"\n')).toThrow("no version");
   });
 });
 
-describe("setPackageVersion", () => {
+describe("setVersion in [package]", () => {
   test("changes only the [package] version", () => {
-    const next = setPackageVersion(CLI_TOML, "1.1.0");
+    const next = setVersion(CLI_TOML, "package", "1.1.0");
     expect(next).toBe(CLI_TOML.replace('version = "1.0.3"', 'version = "1.1.0"'));
     expect(next).toContain('clap = { version = "4"');
   });
 
   test("rejects a manifest whose version is inherited", () => {
-    expect(() => setPackageVersion(CORE_TOML, "1.1.0")).toThrow("no version");
+    expect(() => setVersion(CORE_TOML, "package", "1.1.0")).toThrow("no version");
   });
 });
 

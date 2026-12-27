@@ -7,12 +7,7 @@
  *      bun scripts/sync-cargo-version.ts --check  (exits 1 if they differ; used in CI)
  */
 import { join } from "node:path";
-import {
-  inheritingCrateName,
-  setLockVersions,
-  setPackageVersion,
-  setWorkspaceVersion,
-} from "./cargo-version";
+import { inheritingCrateName, setLockVersions, setVersion } from "./cargo-version";
 
 const root = join(import.meta.dir, "..");
 const check = process.argv.includes("--check");
@@ -42,8 +37,8 @@ for (const path of ["Cargo.toml", CLI_MANIFEST, "Cargo.lock"]) files.set(path, a
 const edit = (path: string, update: (text: string) => string) =>
   files.set(path, update(files.get(path)!));
 
-edit("Cargo.toml", (t) => setWorkspaceVersion(t, desktop));
-edit(CLI_MANIFEST, (t) => setPackageVersion(t, cli));
+edit("Cargo.toml", (t) => setVersion(t, "workspace.package", desktop));
+edit(CLI_MANIFEST, (t) => setVersion(t, "package", cli));
 edit("Cargo.lock", (t) => setLockVersions(t, inheriting, desktop));
 edit("Cargo.lock", (t) => setLockVersions(t, ["sequill-cli"], cli));
 

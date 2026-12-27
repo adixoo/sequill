@@ -30,22 +30,12 @@ export function readWorkspaceVersion(cargoToml: string): string {
   return lines[index].match(/"([^"]*)"/)![1];
 }
 
-/** Cargo.toml with `[workspace.package]`'s version set to `version`. */
-export function setWorkspaceVersion(cargoToml: string, version: string): string {
+/** Cargo.toml with `[table]`'s version set: "workspace.package", or "package" for a crate with its own. */
+export function setVersion(cargoToml: string, table: string, version: string): string {
   assertSemver(version);
   const lines = cargoToml.split("\n");
-  const index = versionLine(lines, "workspace.package");
-  if (index === -1) throw new Error("Cargo.toml has no version in [workspace.package]");
-  lines[index] = lines[index].replace(VERSION_LINE, `$1${version}$2`);
-  return lines.join("\n");
-}
-
-/** Cargo.toml with the `[package]` version set to `version`, for a crate with its own version. */
-export function setPackageVersion(cargoToml: string, version: string): string {
-  assertSemver(version);
-  const lines = cargoToml.split("\n");
-  const index = versionLine(lines, "package");
-  if (index === -1) throw new Error("Cargo.toml has no version in [package]");
+  const index = versionLine(lines, table);
+  if (index === -1) throw new Error(`Cargo.toml has no version in [${table}]`);
   lines[index] = lines[index].replace(VERSION_LINE, `$1${version}$2`);
   return lines.join("\n");
 }
