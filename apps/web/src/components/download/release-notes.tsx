@@ -1,8 +1,6 @@
-import { Tile } from "@/components/landing/tile";
+import { ExternalLink, Tile } from "@/components/landing/tile";
 import { DESKTOP_REPO } from "@/lib/constants";
 import type { DesktopRelease } from "@/lib/releases";
-
-const LINK = "font-semibold underline underline-offset-4";
 
 /** The release's own notes, with the links to it, every release and the source. */
 export function ReleaseNotes({ release, date }: { release: DesktopRelease; date: string }) {
@@ -36,15 +34,9 @@ export function ReleaseNotes({ release, date }: { release: DesktopRelease; date:
           ))
         )}
         <p className="flex flex-wrap gap-x-6 gap-y-2">
-          <a href={release.url} rel="noreferrer" target="_blank" className={LINK}>
-            This release on GitHub
-          </a>
-          <a href={DESKTOP_REPO.allReleasesUrl} rel="noreferrer" target="_blank" className={LINK}>
-            Every release
-          </a>
-          <a href={DESKTOP_REPO.url} rel="noreferrer" target="_blank" className={LINK}>
-            Source code
-          </a>
+          <ExternalLink href={release.url}>This release on GitHub</ExternalLink>
+          <ExternalLink href={DESKTOP_REPO.releasesUrl}>Every release</ExternalLink>
+          <ExternalLink href={DESKTOP_REPO.url}>Source code</ExternalLink>
         </p>
       </Tile>
     </section>

@@ -1,5 +1,5 @@
 /**
- * Renders the SequillDB logo (src/lib/logo.ts) into every icon the app ships:
+ * Renders the SequillDB logo (the shared UI's utils/logo.ts) into every icon the app ships:
  * public/logo.svg, the web manifest PNGs, and the files Next.js links from
  * every page by convention: src/app/favicon.ico, icon.ico, apple-icon.png and
  * the share image opengraph-image.png (with its alt text). Run: bun run icons
@@ -7,7 +7,7 @@
  */
 import { join } from "node:path";
 import sharp from "sharp";
-import { LOGO_COLORS, logoSvg } from "../src/lib/logo";
+import { LOGO_COLORS, logoSvg } from "@sequill/ui/utils/logo.ts";
 import { encodeIco } from "../../../packages/ui/scripts/ico";
 import { OG_ALT, renderOgImage } from "./og-image";
 

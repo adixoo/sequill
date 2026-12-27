@@ -53,17 +53,17 @@ export function OrdersBoard() {
                 </span>
                 <span
                   className={cn(
-                    "pn-tnum ln-statement max-lg:hidden lg:col-span-2",
+                    "ln-statement tabular-nums max-lg:hidden lg:col-span-2",
                     !order.city && "text-ink-muted",
                     isOpen && "text-(--on-accent)",
                   )}
                 >
                   {order.city ?? "NULL"}
                 </span>
-                <span className="pn-tnum ln-statement max-lg:hidden lg:col-span-2">
+                <span className="ln-statement tabular-nums max-lg:hidden lg:col-span-2">
                   {order.orderedAt.slice(0, 10)}
                 </span>
-                <span className="pn-tnum ln-statement text-right max-lg:hidden lg:col-span-2">
+                <span className="ln-statement text-right tabular-nums max-lg:hidden lg:col-span-2">
                   {money.format(order.total)}
                 </span>
                 <span className="text-right max-lg:hidden">

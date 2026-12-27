@@ -8,32 +8,6 @@ import { cn } from "@/lib/utils";
 const COPIED_MS = 1800;
 
 /**
- * Copies text to the clipboard and says so for a moment. `copy` resolves to
- * false when the browser refuses (an insecure page, or permission denied).
- */
-function useCopy(): { copied: boolean; copy: (text: string) => Promise<boolean> } {
-  const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), COPIED_MS);
-    return () => clearTimeout(timer);
-  }, [copied]);
-
-  async function copy(text: string): Promise<boolean> {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
-  return { copied, copy };
-}
-
-/**
  * One shell command in a dark well, with a button that copies it. With
  * `prompt`, the text is a message for an AI agent: no shell sign, and its line
  * breaks kept.
@@ -47,13 +21,23 @@ export function CopyCommand({
   label: string;
   prompt?: boolean;
 }) {
-  const { copied, copy: copyText } = useCopy();
+  const [copied, setCopied] = useState(false);
   const textRef = useRef<HTMLSpanElement>(null);
 
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), COPIED_MS);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
   async function copy(): Promise<void> {
-    if (await copyText(command)) return;
-    // Clipboard refused: select the command for Ctrl/Cmd+C instead.
-    if (textRef.current) getSelection()?.selectAllChildren(textRef.current);
+    try {
+      await navigator.clipboard.writeText(command);
+      setCopied(true);
+    } catch {
+      // Clipboard refused (an insecure page, or permission denied): select the command instead.
+      if (textRef.current) getSelection()?.selectAllChildren(textRef.current);
+    }
   }
 
   return (

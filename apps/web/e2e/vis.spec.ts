@@ -138,14 +138,10 @@ test("reorders a table's columns by dragging and with the arrow keys", async ({ 
   const outline = page.getByRole("navigation", { name: "Tables and columns" });
   await outline.getByRole("button", { name: "Expand products" }).click();
   const columns = outline.getByRole("list", { name: "products columns" });
-  const names = async () =>
-    (await columns.getByRole("button", { name: /^Edit column/ }).all()).reduce<Promise<string[]>>(
-      async (list, b) => [
-        ...(await list),
-        /column (.+) of/.exec((await b.getAttribute("aria-label")) ?? "")![1],
-      ],
-      Promise.resolve([]),
-    );
+  const names = () =>
+    columns
+      .getByRole("button", { name: /^Edit column/ })
+      .evaluateAll((els) => els.map((el) => /column (.+) of/.exec(el.ariaLabel ?? "")![1]));
   const [first, second, third, ...rest] = await names();
   const handle = (name: string) =>
     columns.getByRole("button", { name: new RegExp(`^Move column ${name},`) });

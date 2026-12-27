@@ -202,7 +202,7 @@ export function CloseUps() {
           title="Every query timed"
           caption="Row count and time under each grid."
         >
-          <span className="pn-tnum text-[11cqw] leading-none whitespace-nowrap text-ink-soft">
+          <span className="text-[11cqw] leading-none whitespace-nowrap text-ink-soft tabular-nums">
             40 rows · 2 ms
           </span>
         </CloseUp>

@@ -73,7 +73,7 @@ function TableCard({ columns, draft, link }: Omit<Step, "clause" | "field">) {
               Unsaved
             </span>
           )}
-          <span className="pn-tnum">{columns.length}</span>
+          <span className="tabular-nums">{columns.length}</span>
         </span>
       </div>
       <ul className="py-1.5">

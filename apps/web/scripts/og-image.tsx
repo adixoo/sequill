@@ -5,14 +5,8 @@
  */
 import { ImageResponse } from "next/og";
 import { APP_NAME } from "../src/lib/constants";
-import {
-  LOGO_COLORS,
-  LOGO_RADIUS,
-  LOGO_SHAPES,
-  LOGO_SIZE,
-  WORDMARK_HEIGHTS,
-  WORDMARK_TONES,
-} from "../src/lib/logo";
+import { LOGO_COLORS, LOGO_RADIUS, LOGO_SIZE, logoShapes } from "@sequill/ui/utils/logo.ts";
+import { WORDMARK_HEIGHTS, WORDMARK_TONES } from "../src/lib/logo";
 
 /** The one line above the name, broken where it reads best; short so it holds at thumbnail size. */
 const LINES = ["SQLite, edited", "in your browser"];
@@ -89,7 +83,7 @@ export async function renderOgImage(): Promise<Uint8Array> {
             strokeOpacity={0.12}
             strokeWidth={8}
           />
-          {LOGO_SHAPES.map((shape) => (
+          {logoShapes().map((shape) => (
             <path key={shape.d} d={shape.d} fill={shape.fill} />
           ))}
         </svg>

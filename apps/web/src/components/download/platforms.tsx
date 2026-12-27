@@ -73,7 +73,7 @@ function PlatformRow({ os, files, flip }: { os: DesktopOs; files: ReleaseFile[];
                 </span>
               </span>
               <span className="flex shrink-0 items-center gap-3 font-semibold">
-                <span className="pn-tnum">{formatBytes(file.size)}</span>
+                <span className="tabular-nums">{formatBytes(file.size)}</span>
                 <Icon
                   icon={Download01Icon}
                   aria-hidden

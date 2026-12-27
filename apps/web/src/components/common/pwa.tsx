@@ -1,18 +1,12 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
+import { useMediaQuery } from "@sequill/ui/hooks/use-media-query.ts";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
-
-const STANDALONE = "(display-mode: standalone)";
-const subscribeStandalone = (onChange: () => void) => {
-  const query = window.matchMedia(STANDALONE);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-};
 
 /**
  * The browser's install prompt, when it offers one (Chromium browsers, before
@@ -22,11 +16,7 @@ const subscribeStandalone = (onChange: () => void) => {
 export function useInstallPrompt() {
   const [prompt, setPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [accepted, setAccepted] = useState(false);
-  const standalone = useSyncExternalStore(
-    subscribeStandalone,
-    () => window.matchMedia(STANDALONE).matches,
-    () => false,
-  );
+  const standalone = useMediaQuery("(display-mode: standalone)");
   useEffect(() => {
     const onPrompt = (e: Event) => {
       e.preventDefault();

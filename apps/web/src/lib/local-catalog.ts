@@ -14,23 +14,16 @@ export const SAVED_QUERY_PREFIX = "sbe:saved-query:";
 export const QUERY_FOLDER_PREFIX = "sbe:query-folder:";
 export const DESIGN_PREFIX = "sbe:design:";
 
-type Store = Pick<Storage, "length" | "key" | "getItem" | "setItem" | "removeItem">;
+// localStorage is only touched inside the methods: this module is also loaded on the server,
+// which prerenders the pages.
 
-/** Every key that starts with `prefix`, collected first so callers may change the store. */
-function keysWith(store: Store, prefix: string): string[] {
-  const keys: string[] = [];
-  for (let i = 0; i < store.length; i++) {
-    const key = store.key(i);
-    if (key?.startsWith(prefix)) keys.push(key);
-  }
-  return keys;
-}
+const keysWith = (prefix: string): string[] =>
+  Object.keys(localStorage).filter((key) => key.startsWith(prefix));
 
 /** The parsed JSON under `key`; null when absent or damaged (one bad entry hides nothing else). */
-function read(store: Store, key: string): unknown {
+function read(key: string): unknown {
   try {
-    const raw = store.getItem(key);
-    return raw === null ? null : JSON.parse(raw);
+    return JSON.parse(localStorage.getItem(key) ?? "null");
   } catch {
     return null;
   }
@@ -55,50 +48,45 @@ const isQueryFolder = (v: unknown): v is QueryFolder =>
  * Writes can fail (storage full or blocked) and then must throw: the UI only removes its own
  * copy of an old value after the backend accepted it, and shows the error otherwise.
  */
-export function localSavedQueries(store: Store): Backend["savedQueries"] {
-  return {
-    async list() {
-      return keysWith(store, SAVED_QUERY_PREFIX)
-        .map((key) => read(store, key))
-        .filter(isSavedQuery)
-        .sort((a, b) => b.updatedAt - a.updatedAt);
-    },
-    async upsert(query) {
-      store.setItem(SAVED_QUERY_PREFIX + query.id, JSON.stringify(query));
-    },
-    async remove(id) {
-      const key = SAVED_QUERY_PREFIX + id;
-      const had = store.getItem(key) !== null;
-      store.removeItem(key);
-      return had;
-    },
-  };
-}
+export const savedQueries: Backend["savedQueries"] = {
+  async list() {
+    return keysWith(SAVED_QUERY_PREFIX)
+      .map((key) => read(key))
+      .filter(isSavedQuery)
+      .sort((a, b) => b.updatedAt - a.updatedAt);
+  },
+  async upsert(query) {
+    localStorage.setItem(SAVED_QUERY_PREFIX + query.id, JSON.stringify(query));
+  },
+  async remove(id) {
+    const key = SAVED_QUERY_PREFIX + id;
+    const had = localStorage.getItem(key) !== null;
+    localStorage.removeItem(key);
+    return had;
+  },
+};
 
-export function localQueryFolders(store: Store): Backend["queryFolders"] {
-  const queries = localSavedQueries(store);
-  return {
-    async list() {
-      return keysWith(store, QUERY_FOLDER_PREFIX)
-        .map((key) => read(store, key))
-        .filter(isQueryFolder)
-        .sort((a, b) => a.position - b.position);
-    },
-    async upsert(folder) {
-      store.setItem(QUERY_FOLDER_PREFIX + folder.id, JSON.stringify(folder));
-    },
-    async remove(id) {
-      for (const query of await queries.list()) {
-        if (query.folderId === id)
-          await queries.upsert({ ...query, folderId: null, position: null });
-      }
-      const key = QUERY_FOLDER_PREFIX + id;
-      const had = store.getItem(key) !== null;
-      store.removeItem(key);
-      return had;
-    },
-  };
-}
+export const queryFolders: Backend["queryFolders"] = {
+  async list() {
+    return keysWith(QUERY_FOLDER_PREFIX)
+      .map((key) => read(key))
+      .filter(isQueryFolder)
+      .sort((a, b) => a.position - b.position);
+  },
+  async upsert(folder) {
+    localStorage.setItem(QUERY_FOLDER_PREFIX + folder.id, JSON.stringify(folder));
+  },
+  async remove(id) {
+    for (const query of await savedQueries.list()) {
+      if (query.folderId === id)
+        await savedQueries.upsert({ ...query, folderId: null, position: null });
+    }
+    const key = QUERY_FOLDER_PREFIX + id;
+    const had = localStorage.getItem(key) !== null;
+    localStorage.removeItem(key);
+    return had;
+  },
+};
 
 interface StoredEntry {
   draft: unknown;
@@ -108,33 +96,28 @@ interface StoredEntry {
 const isEntry = (v: unknown): v is StoredEntry =>
   typeof v === "object" && v !== null && typeof (v as StoredEntry).version === "number";
 
-export type LocalDesigns = Backend["designs"] & {
-  /** Drops the design of a database that was deleted. */
-  discard(key: string): void;
+const entry = (key: string): StoredEntry | null => {
+  const value = read(DESIGN_PREFIX + key);
+  return isEntry(value) ? value : null;
 };
 
-export function localDesigns(store: Store): LocalDesigns {
-  const entry = (key: string): StoredEntry | null => {
-    const value = read(store, DESIGN_PREFIX + key);
-    return isEntry(value) ? value : null;
-  };
-  return {
-    async list() {
-      return keysWith(store, DESIGN_PREFIX).flatMap((storageKey): StoredDesign[] => {
-        const key = storageKey.slice(DESIGN_PREFIX.length);
-        const stored = entry(key);
-        return stored ? [{ key, ...stored }] : [];
-      });
-    },
-    async save(key, draft, version) {
-      const current = entry(key)?.version ?? 0;
-      // Someone saved first (another window): nothing is written, the caller reloads.
-      if (version !== current) return null;
-      store.setItem(DESIGN_PREFIX + key, JSON.stringify({ draft, version: current + 1 }));
-      return current + 1;
-    },
-    discard(key) {
-      store.removeItem(DESIGN_PREFIX + key);
-    },
-  };
-}
+export const designs = {
+  async list() {
+    return keysWith(DESIGN_PREFIX).flatMap((storageKey): StoredDesign[] => {
+      const key = storageKey.slice(DESIGN_PREFIX.length);
+      const stored = entry(key);
+      return stored ? [{ key, ...stored }] : [];
+    });
+  },
+  async save(key, draft, version) {
+    const current = entry(key)?.version ?? 0;
+    // Someone saved first (another window): nothing is written, the caller reloads.
+    if (version !== current) return null;
+    localStorage.setItem(DESIGN_PREFIX + key, JSON.stringify({ draft, version: current + 1 }));
+    return current + 1;
+  },
+  /** Drops the design of a database that was deleted. */
+  discard(key: string) {
+    localStorage.removeItem(DESIGN_PREFIX + key);
+  },
+} satisfies Backend["designs"] & { discard(key: string): void };

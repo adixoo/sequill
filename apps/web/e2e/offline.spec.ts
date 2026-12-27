@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { createSample, expectDatabaseOpen } from "./helpers";
 
 test("the editor loads and keeps its data with no network after the first visit", async ({
   page,
@@ -12,17 +13,10 @@ test("the editor loads and keeps its data with no network after the first visit"
   await page.reload();
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
 
-  await page.goto("/app");
-  await page
-    .getByRole("main")
-    .getByRole("button", { name: "Try the sample" })
-    .click({ timeout: 30_000 });
-  await expect(page.getByRole("heading", { name: /Pick a table/ })).toBeVisible();
+  await createSample(page);
 
   await context.setOffline(true);
   await page.reload();
-  await expect(page.getByRole("heading", { name: /Pick a table/ })).toBeVisible({
-    timeout: 30_000,
-  });
+  await expectDatabaseOpen(page);
   await expect(page.getByRole("navigation", { name: "Database" })).toContainText("customers");
 });

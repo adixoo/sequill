@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext } from "@playwright/test";
+import { expectDatabaseOpen } from "./helpers";
 
 const OLD = "https://sequill.adibitz.com";
 const NEW = "https://sequilldb.app";
@@ -53,9 +54,7 @@ test("the move button copies databases and settings to the new domain", async ({
   );
   await page.goto(`${OLD}/app`);
   await page.getByRole("main").getByRole("button", { name: "Try the sample" }).click();
-  await expect(page.getByRole("heading", { name: /Pick a table/ })).toBeVisible({
-    timeout: 30_000,
-  });
+  await expectDatabaseOpen(page);
 
   await page.goto(`${OLD}/`);
   const banner = page.locator("#domain-move-banner");
@@ -73,9 +72,7 @@ test("the move button copies databases and settings to the new domain", async ({
 
   // The database kept its id, so the editor reopens it as the last one used.
   await moved.getByRole("link", { name: "Open the editor" }).click();
-  await expect(moved.getByRole("heading", { name: /Pick a table/ })).toBeVisible({
-    timeout: 30_000,
-  });
+  await expectDatabaseOpen(moved);
 
   // Once moved, the old domain redirects even though its copy is still there.
   await page.goto(`${OLD}/vis`);

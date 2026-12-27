@@ -99,7 +99,6 @@ export const DESKTOP_REPO = {
   url: `${WEB_REPO_URL}/tree/master/apps/desktop`,
   tagPrefix: "desktop-v",
   releasesUrl: `${WEB_REPO_URL}/releases?q=desktop-v&expanded=true`,
-  allReleasesUrl: `${WEB_REPO_URL}/releases?q=desktop-v&expanded=true`,
   releasesApi: "https://api.github.com/repos/adixoo/sequill/releases?per_page=100",
 } as const;
 /** The command-line app and its one-line installers, shown on the landing page. Its releases are the repository's "latest" one. */
@@ -148,11 +147,6 @@ export const CATALOG_PATH = "/__catalog.sqlite3";
 export const DB_FILE_PREFIX = "/db-";
 export const DB_FILE_SUFFIX = ".sqlite3";
 
-/** Accepted extensions when opening a database file. */
-export const DB_FILE_ACCEPT = ".sqlite,.sqlite3,.db,.db3,.s3db,.sl3";
-
-/** Column alias for the rowid we select alongside table columns to identify rows. */
-export const ROWID_ALIAS = "__sbe_rowid";
 export const ROWID_CANDIDATES = ["rowid", "_rowid_", "oid"] as const;
 
 /** localStorage keys of the site itself; the editor's are in the shared UI's constants. */
@@ -164,6 +158,3 @@ export const STORAGE_KEYS = {
   /** Set on an old domain once its databases were moved to SITE_URL; it then redirects there. */
   movedToNewSite: "sbe:moved-to-new-site",
 } as const;
-
-/** Media query for users who asked the OS for less motion. */
-export const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";

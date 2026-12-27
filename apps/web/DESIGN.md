@@ -895,7 +895,7 @@ Each row is one design decision record. A new foundation value, component or rul
 
 **Versioning.** The system ships with the app and shares its version (`package.json`, Changesets); it has no version of its own, and tokens ship only as this repository's CSS. Renaming or removing a token, class or density value is breaking: it lands in one pull request that updates every reader (the search finds none left), with a row in the Decision log. A new token, class or variant is additive. A value change that keeps the contrast table passing is a fix.
 
-**Exceptions register.** Colour literals are allowed only in the token blocks (`globals.css`, `quill.css`), `src/app/layout.tsx` and `src/app/manifest.ts` (browsers need literals; they must match Canvas), `src/lib/logo.ts` and `src/components/common/logo.tsx` (the mark keeps its own colours in every theme and is drawn into image files), the schema designer's custom-colour default in `src/components/vis/color-picker.tsx`, and tests. Anything else needs a Decision log row.
+**Exceptions register.** Colour literals are allowed only in the token blocks (`globals.css`, `quill.css`), `src/app/layout.tsx` and `src/app/manifest.ts` (browsers need literals; they must match Canvas), `packages/ui/src/utils/logo.ts` and `src/components/common/logo.tsx` (the mark keeps its own colours in every theme and is drawn into image files), the schema designer's custom-colour default in `src/components/vis/color-picker.tsx`, and tests. Anything else needs a Decision log row.
 
 **Audit,** before each minor release:
 

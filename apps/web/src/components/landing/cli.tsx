@@ -4,7 +4,7 @@ import { Icon } from "@/components/ui/icon";
 import { CLI_REPO } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { CopyCommand } from "./copy-command";
-import { Tile } from "./tile";
+import { ExternalLink, Tile } from "./tile";
 
 /** One numbered step of the install-and-run guide. */
 function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
@@ -23,6 +23,25 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
       </div>
       {children}
     </Tile>
+  );
+}
+
+/** The button to the source and docs of sequill-cli. */
+export function CliRepoLink() {
+  return (
+    <a
+      href={CLI_REPO.url}
+      rel="noreferrer"
+      target="_blank"
+      className="ln-press group inline-flex h-12 items-center gap-3 rounded-(--ln-radius) bg-gray-950 px-6 font-semibold text-gray-100 hover:bg-gray-800"
+    >
+      See sequill-cli on GitHub
+      <Icon
+        icon={ArrowRight02Icon}
+        className="size-5 transition-transform duration-200 group-hover:translate-x-1"
+      />
+      <span className="sr-only"> (opens in a new tab)</span>
+    </a>
   );
 }
 
@@ -53,19 +72,7 @@ export function Cli() {
               JSON commands for the same databases as the desktop app.
             </p>
             <p>
-              <a
-                href={CLI_REPO.url}
-                rel="noreferrer"
-                target="_blank"
-                className="ln-press group inline-flex h-12 items-center gap-3 rounded-(--ln-radius) bg-gray-950 px-6 font-semibold text-gray-100 hover:bg-gray-800"
-              >
-                See sequill-cli on GitHub
-                <Icon
-                  icon={ArrowRight02Icon}
-                  className="size-5 transition-transform duration-200 group-hover:translate-x-1"
-                />
-                <span className="sr-only"> (opens in a new tab)</span>
-              </a>
+              <CliRepoLink />
             </p>
           </div>
         </Tile>
@@ -100,15 +107,10 @@ export function CliSteps({ className }: { className?: string }) {
         <CopyCommand command={CLI_REPO.installUnix} label="the macOS and Linux install command" />
         <p className="text-sm text-ink-soft">
           Or download it from the{" "}
-          <a
-            href={CLI_REPO.releasesUrl}
-            rel="noreferrer"
-            target="_blank"
-            className="font-semibold text-ink underline underline-offset-4"
-          >
+          <ExternalLink href={CLI_REPO.releasesUrl} className="text-ink">
             latest release
             <span className="sr-only"> (opens in a new tab)</span>
-          </a>
+          </ExternalLink>
           .
         </p>
       </Step>

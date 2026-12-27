@@ -23,7 +23,7 @@ export function Intro() {
           aria-label="Zero bytes of your database leave your device"
           role="img"
         >
-          <span aria-hidden className="ln-display pn-tnum whitespace-nowrap">
+          <span aria-hidden className="ln-display whitespace-nowrap tabular-nums">
             0 B
           </span>
         </Tile>

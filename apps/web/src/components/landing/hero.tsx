@@ -27,12 +27,13 @@ export const FACTS = [
   "No account needed",
   "Opens .sqlite and .db files",
 ];
+/** A light-to-dark run of grays for the fact tiles; the same in both themes. */
 const RUN_TILE = [
-  "bg-(--ln-run-1) text-(--on-accent)",
-  "bg-(--ln-run-2) text-(--on-accent)",
-  "bg-(--ln-run-3) text-(--gray-100)",
-  "bg-(--ln-run-4) text-(--gray-100)",
-  "bg-(--ln-run-5) text-(--gray-100)",
+  "bg-(--gray-300) text-(--on-accent)",
+  "bg-(--gray-400) text-(--on-accent)",
+  "bg-(--gray-500) text-(--gray-100)",
+  "bg-(--gray-600) text-(--gray-100)",
+  "bg-(--gray-700) text-(--gray-100)",
 ];
 
 /**

@@ -4,23 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState, type DragEvent } from "react";
 import { Mark, Note } from "./lazy";
-import { DB_FILE_ACCEPT } from "@/lib/constants";
+import { DB_FILE_ACCEPT } from "@sequill/ui/constants/index.ts";
 import { formatBytes, formatCount } from "@sequill/ui/utils/data/format.ts";
 import { handOffFile } from "@/lib/pending-file";
-import {
-  inspectSqliteFile,
-  type SchemaKind,
-  type SqliteFileReport,
-} from "@/lib/sqlite/file-header";
+import { readSqliteHeader, type SchemaKind } from "@/lib/sqlite/file-header";
 import { cn } from "@/lib/utils";
 import { SAMPLE_FILE } from "./sample-data";
 import { Tile } from "./tile";
-
-interface FileFacts {
-  name: string;
-  size: number;
-  report: SqliteFileReport;
-}
 
 type State =
   | { kind: "example" }
@@ -33,7 +23,6 @@ const KIND_LABEL: Record<SchemaKind, [string, string]> = {
   index: ["index", "indexes"],
   trigger: ["trigger", "triggers"],
 };
-const NAMES_SHOWN = 18;
 
 function countLabel(n: number, kind: SchemaKind): string {
   return `${formatCount(n)} ${KIND_LABEL[kind][n === 1 ? 0 : 1]}`;
@@ -53,7 +42,7 @@ export function FileInspector() {
   const read = async (file: File) => {
     setState({ kind: "opening", name: file.name });
     try {
-      await inspectSqliteFile(file);
+      await readSqliteHeader(file);
     } catch (error) {
       const message = error instanceof Error ? error.message : "The file couldn’t be read.";
       setState({ kind: "error", name: file.name, message });
@@ -133,18 +122,18 @@ function Result({ state }: { state: State }) {
       </p>
     );
   }
-  return <Facts file={SAMPLE_FILE} />;
+  return <Facts />;
 }
 
 /** The sample file's facts: counts, header facts and the table names. */
-function Facts({ file }: { file: FileFacts }) {
-  const { header, schema } = file.report;
-  const kinds = (Object.keys(KIND_LABEL) as SchemaKind[])
-    .map((kind) => [kind, schema.filter((e) => e.kind === kind).length] as const)
-    .filter(([, n]) => n > 0);
-  const tables = schema.filter((e) => e.kind === "table");
+function Facts() {
+  const { name, size, report } = SAMPLE_FILE;
+  const { header, schema } = report;
+  const counts = (Object.keys(KIND_LABEL) as SchemaKind[]).map((kind) =>
+    countLabel(schema.filter((e) => e.kind === kind).length, kind),
+  );
   const facts = [
-    ["Size", formatBytes(file.size)],
+    ["Size", formatBytes(size)],
     ["Pages", `${formatCount(header.pageCount)} × ${formatBytes(header.pageSize)}`],
     ["Journal", header.journal === "WAL" ? "Write-ahead log" : "Rollback"],
     ["Text", header.encoding],
@@ -156,34 +145,26 @@ function Facts({ file }: { file: FileFacts }) {
     <div className="flex flex-col gap-4">
       <p className="font-semibold break-all">
         <span className="font-normal text-ink-soft">For example: </span>
-        {file.name}
-        <span className="font-normal text-ink-soft">
-          {" "}
-          {kinds.length > 0
-            ? kinds.map(([kind, n]) => countLabel(n, kind)).join(", ")
-            : "no tables yet"}
-        </span>
+        {name}
+        <span className="font-normal text-ink-soft"> {counts.join(", ")}</span>
       </p>
       <dl className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3">
         {facts.map(([label, value]) => (
           <div key={label}>
             <dt className="text-ink-soft">{label}</dt>
-            <dd className="pn-tnum font-semibold">{value}</dd>
+            <dd className="font-semibold tabular-nums">{value}</dd>
           </div>
         ))}
       </dl>
-      {tables.length > 0 && (
-        <ul aria-label="Tables" className="flex flex-wrap gap-1.5">
-          {tables.slice(0, NAMES_SHOWN).map((t) => (
+      <ul aria-label="Tables" className="flex flex-wrap gap-1.5">
+        {schema
+          .filter((e) => e.kind === "table")
+          .map((t) => (
             <li key={t.name} className="rounded-xs bg-surface px-2 py-0.5 break-all">
               {t.name}
             </li>
           ))}
-          {tables.length > NAMES_SHOWN && (
-            <li className="px-2 py-0.5 text-ink-soft">and {tables.length - NAMES_SHOWN} more</li>
-          )}
-        </ul>
-      )}
+      </ul>
       <p className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <span className="text-ink-soft">
           The editor’s sample database. Choose a file to open yours.

@@ -131,7 +131,6 @@ export const SAMPLE_FILE: { name: string; size: number; report: SqliteFileReport
     header: {
       pageSize: 8192,
       pageCount: 9,
-      reservedBytes: 0,
       journal: "rollback",
       encoding: "UTF-8",
       freelistPages: 0,

@@ -1,8 +1,5 @@
-import { ArrowRight02Icon } from "@hugeicons/core-free-icons";
-import { AgentSetup, CliSteps } from "@/components/landing/cli";
+import { AgentSetup, CliRepoLink, CliSteps } from "@/components/landing/cli";
 import { Tile } from "@/components/landing/tile";
-import { Icon } from "@/components/ui/icon";
-import { CLI_REPO } from "@/lib/constants";
 
 /** The command-line app on the download page: what it is, then how to install and run it. */
 export function CliInstall() {
@@ -22,19 +19,7 @@ export function CliInstall() {
               sequill-cli runs the editor as a web page on your computer and gives your AI agent
               JSON commands, on the same databases as the desktop app.
             </p>
-            <a
-              href={CLI_REPO.url}
-              rel="noreferrer"
-              target="_blank"
-              className="ln-press group inline-flex h-12 items-center gap-3 rounded-(--ln-radius) bg-gray-950 px-6 font-semibold text-gray-100 hover:bg-gray-800"
-            >
-              See sequill-cli on GitHub
-              <Icon
-                icon={ArrowRight02Icon}
-                className="size-5 transition-transform duration-200 group-hover:translate-x-1"
-              />
-              <span className="sr-only"> (opens in a new tab)</span>
-            </a>
+            <CliRepoLink />
           </div>
         </Tile>
       </div>

@@ -19,13 +19,6 @@
     --ln-statement: clamp(22px, 1.9vw, 28px);
     --ln-text: 17px;
 
-    /* A light-to-dark run of grays for fact tiles; the same in both themes. */
-    --ln-run-1: var(--gray-300);
-    --ln-run-2: var(--gray-400);
-    --ln-run-3: var(--gray-500);
-    --ln-run-4: var(--gray-600);
-    --ln-run-5: var(--gray-700);
-
     font-size: var(--ln-text);
     line-height: 1.5;
   }
@@ -107,26 +100,24 @@
    * Headings are DM Sans 700 in capitals, tracked in -0.06em.
    * Line height holds the tallest letter and the deepest descender, so nothing is clipped.
    */
-  .ln-name {
-    text-transform: uppercase;
-    font-size: var(--ln-name);
-    font-weight: 700;
-    line-height: 1.08;
-    letter-spacing: -0.06em;
-  }
-  .ln-display {
-    text-transform: uppercase;
-    font-size: var(--ln-display);
-    font-weight: 700;
-    line-height: 0.86;
-    letter-spacing: -0.06em;
-  }
+  .ln-name,
+  .ln-display,
   .ln-heading {
     text-transform: uppercase;
-    font-size: var(--ln-heading);
     font-weight: 700;
-    line-height: 0.95;
     letter-spacing: -0.06em;
+  }
+  .ln-name {
+    font-size: var(--ln-name);
+    line-height: 1.08;
+  }
+  .ln-display {
+    font-size: var(--ln-display);
+    line-height: 0.86;
+  }
+  .ln-heading {
+    font-size: var(--ln-heading);
+    line-height: 0.95;
     text-wrap: balance;
   }
   .ln-statement {

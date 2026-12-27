@@ -9,7 +9,6 @@
   /* Raw gray ladder (dark system) */
   --gray-950: #0a0a0b;
   --gray-900: #111113;
-  --gray-850: #18181b;
   --gray-800: #212125;
   --gray-700: #2e2e33;
   --gray-600: #45454c;
@@ -34,14 +33,6 @@
   --seg-pad: 3px;
   --avatar: 32px;
   --toolbar-py: 8px;
-
-  --shadow-lift: 0 24px 60px #18181b1f;
-  --shadow-ring: 0 0 0 2px #18181b1f;
-}
-
-.dark {
-  --shadow-lift: 0 32px 80px #000000a6;
-  --shadow-ring: 0 0 0 2px #ededf01f;
 }
 
 @media (min-width: 768px) {
@@ -69,28 +60,4 @@
   --font-hand: var(--font-caveat), "Segoe Print", "Bradley Hand", cursive;
 
   --color-zebra: var(--zebra);
-
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
-
-  --shadow-lift: var(--shadow-lift);
-  --shadow-ring: var(--shadow-ring);
-}
-
-@layer components {
-  .pn-eyebrow {
-    font-size: var(--text-small);
-    line-height: 1.2;
-    font-weight: 500;
-  }
-  .pn-table-head {
-    font-size: var(--text-small);
-    line-height: 1.2;
-    font-weight: 500;
-    color: var(--ink-muted);
-  }
-  .pn-tnum {
-    font-variant-numeric: tabular-nums;
-  }
 }

@@ -2,7 +2,7 @@
  * Runs SQL against one open database. Storage-agnostic, so the worker (OPFS)
  * and the tests (in-memory) share it.
  */
-import type { Database, PreparedStatement, Sqlite3Static } from "@sqlite.org/sqlite-wasm";
+import type { Database, Sqlite3Static } from "@sqlite.org/sqlite-wasm";
 import { dumpDatabase } from "./dump";
 import { errorMessage } from "@sequill/ui/lib/sqlite/errors.ts";
 import { readSchema } from "./introspect";
@@ -38,40 +38,31 @@ export class SqliteSession {
     const started = performance.now();
     const stmt = this.db.prepare(sql);
     try {
-      return this.run(stmt, params, limit, started);
+      if (params.length > 0) stmt.bind(params);
+      // getColumnNames() throws for statements without result columns (DDL, plain DML).
+      const columns = stmt.columnCount > 0 ? stmt.getColumnNames() : [];
+      const readonly = stmt.pointer ? this.capi.sqlite3_stmt_readonly(stmt.pointer) !== 0 : true;
+      const rows: Row[] = [];
+      let truncated = false;
+      while (stmt.step()) {
+        if (rows.length >= limit) {
+          truncated = true;
+          break;
+        }
+        const row: Row = new Array(columns.length);
+        for (let i = 0; i < columns.length; i++) row[i] = stmt.get(i) as CellValue;
+        rows.push(row);
+      }
+      return {
+        columns,
+        rows,
+        changes: readonly ? 0 : this.db.changes(),
+        durationMs: performance.now() - started,
+        truncated,
+      };
     } finally {
       stmt.finalize();
     }
-  }
-
-  private run(
-    stmt: PreparedStatement,
-    params: CellValue[],
-    limit: number,
-    started: number,
-  ): QueryResult {
-    if (params.length > 0) stmt.bind(params);
-    // getColumnNames() throws for statements without result columns (DDL, plain DML).
-    const columns = stmt.columnCount > 0 ? stmt.getColumnNames() : [];
-    const readonly = stmt.pointer ? this.capi.sqlite3_stmt_readonly(stmt.pointer) !== 0 : true;
-    const rows: Row[] = [];
-    let truncated = false;
-    while (stmt.step()) {
-      if (rows.length >= limit) {
-        truncated = true;
-        break;
-      }
-      const row: Row = new Array(columns.length);
-      for (let i = 0; i < columns.length; i++) row[i] = stmt.get(i) as CellValue;
-      rows.push(row);
-    }
-    return {
-      columns,
-      rows,
-      changes: readonly ? 0 : this.db.changes(),
-      durationMs: performance.now() - started,
-      truncated,
-    };
   }
 
   /** SQLite's own check for whether text ends a complete statement. */
@@ -184,7 +175,7 @@ export class SqliteSession {
           AND name NOT IN (SELECT name FROM pragma_table_list WHERE schema = 'main' AND type = 'shadow')
         ORDER BY CASE type WHEN 'table' THEN 0 WHEN 'index' THEN 1 WHEN 'view' THEN 2 ELSE 3 END, rowid`,
     ).rows.map(([sql, type]) => ({ sql: String(sql), type }));
-    const copy = this.memoryCopy();
+    const copy = new SqliteSession(this.sqlite3, new this.sqlite3.oo1.DB(":memory:"));
     try {
       // A view can use one made after it (after a rebuild): retry until nothing more works.
       while (pending.length > 0) {
@@ -213,11 +204,6 @@ export class SqliteSession {
       throw error;
     }
     return copy;
-  }
-
-  /** An empty in-memory database on the same engine. */
-  memoryCopy(): SqliteSession {
-    return new SqliteSession(this.sqlite3, new this.sqlite3.oo1.DB(":memory:"));
   }
 
   private foreignKeyViolations(): number {
@@ -263,8 +249,6 @@ export class SqliteSession {
   }
 
   sizeBytes(): number {
-    const pages = Number(this.query("PRAGMA page_count").rows[0]?.[0] ?? 0);
-    const pageSize = Number(this.query("PRAGMA page_size").rows[0]?.[0] ?? 0);
-    return pages * pageSize;
+    return this.count("PRAGMA page_count", []) * this.count("PRAGMA page_size", []);
   }
 }

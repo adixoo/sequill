@@ -40,7 +40,7 @@ export default function NotFound() {
       >
         {/* Sized to fill its tile: three figures are about 1.7em wide. */}
         <Rise index={1}>
-          <p className="ln-name pn-tnum -mb-[0.06em] text-[44vw] leading-[0.8] lg:text-[min(31vw,66svh)]">
+          <p className="ln-name -mb-[0.06em] text-[44vw] leading-[0.8] tabular-nums lg:text-[min(31vw,66svh)]">
             404
           </p>
         </Rise>

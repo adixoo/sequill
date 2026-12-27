@@ -64,6 +64,18 @@ export function LinkTile({
   );
 }
 
+/** An underlined link to another site, opened in a new tab. */
+export function ExternalLink({ className, ...props }: ComponentPropsWithoutRef<"a">) {
+  return (
+    <a
+      rel="noreferrer"
+      target="_blank"
+      className={cn("font-semibold underline underline-offset-4", className)}
+      {...props}
+    />
+  );
+}
+
 interface ShotProps {
   /** File in public/landing, captured from the real app by scripts/capture-landing.ts. */
   src: PictureFile;

@@ -8,14 +8,19 @@ export async function openEditor(page: Page): Promise<void> {
   ).toBeVisible({ timeout: 30_000 });
 }
 
+/** Waits until a database is open in the editor. */
+export async function expectDatabaseOpen(page: Page): Promise<void> {
+  await expect(page.getByRole("heading", { name: /Pick a table/ })).toBeVisible({
+    timeout: 30_000,
+  });
+}
+
 export async function createSample(page: Page): Promise<void> {
   await openEditor(page);
   // The sidebar offers the sample too (shared UI), so aim at the start screen.
   await page.getByRole("main").getByRole("button", { name: "Try the sample" }).click();
   // Building the sample writes a few thousand rows; with every worker busy it can take a while.
-  await expect(page.getByRole("heading", { name: /Pick a table/ })).toBeVisible({
-    timeout: 30_000,
-  });
+  await expectDatabaseOpen(page);
 }
 
 export async function openTable(page: Page, name: string): Promise<void> {

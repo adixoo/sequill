@@ -91,7 +91,7 @@ export default async function DownloadPage() {
               tone="inverse"
               className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2"
             >
-              <p className="ln-heading pn-tnum">{release.version}</p>
+              <p className="ln-heading tabular-nums">{release.version}</p>
               <p>
                 Latest release, {date}.{" "}
                 <a href="#whats-new" className="font-semibold underline underline-offset-4">

@@ -1,6 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { join } from "node:path";
-import { cell, createSample, expectRowCount, openEditor, openTable } from "./helpers";
+import {
+  cell,
+  createSample,
+  expectDatabaseOpen,
+  expectRowCount,
+  openEditor,
+  openTable,
+} from "./helpers";
 
 test("landing page links to the editor, which boots behind a loader", async ({ page }) => {
   await page.goto("/");
@@ -30,9 +37,7 @@ test("edits a cell and the change survives a reload", async ({ page }) => {
   await expect(cell(page, 4, 3)).toHaveText("paid");
 
   await page.reload();
-  await expect(page.getByRole("heading", { name: /Pick a table/ })).toBeVisible({
-    timeout: 30_000,
-  });
+  await expectDatabaseOpen(page);
   await openTable(page, "orders");
   await expect(cell(page, 4, 3)).toHaveText("paid");
 });
@@ -42,20 +47,10 @@ test("sorts, searches and filters through SQLite", async ({ page }) => {
   await openTable(page, "orders");
   await expectRowCount(page, 150);
 
-  await page
-    .getByRole("columnheader", { name: /ordered_at/ })
-    .getByRole("button")
-    .first()
-    .click();
-  await page
-    .getByRole("columnheader", { name: /ordered_at/ })
-    .getByRole("button")
-    .first()
-    .click();
-  await expect(page.getByRole("columnheader", { name: /ordered_at/ })).toHaveAttribute(
-    "aria-sort",
-    "descending",
-  );
+  const orderedAt = page.getByRole("columnheader", { name: /ordered_at/ });
+  await orderedAt.getByRole("button").first().click();
+  await orderedAt.getByRole("button").first().click();
+  await expect(orderedAt).toHaveAttribute("aria-sort", "descending");
   await expect(cell(page, 1, 2)).toHaveText("2024-10-18 16:09:00");
 
   await page.getByRole("searchbox", { name: "Search orders" }).fill("gift");
@@ -90,6 +85,47 @@ test("adds a row from the inspector and deletes it", async ({ page }) => {
   await expect(page.getByRole("alertdialog")).toContainText("DELETE FROM");
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await expectRowCount(page, 0);
+});
+
+test("the row editor saves NULL, defaults, JSON and a duplicated row's bytes", async ({ page }) => {
+  await createSample(page);
+  const runSql = async (sql: string) => {
+    await page.getByRole("button", { name: "New query" }).first().click();
+    await page.locator(".cm-content").click();
+    await page.keyboard.insertText(sql);
+    await page.keyboard.press("Control+Enter");
+  };
+  await runSql(
+    `CREATE TABLE things (id INTEGER PRIMARY KEY, name TEXT, kind TEXT DEFAULT 'plain', doc TEXT, photo BLOB);
+     INSERT INTO things (name, kind, doc, photo) VALUES ('first', 'odd', '{"a":1}', x'00FF10');`,
+  );
+  await openTable(page, "things");
+
+  await cell(page, 1, 1).click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Open row" }).click();
+  await page.getByRole("button", { name: "Set name to NULL" }).click();
+  await page.getByRole("button", { name: "Format JSON" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(cell(page, 1, 1)).toHaveText("NULL");
+
+  await cell(page, 1, 1).click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Duplicate row" }).click();
+  await page.getByLabel("name", { exact: true }).fill("copy");
+  await page.getByLabel("kind", { exact: true }).fill("other");
+  await page
+    .getByRole("listitem")
+    .filter({ has: page.getByLabel("kind", { exact: true }) })
+    .getByRole("button", { name: "Use default" })
+    .click();
+  await page.getByRole("button", { name: "Insert row" }).click();
+  await expectRowCount(page, 2);
+
+  await runSql(
+    "SELECT group_concat(concat_ws('|', id, ifnull(name, 'null'), kind, hex(photo), length(doc)), ' ; ') FROM things;",
+  );
+  await expect(page.getByRole("grid", { name: "Query results" })).toContainText(
+    "1|null|odd|00FF10|12 ; 2|copy|plain|00FF10|12",
+  );
 });
 
 test("runs SQL in the console with one result per statement", async ({ page }) => {
@@ -191,11 +227,8 @@ test("saves a query, keeps it across reloads, and renames and deletes it", async
   const dialog = page.getByRole("dialog", { name: "Save query" });
   await expect(dialog.getByLabel("Name")).toHaveValue("Top products");
   await dialog.getByRole("button", { name: "Save" }).click();
-  await expect(
-    page
-      .getByRole("group", { name: "Open tabs" })
-      .getByRole("button", { name: "Top products", exact: true }),
-  ).toBeVisible();
+  const tabs = page.getByRole("group", { name: "Open tabs" });
+  await expect(tabs.getByRole("button", { name: "Top products", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Saved", exact: true })).toBeDisabled();
   const sidebar = page.getByRole("navigation", { name: "Database" });
   await expect(sidebar.getByRole("button", { name: "Top products", exact: true })).toBeVisible();
@@ -204,23 +237,13 @@ test("saves a query, keeps it across reloads, and renames and deletes it", async
   await page.locator(".cm-content").click();
   await page.keyboard.press("Control+End");
   await page.keyboard.insertText("\n-- edited");
-  await expect(
-    page
-      .getByRole("group", { name: "Open tabs" })
-      .getByRole("button", { name: "Top products (unsaved changes)" }),
-  ).toBeVisible();
+  await expect(tabs.getByRole("button", { name: "Top products (unsaved changes)" })).toBeVisible();
   await page.keyboard.press("Control+s");
   await expect(dialog).toBeHidden();
-  await expect(
-    page
-      .getByRole("group", { name: "Open tabs" })
-      .getByRole("button", { name: "Top products", exact: true }),
-  ).toBeVisible();
+  await expect(tabs.getByRole("button", { name: "Top products", exact: true })).toBeVisible();
 
   await page.reload();
-  await expect(page.getByRole("heading", { name: /Pick a table/ })).toBeVisible({
-    timeout: 30_000,
-  });
+  await expectDatabaseOpen(page);
   await sidebar.getByRole("button", { name: "Top products", exact: true }).click();
   await expect(page.locator(".cm-content")).toContainText("-- edited");
 
@@ -229,11 +252,7 @@ test("saves a query, keeps it across reloads, and renames and deletes it", async
   const rename = page.getByRole("dialog", { name: "Rename saved query" });
   await rename.getByLabel("Name").fill("Best sellers");
   await rename.getByRole("button", { name: "Rename" }).click();
-  await expect(
-    page
-      .getByRole("group", { name: "Open tabs" })
-      .getByRole("button", { name: "Best sellers", exact: true }),
-  ).toBeVisible();
+  await expect(tabs.getByRole("button", { name: "Best sellers", exact: true })).toBeVisible();
 
   await sidebar.getByRole("button", { name: "Actions for Best sellers" }).click();
   await page.getByRole("menuitem", { name: "Delete" }).click();

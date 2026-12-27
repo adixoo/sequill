@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
-import { REDUCED_MOTION } from "@/lib/constants";
+import { REDUCED_MOTION } from "@sequill/ui/constants/index.ts";
+import { useMediaQuery } from "@sequill/ui/hooks/use-media-query.ts";
 
 /** How quickly the page catches up with the wheel (0–1); lower is smoother. */
 const LERP = 0.12;
@@ -13,30 +14,19 @@ const LERP = 0.12;
  * scroll through it.
  */
 export function SmoothScroll() {
+  const still = useMediaQuery(REDUCED_MOTION);
   useEffect(() => {
-    const query = window.matchMedia(REDUCED_MOTION);
-    let lenis: import("lenis").default | null = null;
+    if (still) return;
+    let lenis: import("lenis").default | undefined;
     let cancelled = false;
-
-    const start = async () => {
-      if (query.matches || lenis) return;
-      const { default: Lenis } = await import("lenis");
-      if (cancelled || query.matches) return;
+    void import("lenis").then(({ default: Lenis }) => {
+      if (cancelled) return;
       lenis = new Lenis({ lerp: LERP, autoRaf: true, anchors: true, stopInertiaOnNavigate: true });
-    };
-    const stop = () => {
-      lenis?.destroy();
-      lenis = null;
-    };
-    const onChange = () => (query.matches ? stop() : void start());
-
-    void start();
-    query.addEventListener("change", onChange);
+    });
     return () => {
       cancelled = true;
-      query.removeEventListener("change", onChange);
-      stop();
+      lenis?.destroy();
     };
-  }, []);
+  }, [still]);
   return null;
 }

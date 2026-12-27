@@ -20,6 +20,7 @@ import {
   PICTURE_WIDTH,
   type PictureFile,
 } from "../src/components/landing/pictures.ts";
+import { openTable } from "../e2e/helpers.ts";
 import { BRAVE_PATH } from "./brave.ts";
 
 const BASE_URL = process.env.BASE_URL ?? "http://localhost:3000";
@@ -57,15 +58,6 @@ async function createSample(page: Page): Promise<void> {
   await expect(page.getByRole("heading", { name: /Pick a table/ })).toBeVisible({
     timeout: BOOT_TIMEOUT,
   });
-}
-
-async function openTable(page: Page, name: string): Promise<void> {
-  await page
-    .getByRole("navigation", { name: "Database" })
-    .getByRole("button", { name: new RegExp(`^${name}( [\\d,]+)?$`) })
-    .first()
-    .click();
-  await expect(page.getByRole("grid", { name: `${name} rows` })).toBeVisible();
 }
 
 async function openVis(page: Page): Promise<void> {

@@ -14,7 +14,7 @@ import {
   WEB_REPO_URL,
 } from "@/lib/constants";
 import { WORDMARK_HEIGHTS, WORDMARK_TONES } from "@/lib/logo";
-import { Shot, Tile } from "./tile";
+import { ExternalLink, Shot, Tile } from "./tile";
 
 /** The close: the action tile between two cropped flanks. */
 export function Closing() {
@@ -61,15 +61,7 @@ export function Closing() {
         <p className="max-w-[52ch]">
           Pick a file, start an empty one or try the sample shop. There is nothing to install and no
           account to make. New to databases, or going further?{" "}
-          <a
-            href={LEARN_URL}
-            rel="noreferrer"
-            target="_blank"
-            className="font-semibold underline underline-offset-4"
-          >
-            Learn them from beginner to advanced
-          </a>
-          .
+          <ExternalLink href={LEARN_URL}>Learn them from beginner to advanced</ExternalLink>.
         </p>
       </Tile>
       <Tile
@@ -156,23 +148,13 @@ export function SiteFooter({ sections = LANDING_SECTIONS }: { sections?: [string
       <div className="col-span-2 mt-10 flex flex-wrap items-center justify-between gap-4 px-(--ln-pad) pb-(--ln-pad) lg:col-span-12">
         <p className="text-ink-soft">
           {APP_NAME}, built and maintained by{" "}
-          <a
-            href={MAKER.url}
-            rel="noreferrer"
-            target="_blank"
-            className="font-semibold text-ink underline underline-offset-4"
-          >
+          <ExternalLink href={MAKER.url} className="text-ink">
             {MAKER.name}
-          </a>
+          </ExternalLink>
           .{" "}
-          <a
-            href={MAKER.appsUrl}
-            rel="noreferrer"
-            target="_blank"
-            className="font-semibold text-ink underline underline-offset-4"
-          >
+          <ExternalLink href={MAKER.appsUrl} className="text-ink">
             More apps by {MAKER.name}
-          </a>
+          </ExternalLink>
         </p>
         <div className="flex flex-wrap items-center gap-4">
           <a href={PRODUCT_HUNT.url} rel="noopener noreferrer" target="_blank">

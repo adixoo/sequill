@@ -9,12 +9,11 @@ import type { DbInfo } from "@sequill/ui/types/lib/sqlite/types.ts";
 import { DB_EXTENSION_RE, DB_FILE_ACCEPT, STORAGE_KEYS } from "@sequill/ui/constants/index.ts";
 import {
   DESIGN_PREFIX,
-  localDesigns,
-  localQueryFolders,
-  localSavedQueries,
+  designs,
   QUERY_FOLDER_PREFIX,
+  queryFolders,
   SAVED_QUERY_PREFIX,
-  type LocalDesigns,
+  savedQueries,
 } from "@/lib/local-catalog";
 import { bootSqlite, getSqlite } from "@/lib/sqlite/client";
 
@@ -56,19 +55,6 @@ const sqlite: SqliteApi = {
   dump: (id) => getSqlite().dump(id),
 };
 
-/** localStorage, looked up when used: this module is also loaded on the server, which prerenders the pages. */
-const storage: Pick<Storage, "length" | "key" | "getItem" | "setItem" | "removeItem"> = {
-  get length() {
-    return localStorage.length;
-  },
-  key: (index) => localStorage.key(index),
-  getItem: (key) => localStorage.getItem(key),
-  setItem: (key, value) => localStorage.setItem(key, value),
-  removeItem: (key) => localStorage.removeItem(key),
-};
-
-const designs: LocalDesigns = localDesigns(storage);
-
 /**
  * Earlier versions let people design a schema without a database ("blank"). The designer now
  * needs a database, so an unsaved blank design moves into a new one, named ORPHAN_DESIGN_NAME,
@@ -77,7 +63,7 @@ const designs: LocalDesigns = localDesigns(storage);
  */
 async function moveBlankDesign(): Promise<void> {
   const legacyKey = STORAGE_KEYS.visDraft + BLANK_DESIGN_KEY;
-  const legacy = storage.getItem(legacyKey);
+  const legacy = localStorage.getItem(legacyKey);
   const stored = (await designs.list()).find((d) => d.key === BLANK_DESIGN_KEY);
   if (legacy === null && !stored) return;
   const { isDraftEmpty, normalizeDraft } = await import("@sequill/ui/features/vis/lib/model.ts");
@@ -92,8 +78,8 @@ async function moveBlankDesign(): Promise<void> {
   try {
     // Where its tables were placed, and their colors.
     for (const prefix of [STORAGE_KEYS.visLayout, STORAGE_KEYS.visColors]) {
-      const value = storage.getItem(prefix + BLANK_DESIGN_KEY);
-      if (value !== null) storage.setItem(prefix + info.id, value);
+      const value = localStorage.getItem(prefix + BLANK_DESIGN_KEY);
+      if (value !== null) localStorage.setItem(prefix + info.id, value);
     }
     await designs.save(info.id, draft, 0);
   } catch (error) {
@@ -102,7 +88,7 @@ async function moveBlankDesign(): Promise<void> {
     throw error;
   }
   if (legacy === null) designs.discard(BLANK_DESIGN_KEY);
-  else storage.removeItem(legacyKey);
+  else localStorage.removeItem(legacyKey);
 }
 
 async function importCopy(file: File): Promise<DbInfo> {
@@ -126,8 +112,8 @@ function download(fileName: string, bytes: Uint8Array): void {
 export const webBackend: Backend = {
   sqlite,
   boot: bootSqlite,
-  savedQueries: localSavedQueries(storage),
-  queryFolders: localQueryFolders(storage),
+  savedQueries,
+  queryFolders,
   designs: {
     async list() {
       try {

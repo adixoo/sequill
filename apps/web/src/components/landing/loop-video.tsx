@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { REDUCED_MOTION } from "@/lib/constants";
+import { REDUCED_MOTION } from "@sequill/ui/constants/index.ts";
 
 interface LoopVideoProps {
   /** Files in public/landing, from scripts/capture-landing.ts. */
