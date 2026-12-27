@@ -5,37 +5,30 @@ import {
   Eye,
   FileCode,
   FolderOpen,
+  FolderPlus,
   ListTree,
-  MoreHorizontal,
   Pencil,
   Plus,
   SquareTerminal,
   Table,
   TableProperties,
-  Trash,
   Upload,
   Zap,
 } from "@sequill/ui/components/atoms/icons.tsx";
 import { useState, type ReactNode } from "react";
 import { Button } from "@sequill/ui/components/atoms/button.tsx";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@sequill/ui/components/atoms/dropdown-menu.tsx";
+import { DropdownMenuItem } from "@sequill/ui/components/atoms/dropdown-menu.tsx";
 import { DialectIcon } from "@sequill/ui/components/molecules/dialect-icon.tsx";
 import { useDatabases, useTableCount } from "@sequill/ui/hooks/use-db.ts";
 import { useDbActions } from "@sequill/ui/hooks/use-db-actions.ts";
-import { useSavedQueryActions } from "@sequill/ui/hooks/use-saved-queries.ts";
 import { formatBytes, formatCount } from "@sequill/ui/utils/data/format.ts";
-import type { SavedQuery } from "@sequill/ui/types/utils/data/saved-queries.ts";
 import type { Schema, SchemaObject, RelationInfo } from "@sequill/ui/types/lib/sqlite/types.ts";
 import { useDialogs } from "@sequill/ui/store/dialogs.ts";
 import { useSavedQueries } from "@sequill/ui/store/saved-queries.ts";
 import { useWorkspace } from "@sequill/ui/store/workspace.ts";
-import { FOCUS_OUTLINE, ROW_ACTION_REVEAL } from "@sequill/ui/constants/classes.ts";
+import { FOCUS_OUTLINE } from "@sequill/ui/constants/classes.ts";
 import { cn } from "@sequill/ui/utils/index.ts";
+import { RowMenu, SavedQueryList } from "./saved-query-list";
 
 function Group({
   title,
@@ -120,134 +113,53 @@ function RelationItem({
           </span>
         )}
       </button>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            aria-label={`Actions for ${relation.name}`}
-            className={cn(
-              "absolute top-1 right-1 size-6 rounded-xs text-ink-muted",
-              ROW_ACTION_REVEAL,
-            )}
-          >
-            <MoreHorizontal className="size-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-48">
-          <DropdownMenuItem
-            onSelect={() => {
-              openTable(relation.name, { mode: "data" });
-              onNavigate?.();
-            }}
-          >
-            <Table /> Browse data
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onSelect={() => {
-              openTable(relation.name, { mode: "structure" });
-              onNavigate?.();
-            }}
-          >
-            <TableProperties /> Structure
-          </DropdownMenuItem>
-          {relation.kind === "table" && (
-            <>
-              <DropdownMenuItem
-                onSelect={() => openDialog({ kind: "addColumn", table: relation.name })}
-              >
-                <Plus /> Add column
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onSelect={() => openDialog({ kind: "createIndex", table: relation.name })}
-              >
-                <ListTree /> Create index
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onSelect={() => openDialog({ kind: "import", table: relation.name })}
-              >
-                <Upload /> Import rows
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onSelect={() => openDialog({ kind: "renameTable", table: relation.name })}
-              >
-                <Pencil /> Rename
-              </DropdownMenuItem>
-            </>
-          )}
-          {relation.sql && (
+      <RowMenu name={relation.name}>
+        <DropdownMenuItem
+          onSelect={() => {
+            openTable(relation.name, { mode: "data" });
+            onNavigate?.();
+          }}
+        >
+          <Table /> Browse data
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onSelect={() => {
+            openTable(relation.name, { mode: "structure" });
+            onNavigate?.();
+          }}
+        >
+          <TableProperties /> Structure
+        </DropdownMenuItem>
+        {relation.kind === "table" && (
+          <>
             <DropdownMenuItem
-              onSelect={() => openDialog({ kind: "ddl", title: relation.name, sql: relation.sql! })}
+              onSelect={() => openDialog({ kind: "addColumn", table: relation.name })}
             >
-              <FileCode /> Show SQL
+              <Plus /> Add column
             </DropdownMenuItem>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </li>
-  );
-}
-
-function SavedQueryItem({ query, onNavigate }: { query: SavedQuery; onNavigate?(): void }) {
-  const openQuery = useWorkspace((s) => s.openQuery);
-  const active = useWorkspace((s) => {
-    const tab = s.tabs.find((t) => t.id === s.activeTabId);
-    return tab?.kind === "query" && tab.savedId === query.id;
-  });
-  const openDialog = useDialogs((s) => s.open);
-  const actions = useSavedQueryActions();
-  const open = () => {
-    openQuery(query.sql, { id: query.id, name: query.name });
-    onNavigate?.();
-  };
-  return (
-    <li className="group/row relative">
-      <button
-        type="button"
-        onClick={open}
-        title={query.sql}
-        className={cn(
-          "flex h-8 w-full items-center gap-2 rounded-xs pr-9 pl-7 text-left text-sm hover:bg-active focus-visible:bg-active",
-          FOCUS_OUTLINE,
-          active ? "bg-lilac-wash font-medium text-ink" : "text-ink-soft",
+            <DropdownMenuItem
+              onSelect={() => openDialog({ kind: "createIndex", table: relation.name })}
+            >
+              <ListTree /> Create index
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => openDialog({ kind: "import", table: relation.name })}>
+              <Upload /> Import rows
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() => openDialog({ kind: "renameTable", table: relation.name })}
+            >
+              <Pencil /> Rename
+            </DropdownMenuItem>
+          </>
         )}
-        aria-current={active ? "page" : undefined}
-      >
-        <SquareTerminal
-          className={cn("size-3.5 shrink-0", active ? "text-lilac-ink" : "text-ink-muted")}
-        />
-        <span className="truncate">{query.name}</span>
-      </button>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            aria-label={`Actions for ${query.name}`}
-            className={cn(
-              "absolute top-1 right-1 size-6 rounded-xs text-ink-muted",
-              ROW_ACTION_REVEAL,
-            )}
-          >
-            <MoreHorizontal className="size-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-48">
-          <DropdownMenuItem onSelect={open}>
-            <SquareTerminal /> Open
-          </DropdownMenuItem>
+        {relation.sql && (
           <DropdownMenuItem
-            onSelect={() =>
-              openDialog({ kind: "renameSavedQuery", id: query.id, name: query.name })
-            }
+            onSelect={() => openDialog({ kind: "ddl", title: relation.name, sql: relation.sql! })}
           >
-            <Pencil /> Rename
+            <FileCode /> Show SQL
           </DropdownMenuItem>
-          <DropdownMenuItem variant="destructive" onSelect={() => actions.remove(query.id)}>
-            <Trash /> Delete
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+        )}
+      </RowMenu>
     </li>
   );
 }
@@ -362,7 +274,7 @@ interface SidebarProps {
 export function Sidebar({ dbId, schema, onNavigate, className }: SidebarProps) {
   const openQuery = useWorkspace((s) => s.openQuery);
   const openDialog = useDialogs((s) => s.open);
-  const savedQueries = useSavedQueries((s) => s.queries);
+  const savedQueryCount = useSavedQueries((s) => s.queries.length);
 
   return (
     <nav aria-label="Database" className={cn("flex h-full min-h-0 flex-col bg-surface", className)}>
@@ -431,17 +343,6 @@ export function Sidebar({ dbId, schema, onNavigate, className }: SidebarProps) {
                 ))}
               </Group>
             )}
-            {savedQueries.length > 0 && (
-              <Group
-                title="Saved queries"
-                count={savedQueries.length}
-                icon={<Bookmark className="size-3.5" />}
-              >
-                {savedQueries.map((q) => (
-                  <SavedQueryItem key={q.id} query={q} onNavigate={onNavigate} />
-                ))}
-              </Group>
-            )}
             {schema.indexes.length > 0 && (
               <Group
                 title="Indexes"
@@ -464,6 +365,24 @@ export function Sidebar({ dbId, schema, onNavigate, className }: SidebarProps) {
                 ))}
               </Group>
             )}
+            <Group
+              title="Saved queries"
+              count={savedQueryCount}
+              icon={<Bookmark className="size-3.5" />}
+              action={
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label="New folder for saved queries"
+                  title="New folder"
+                  onClick={() => openDialog({ kind: "newQueryFolder" })}
+                >
+                  <FolderPlus />
+                </Button>
+              }
+            >
+              <SavedQueryList onNavigate={onNavigate} />
+            </Group>
           </>
         )}
       </div>

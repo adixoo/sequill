@@ -6,6 +6,7 @@ import { useRunStatements } from "@sequill/ui/hooks/use-db.ts";
 import { useSavedQueryActions } from "@sequill/ui/hooks/use-saved-queries.ts";
 import { buildRenameColumn, buildRenameTable } from "@sequill/ui/lib/sqlite/ddl.ts";
 import { useDialogs } from "@sequill/ui/store/dialogs.ts";
+import { useSavedQueries } from "@sequill/ui/store/saved-queries.ts";
 import { McpActivitySheet } from "@sequill/ui/components/organisms/mcp-activity.tsx";
 import { GuideDialog, useFirstRunGuide } from "./guide-dialog";
 import { ConfirmSqlDialog, DdlDialog, DeleteDatabaseDialog, NameDialog } from "./simple-dialogs";
@@ -140,6 +141,35 @@ export function DialogHost() {
           submitLabel="Rename"
           onSubmit={async (name) => {
             savedQueries.rename(dialog.id, name);
+            return true;
+          }}
+          onClose={close}
+        />
+      );
+    case "newQueryFolder":
+      return (
+        <NameDialog
+          title="New folder"
+          description="Groups saved queries in the sidebar. Drag queries into it."
+          label="Name"
+          initial=""
+          submitLabel="Create"
+          onSubmit={async (name) => {
+            useSavedQueries.getState().addFolder(name);
+            return true;
+          }}
+          onClose={close}
+        />
+      );
+    case "renameQueryFolder":
+      return (
+        <NameDialog
+          title="Rename folder"
+          label="Name"
+          initial={dialog.name}
+          submitLabel="Rename"
+          onSubmit={async (name) => {
+            useSavedQueries.getState().renameFolder(dialog.id, name);
             return true;
           }}
           onClose={close}

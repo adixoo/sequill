@@ -38,12 +38,13 @@ import {
   FileUploadIcon,
   FilterIcon,
   FloppyDiskIcon,
+  Folder01Icon,
+  FolderAddIcon,
   FolderOpenIcon,
   FullScreenIcon,
   GridViewIcon,
   HistoryIcon,
   Image01Icon,
-  InformationCircleIcon,
   Key01Icon,
   Layout2RowIcon,
   Layout3ColumnIcon,
@@ -157,10 +158,11 @@ export const FileDown = icon(FileDownloadIcon, "FileDown");
 export const FilePlus = icon(FileAddIcon, "FilePlus");
 export const FileUp = icon(FileUploadIcon, "FileUp");
 export const Filter = icon(FilterIcon, "Filter");
+export const Folder = icon(Folder01Icon, "Folder");
+export const FolderPlus = icon(FolderAddIcon, "FolderPlus");
 export const FolderOpen = icon(FolderOpenIcon, "FolderOpen");
 export const History = icon(HistoryIcon, "History");
 export const Image = icon(Image01Icon, "Image");
-export const Info = icon(InformationCircleIcon, "Info");
 export const KeyRound = icon(Key01Icon, "KeyRound");
 export const LayoutGrid = icon(GridViewIcon, "LayoutGrid");
 export const Lightbulb = icon(BulbIcon, "Lightbulb");

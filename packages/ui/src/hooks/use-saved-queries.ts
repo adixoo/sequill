@@ -42,6 +42,19 @@ export function useSavedQueryActions() {
         useWorkspace.getState().syncSavedQuery(id, name.trim());
       },
 
+      /** Deletes a folder at once, keeping its queries, with an undo in the toast. */
+      removeFolder(id: string) {
+        const removed = useSavedQueries.getState().removeFolder(id);
+        if (!removed) return;
+        toast(`Deleted folder "${removed.folder.name}"`, {
+          description: removed.queries.length > 0 ? "Its queries were kept." : undefined,
+          action: {
+            label: "Undo",
+            onClick: () => useSavedQueries.getState().restoreFolder(removed),
+          },
+        });
+      },
+
       /** Deletes at once, with an undo in the toast rather than a confirmation first. */
       remove(id: string) {
         const removed = useSavedQueries.getState().remove(id);

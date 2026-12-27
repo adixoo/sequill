@@ -2,7 +2,7 @@
 import type { McpActivity, McpStatus, ShowRequest } from "@sequill/ui/types/lib/mcp.ts";
 import type { SqliteApi } from "@sequill/ui/types/lib/sqlite/client.ts";
 import type { BootProgress, DbInfo } from "@sequill/ui/types/lib/sqlite/types.ts";
-import type { SavedQuery } from "@sequill/ui/types/utils/data/saved-queries.ts";
+import type { QueryFolder, SavedQuery } from "@sequill/ui/types/utils/data/saved-queries.ts";
 
 /** What another process (an assistant over MCP, a sequill-cli command) changed. */
 export interface ExternalChanges {
@@ -105,6 +105,12 @@ export interface Backend {
   savedQueries: {
     list(): Promise<SavedQuery[]>;
     upsert(query: SavedQuery): Promise<void>;
+    remove(id: string): Promise<boolean>;
+  };
+  queryFolders: {
+    list(): Promise<QueryFolder[]>;
+    upsert(folder: QueryFolder): Promise<void>;
+    /** Removes the folder and keeps its queries, which are then in no folder. */
     remove(id: string): Promise<boolean>;
   };
   /** Unsaved schema designs. */

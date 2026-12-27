@@ -150,7 +150,8 @@ test("exports CSV and downloads the database file", async ({ page }) => {
 
   await page.getByRole("button", { name: /Sample shop/ }).click();
   const db = page.waitForEvent("download");
-  await page.getByRole("menuitem", { name: "Download .sqlite" }).click();
+  await page.getByRole("menuitem", { name: "Download" }).click();
+  await page.getByRole("menuitem", { name: "SQLite file" }).click();
   const dbFile = await db;
   expect(dbFile.suggestedFilename()).toBe("Sample_shop.sqlite");
 });
@@ -239,6 +240,59 @@ test("saves a query, keeps it across reloads, and renames and deletes it", async
   await expect(sidebar.getByRole("button", { name: "Best sellers", exact: true })).toBeHidden();
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(sidebar.getByRole("button", { name: "Best sellers", exact: true })).toBeVisible();
+});
+
+test("groups saved queries in folders by dragging, and keeps them across reloads", async ({
+  page,
+}) => {
+  await createSample(page);
+  const sidebar = page.getByRole("navigation", { name: "Database" });
+  for (const name of ["First", "Second"]) {
+    await page.getByRole("button", { name: "New query" }).first().click();
+    await page.locator(".cm-content").click();
+    await page.keyboard.insertText(`SELECT '${name}'`);
+    await page.keyboard.press("Control+s");
+    const save = page.getByRole("dialog", { name: "Save query" });
+    await save.getByLabel("Name").fill(name);
+    await save.getByRole("button", { name: "Save" }).click();
+    await expect(sidebar.getByRole("button", { name, exact: true })).toBeVisible();
+  }
+  await sidebar.getByRole("button", { name: "New folder for saved queries" }).click();
+  const create = page.getByRole("dialog", { name: "New folder" });
+  await create.getByLabel("Name").fill("Reports");
+  await create.getByRole("button", { name: "Create" }).click();
+
+  /** The names of the list's lines, top to bottom, read from their drag handles. */
+  const order = () =>
+    sidebar
+      .getByRole("button", { name: /^Move (query|folder) / })
+      .evaluateAll((els) => els.map((el) => el.getAttribute("aria-label")!.split(" ").pop()));
+  await expect.poll(order).toEqual(["Second", "First", "Reports"]);
+
+  const handle = sidebar.getByRole("button", { name: "Move query Second" });
+  await handle.scrollIntoViewIfNeeded();
+  const from = (await handle.boundingBox())!;
+  const to = (await sidebar.getByRole("button", { name: "Move folder Reports" }).boundingBox())!;
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(order).toEqual(["First", "Reports", "Second"]);
+
+  await page.reload();
+  await expect.poll(order, { timeout: 30_000 }).toEqual(["First", "Reports", "Second"]);
+
+  // The arrow keys do the same.
+  await sidebar.getByRole("button", { name: "Move query First" }).focus();
+  await page.keyboard.press("ArrowDown");
+  await expect.poll(order).toEqual(["Reports", "First", "Second"]);
+
+  // Deleting the folder keeps the queries.
+  await sidebar.getByRole("button", { name: "Actions for Reports" }).click();
+  await page.getByRole("menuitem", { name: "Delete folder" }).click();
+  await expect.poll(order).toEqual(["Second", "First"]);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect.poll(order).toEqual(["Reports", "First", "Second"]);
 });
 
 test("the title follows the page, and the density comes back after a visit to the landing page", async ({

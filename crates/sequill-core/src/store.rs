@@ -90,6 +90,19 @@ pub struct SavedQuery {
     pub name: String,
     pub sql: String,
     pub updated_at: i64,
+    /// The [`QueryFolder`] it is in; None (or a folder that is gone) means in no folder.
+    pub folder_id: Option<String>,
+    /// Its place among the queries of its folder; None until someone orders them by hand.
+    pub position: Option<i64>,
+}
+
+/// A folder of saved queries. Folders aren't nested.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct QueryFolder {
+    pub id: String,
+    pub name: String,
+    pub position: i64,
 }
 
 fn required_name(name: &str) -> Result<&str> {
@@ -222,22 +235,30 @@ fn to_info(row: &rusqlite::Row) -> rusqlite::Result<DbInfo> {
     })
 }
 
-/// Adds the columns older catalogs lack: `path` (files opened in place) and `dialect`
-/// (schemas imported from another database), filling `dialect` in from each imported file.
+/// Adds the columns older catalogs lack: `path` (files opened in place), `dialect`
+/// (schemas imported from another database), filling `dialect` in from each imported file, and
+/// the folder and place of saved queries. An older app or sequill-cli may use the same catalog,
+/// so changes here only ever add nullable columns and tables, which those versions ignore.
 /// Inside an immediate transaction, so the app and the MCP server can't both add them.
 fn migrate_catalog(catalog: &mut Connection, dir: &Path) -> Result<()> {
     let tx = catalog.transaction_with_behavior(TransactionBehavior::Immediate)?;
-    let has = |column: &str| -> rusqlite::Result<bool> {
+    let has = |table: &str, column: &str| -> rusqlite::Result<bool> {
         tx.query_row(
-            "SELECT count(*) > 0 FROM pragma_table_info('databases') WHERE name = ?",
-            [column],
+            "SELECT count(*) > 0 FROM pragma_table_info(?) WHERE name = ?",
+            [table, column],
             |r| r.get(0),
         )
     };
-    if !has("path")? {
+    if !has("saved_queries", "folder_id")? {
+        tx.execute_batch(
+            "ALTER TABLE saved_queries ADD COLUMN folder_id TEXT;
+             ALTER TABLE saved_queries ADD COLUMN position INTEGER;",
+        )?;
+    }
+    if !has("databases", "path")? {
         tx.execute_batch("ALTER TABLE databases ADD COLUMN path TEXT")?;
     }
-    if !has("dialect")? {
+    if !has("databases", "dialect")? {
         tx.execute_batch("ALTER TABLE databases ADD COLUMN dialect TEXT")?;
         // Imports always live in the data folder; a file that can't be read stays unlabelled.
         let ids: Vec<String> = tx
@@ -324,6 +345,8 @@ impl Store {
              CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
              CREATE TABLE IF NOT EXISTS saved_queries (
                id TEXT PRIMARY KEY, name TEXT NOT NULL, sql TEXT NOT NULL, updated_at INTEGER NOT NULL);
+             CREATE TABLE IF NOT EXISTS query_folders (
+               id TEXT PRIMARY KEY, name TEXT NOT NULL, position INTEGER NOT NULL);
              CREATE TABLE IF NOT EXISTS ui_requests (
                id INTEGER PRIMARY KEY AUTOINCREMENT, payload TEXT NOT NULL, created_at INTEGER NOT NULL);
              CREATE TABLE IF NOT EXISTS mcp_activity (
@@ -764,7 +787,8 @@ impl Store {
         Ok(self
             .catalog
             .prepare(
-                "SELECT id, name, sql, updated_at FROM saved_queries ORDER BY updated_at DESC",
+                "SELECT id, name, sql, updated_at, folder_id, position FROM saved_queries
+                 ORDER BY updated_at DESC",
             )?
             .query_map([], |r| {
                 Ok(SavedQuery {
@@ -772,6 +796,8 @@ impl Store {
                     name: r.get(1)?,
                     sql: r.get(2)?,
                     updated_at: r.get(3)?,
+                    folder_id: r.get(4)?,
+                    position: r.get(5)?,
                 })
             })?
             .collect::<rusqlite::Result<_>>()?)
@@ -781,10 +807,19 @@ impl Store {
     pub fn upsert_saved_query(&self, query: &SavedQuery) -> Result<()> {
         required_name(&query.name)?;
         self.catalog.execute(
-            "INSERT INTO saved_queries (id, name, sql, updated_at) VALUES (?, ?, ?, ?)
+            "INSERT INTO saved_queries (id, name, sql, updated_at, folder_id, position)
+             VALUES (?, ?, ?, ?, ?, ?)
              ON CONFLICT (id) DO UPDATE SET name = excluded.name, sql = excluded.sql,
-               updated_at = excluded.updated_at",
-            params![query.id, query.name.trim(), query.sql, query.updated_at],
+               updated_at = excluded.updated_at, folder_id = excluded.folder_id,
+               position = excluded.position",
+            params![
+                query.id,
+                query.name.trim(),
+                query.sql,
+                query.updated_at,
+                query.folder_id,
+                query.position
+            ],
         )?;
         Ok(())
     }
@@ -795,6 +830,45 @@ impl Store {
             .catalog
             .execute("DELETE FROM saved_queries WHERE id = ?", [id])?
             > 0)
+    }
+
+    /// The folders of saved queries, in the order the user gave them.
+    pub fn query_folders(&self) -> Result<Vec<QueryFolder>> {
+        Ok(self
+            .catalog
+            .prepare("SELECT id, name, position FROM query_folders ORDER BY position")?
+            .query_map([], |r| {
+                Ok(QueryFolder {
+                    id: r.get(0)?,
+                    name: r.get(1)?,
+                    position: r.get(2)?,
+                })
+            })?
+            .collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// Adds a folder or replaces the one with its id.
+    pub fn upsert_query_folder(&self, folder: &QueryFolder) -> Result<()> {
+        let name = required_name(&folder.name)?;
+        self.catalog.execute(
+            "INSERT INTO query_folders (id, name, position) VALUES (?, ?, ?)
+             ON CONFLICT (id) DO UPDATE SET name = excluded.name, position = excluded.position",
+            params![folder.id, name, folder.position],
+        )?;
+        Ok(())
+    }
+
+    /// Removes a folder but keeps its queries, which are then in no folder; false when there
+    /// was none with that id.
+    pub fn delete_query_folder(&self, id: &str) -> Result<bool> {
+        let tx = self.catalog.unchecked_transaction()?;
+        tx.execute(
+            "UPDATE saved_queries SET folder_id = NULL, position = NULL WHERE folder_id = ?",
+            [id],
+        )?;
+        let removed = tx.execute("DELETE FROM query_folders WHERE id = ?", [id])? > 0;
+        tx.commit()?;
+        Ok(removed)
     }
 
     /// Every stored schema design.
@@ -1350,6 +1424,8 @@ mod tests {
             name: name.into(),
             sql: "SELECT 1".into(),
             updated_at,
+            folder_id: None,
+            position: None,
         };
         store
             .upsert_saved_query(&query("a", "Top customers", 1))
@@ -1374,6 +1450,84 @@ mod tests {
         assert!(store.upsert_saved_query(&query("c", " ", 4)).is_err());
         assert!(store.delete_saved_query("a").unwrap());
         assert!(!store.delete_saved_query("a").unwrap());
+    }
+
+    #[test]
+    fn deleting_a_query_folder_keeps_its_queries() {
+        let (_dir, store) = store();
+        let folder = |id: &str, name: &str, position: i64| QueryFolder {
+            id: id.into(),
+            name: name.into(),
+            position,
+        };
+        store
+            .upsert_query_folder(&folder("f", " Reports ", 1))
+            .unwrap();
+        store.upsert_query_folder(&folder("g", "Fixes", 0)).unwrap();
+        assert!(store.upsert_query_folder(&folder("h", " ", 2)).is_err());
+        assert_eq!(
+            store.query_folders().unwrap(),
+            [folder("g", "Fixes", 0), folder("f", "Reports", 1)]
+        );
+
+        let query = SavedQuery {
+            id: "a".into(),
+            name: "Top customers".into(),
+            sql: "SELECT 1".into(),
+            updated_at: 1,
+            folder_id: Some("f".into()),
+            position: Some(4),
+        };
+        store.upsert_saved_query(&query).unwrap();
+        assert_eq!(store.saved_queries().unwrap(), std::slice::from_ref(&query));
+        assert!(store.delete_query_folder("f").unwrap());
+        assert!(!store.delete_query_folder("f").unwrap());
+        assert_eq!(
+            store.saved_queries().unwrap(),
+            [SavedQuery {
+                folder_id: None,
+                position: None,
+                ..query
+            }]
+        );
+    }
+
+    /// Desktop up to 1.3.1 and sequill-cli up to 1.1.0 share this catalog with newer versions.
+    #[test]
+    fn saved_queries_work_with_versions_from_before_folders() {
+        const OLD_UPSERT: &str =
+            "INSERT INTO saved_queries (id, name, sql, updated_at) VALUES (?, ?, ?, ?)
+             ON CONFLICT (id) DO UPDATE SET name = excluded.name, sql = excluded.sql,
+               updated_at = excluded.updated_at";
+        let dir = tempfile::tempdir().unwrap();
+        let old = Connection::open(dir.path().join(CATALOG_FILE)).unwrap();
+        old.execute_batch(
+            "CREATE TABLE saved_queries (
+               id TEXT PRIMARY KEY, name TEXT NOT NULL, sql TEXT NOT NULL, updated_at INTEGER NOT NULL)",
+        )
+        .unwrap();
+        old.execute(OLD_UPSERT, params!["a", "Mine", "SELECT 1", 1])
+            .unwrap();
+
+        let store = Store::open(dir.path()).unwrap();
+        let mut query = store.saved_queries().unwrap().remove(0);
+        assert_eq!((query.name.as_str(), &query.folder_id), ("Mine", &None));
+        query.folder_id = Some("f".into());
+        query.position = Some(0);
+        store.upsert_saved_query(&query).unwrap();
+
+        old.execute(OLD_UPSERT, params!["a", "Renamed", "SELECT 2", 2])
+            .unwrap();
+        old.execute(OLD_UPSERT, params!["b", "New", "SELECT 3", 3])
+            .unwrap();
+        let queries = store.saved_queries().unwrap();
+        assert_eq!(queries[0].folder_id, None);
+        assert_eq!(queries[1].name, "Renamed");
+        assert_eq!(
+            queries[1].folder_id.as_deref(),
+            Some("f"),
+            "the folder stays"
+        );
     }
 
     #[test]

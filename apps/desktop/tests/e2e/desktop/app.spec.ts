@@ -70,6 +70,50 @@ test("first start shows the guide once; edits reach the file and survive a resta
   await expect(cell(app.page, 4, 3)).toHaveText("paid");
 });
 
+test("saved queries and their folders are kept in the catalog and survive a restart", async ({
+  launch,
+}) => {
+  let app = await launch();
+  await getStarted(app.page);
+  await trySample(app.page);
+  const sidebar = (page: Page) => page.getByRole("navigation", { name: "Database" });
+  /** The list's lines, top to bottom, read from their drag handles. */
+  const lines = (page: Page) => () =>
+    sidebar(page)
+      .getByRole("button", { name: /^Move (query|folder) / })
+      .evaluateAll((els) => els.map((el) => el.getAttribute("aria-label")));
+
+  await runSql(app.page, "SELECT 'kept'");
+  await app.page.keyboard.press("Control+s");
+  const save = app.page.getByRole("dialog", { name: "Save query" });
+  await save.getByLabel("Name").fill("Kept");
+  await save.getByRole("button", { name: "Save" }).click();
+  await sidebar(app.page).getByRole("button", { name: "New folder for saved queries" }).click();
+  const create = app.page.getByRole("dialog", { name: "New folder" });
+  await create.getByLabel("Name").fill("Reports");
+  await create.getByRole("button", { name: "Create" }).click();
+  await expect.poll(lines(app.page)).toEqual(["Move query Kept", "Move folder Reports"]);
+
+  const handle = sidebar(app.page).getByRole("button", { name: "Move query Kept" });
+  await handle.scrollIntoViewIfNeeded();
+  const from = (await handle.boundingBox())!;
+  const to = (await sidebar(app.page)
+    .getByRole("button", { name: "Move folder Reports" })
+    .boundingBox())!;
+  await app.page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await app.page.mouse.down();
+  await app.page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 });
+  await app.page.mouse.up();
+  const moved = ["Move folder Reports", "Move query Kept"];
+  await expect.poll(lines(app.page)).toEqual(moved);
+  await app.close();
+
+  app = await launch();
+  await expect.poll(lines(app.page), { timeout: 30_000 }).toEqual(moved);
+  await sidebar(app.page).getByRole("button", { name: "Kept", exact: true }).click();
+  await expect(app.page.locator(".cm-content")).toContainText("SELECT 'kept'");
+});
+
 test("an assistant works through the open app, and again after the app closes and reopens", async ({
   launch,
   mcp,

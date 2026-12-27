@@ -8,9 +8,10 @@
  * move from an old domain (site-move.ts) carries them over and merges them one by one.
  */
 import type { Backend, StoredDesign } from "@sequill/ui/types/lib/backend.ts";
-import type { SavedQuery } from "@sequill/ui/types/utils/data/saved-queries.ts";
+import type { QueryFolder, SavedQuery } from "@sequill/ui/types/utils/data/saved-queries.ts";
 
 export const SAVED_QUERY_PREFIX = "sbe:saved-query:";
+export const QUERY_FOLDER_PREFIX = "sbe:query-folder:";
 export const DESIGN_PREFIX = "sbe:design:";
 
 type Store = Pick<Storage, "length" | "key" | "getItem" | "setItem" | "removeItem">;
@@ -43,6 +44,13 @@ const isSavedQuery = (v: unknown): v is SavedQuery =>
   typeof (v as SavedQuery).sql === "string" &&
   typeof (v as SavedQuery).updatedAt === "number";
 
+const isQueryFolder = (v: unknown): v is QueryFolder =>
+  typeof v === "object" &&
+  v !== null &&
+  typeof (v as QueryFolder).id === "string" &&
+  typeof (v as QueryFolder).name === "string" &&
+  typeof (v as QueryFolder).position === "number";
+
 /**
  * Writes can fail (storage full or blocked) and then must throw: the UI only removes its own
  * copy of an old value after the backend accepted it, and shows the error otherwise.
@@ -60,6 +68,31 @@ export function localSavedQueries(store: Store): Backend["savedQueries"] {
     },
     async remove(id) {
       const key = SAVED_QUERY_PREFIX + id;
+      const had = store.getItem(key) !== null;
+      store.removeItem(key);
+      return had;
+    },
+  };
+}
+
+export function localQueryFolders(store: Store): Backend["queryFolders"] {
+  const queries = localSavedQueries(store);
+  return {
+    async list() {
+      return keysWith(store, QUERY_FOLDER_PREFIX)
+        .map((key) => read(store, key))
+        .filter(isQueryFolder)
+        .sort((a, b) => a.position - b.position);
+    },
+    async upsert(folder) {
+      store.setItem(QUERY_FOLDER_PREFIX + folder.id, JSON.stringify(folder));
+    },
+    async remove(id) {
+      for (const query of await queries.list()) {
+        if (query.folderId === id)
+          await queries.upsert({ ...query, folderId: null, position: null });
+      }
+      const key = QUERY_FOLDER_PREFIX + id;
       const had = store.getItem(key) !== null;
       store.removeItem(key);
       return had;

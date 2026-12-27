@@ -404,6 +404,9 @@ fn run(
         "list_saved_queries" => ok(s.saved_queries()?),
         "upsert_saved_query" => ok(s.upsert_saved_query(&arg(&a, "query")?)?),
         "delete_saved_query" => ok(s.delete_saved_query(&id()?)?),
+        "list_query_folders" => ok(s.query_folders()?),
+        "upsert_query_folder" => ok(s.upsert_query_folder(&arg(&a, "folder")?)?),
+        "delete_query_folder" => ok(s.delete_query_folder(&id()?)?),
         "list_designs" => ok(s.designs()?),
         "save_design" => ok(s.save_design(
             &arg::<String>(&a, "key")?,

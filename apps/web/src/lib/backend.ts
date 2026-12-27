@@ -10,7 +10,9 @@ import { DB_EXTENSION_RE, DB_FILE_ACCEPT, STORAGE_KEYS } from "@sequill/ui/const
 import {
   DESIGN_PREFIX,
   localDesigns,
+  localQueryFolders,
   localSavedQueries,
+  QUERY_FOLDER_PREFIX,
   SAVED_QUERY_PREFIX,
   type LocalDesigns,
 } from "@/lib/local-catalog";
@@ -19,6 +21,9 @@ import { bootSqlite, getSqlite } from "@/lib/sqlite/client";
 /** Name of the database a design made without a database (an earlier version allowed it) moves into. */
 const ORPHAN_DESIGN_NAME = "Unsaved design";
 const BLANK_DESIGN_KEY = "blank";
+
+/** Entries whose change in another window is reported. */
+const CATALOG_PREFIXES = [DESIGN_PREFIX, SAVED_QUERY_PREFIX, QUERY_FOLDER_PREFIX];
 
 const MIME_TYPES: Record<string, string> = {
   sqlite: "application/vnd.sqlite3",
@@ -122,6 +127,7 @@ export const webBackend: Backend = {
   sqlite,
   boot: bootSqlite,
   savedQueries: localSavedQueries(storage),
+  queryFolders: localQueryFolders(storage),
   designs: {
     async list() {
       try {
@@ -138,7 +144,7 @@ export const webBackend: Backend = {
   // key means everything was cleared). The databases themselves are held by one window at a time.
   watchChanges(listener) {
     const onStorage = ({ key }: StorageEvent) => {
-      if (key === null || key.startsWith(DESIGN_PREFIX) || key.startsWith(SAVED_QUERY_PREFIX)) {
+      if (key === null || CATALOG_PREFIXES.some((prefix) => key.startsWith(prefix))) {
         listener({ catalog: true, database: null });
       }
     };

@@ -16,6 +16,8 @@ export type DialogSpec =
   | { kind: "ddl"; title: string; sql: string }
   | { kind: "saveQuery"; tabId: string; suggested: string }
   | { kind: "renameSavedQuery"; id: string; name: string }
+  | { kind: "newQueryFolder" }
+  | { kind: "renameQueryFolder"; id: string; name: string }
   | {
       kind: "confirm";
       title: string;

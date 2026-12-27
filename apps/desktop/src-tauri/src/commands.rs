@@ -4,7 +4,7 @@
 
 use sequill_api::{DIALECT_HEADER, NAME_HEADER, Opened};
 use sequill_core::dialects::{self, Target};
-use sequill_core::store::SavedQuery;
+use sequill_core::store::{QueryFolder, SavedQuery};
 use sequill_core::{
     CellValue, DbInfo, DesignPreview, ImportedSchema, McpActivity, QueryResult, Row, Schema,
     SqlStatement, StatementResult, Store, StoredDesign,
@@ -276,6 +276,21 @@ pub async fn upsert_saved_query(state: State<'_, AppState>, query: SavedQuery) -
 #[tauri::command]
 pub async fn delete_saved_query(state: State<'_, AppState>, id: String) -> CmdResult<bool> {
     with_store(&state, move |s| s.delete_saved_query(&id)).await
+}
+
+#[tauri::command]
+pub async fn list_query_folders(state: State<'_, AppState>) -> CmdResult<Vec<QueryFolder>> {
+    with_store(&state, |s| s.query_folders()).await
+}
+
+#[tauri::command]
+pub async fn upsert_query_folder(state: State<'_, AppState>, folder: QueryFolder) -> CmdResult<()> {
+    with_store(&state, move |s| s.upsert_query_folder(&folder)).await
+}
+
+#[tauri::command]
+pub async fn delete_query_folder(state: State<'_, AppState>, id: String) -> CmdResult<bool> {
+    with_store(&state, move |s| s.delete_query_folder(&id)).await
 }
 
 #[tauri::command]

@@ -73,7 +73,7 @@ function nativeSqlite({ invoke, invokeBytes }: Transport): SqliteApi {
 
 type NativeBackend = Pick<
   Backend,
-  "sqlite" | "boot" | "savedQueries" | "designs" | "watchChanges"
+  "sqlite" | "boot" | "savedQueries" | "queryFolders" | "designs" | "watchChanges"
 > & {
   dialects: DialectApi;
   agents: Omit<AgentApi, "who" | "what" | "description">;
@@ -93,6 +93,11 @@ export function nativeBackend(transport: Transport): NativeBackend {
       list: () => invoke("list_saved_queries"),
       upsert: (query) => invoke("upsert_saved_query", { query }),
       remove: (id) => invoke("delete_saved_query", { id }),
+    },
+    queryFolders: {
+      list: () => invoke("list_query_folders"),
+      upsert: (folder) => invoke("upsert_query_folder", { folder }),
+      remove: (id) => invoke("delete_query_folder", { id }),
     },
     designs: {
       list: () => invoke("list_designs"),

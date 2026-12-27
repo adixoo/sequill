@@ -69,6 +69,36 @@ describe("a user's saved queries from before the shared UI", () => {
   });
 });
 
+describe("folders of saved queries", () => {
+  test("are kept in the browser; deleting one keeps its queries, and undo puts them back", async () => {
+    const store = useSavedQueries.getState();
+    const query = store.add("In a folder", "SELECT 3");
+    store.addFolder(" Reports ");
+    const [folder] = useSavedQueries.getState().folders;
+    store.arrange({ queries: [{ ...query, folderId: folder.id, position: 0 }] });
+    store.rename(query.id, "Renamed");
+    await store.reload();
+    const stored = async () =>
+      (await webBackend.savedQueries.list()).find((q) => q.id === query.id);
+    expect(await webBackend.queryFolders.list()).toEqual([
+      { id: folder.id, name: "Reports", position: 0 },
+    ]);
+    expect(await stored()).toMatchObject({ name: "Renamed", folderId: folder.id, position: 0 });
+
+    const removed = store.removeFolder(folder.id)!;
+    await settle();
+    expect(await webBackend.queryFolders.list()).toEqual([]);
+    expect(await stored()).toMatchObject({ name: "Renamed", folderId: null, position: null });
+
+    store.restoreFolder(removed);
+    await store.reload();
+    expect(useSavedQueries.getState().folders).toEqual([folder]);
+    expect(await stored()).toMatchObject({ folderId: folder.id, position: 0 });
+    await webBackend.queryFolders.remove(folder.id);
+    await webBackend.savedQueries.remove(query.id);
+  });
+});
+
 describe("a user's unsaved design from before the shared UI", () => {
   test("survives the UI's move into the backend, which removes its own old copy", async () => {
     expect(storage.getItem("sbe:vis-draft:db-1")).toBeNull();
@@ -167,11 +197,12 @@ describe("another window", () => {
     expect(changes).toEqual([]);
     change("sbe:design:db-1");
     change("sbe:saved-query:q1");
+    change("sbe:query-folder:f1");
     change(null); // everything was cleared
-    expect(changes).toEqual(Array(3).fill({ catalog: true, database: null }));
+    expect(changes).toEqual(Array(4).fill({ catalog: true, database: null }));
     stop();
     change("sbe:design:db-1");
-    expect(changes).toHaveLength(3);
+    expect(changes).toHaveLength(4);
   });
 });
 
