@@ -46,7 +46,7 @@ import { readJson, writeJson } from "@sequill/ui/lib/storage.ts";
 import { cn } from "@sequill/ui/utils/index.ts";
 import {
   applyNamedColors,
-  carryColors,
+  carryIds,
   colorFill,
   sanitizeColors,
   setColor,
@@ -371,19 +371,13 @@ function DesignerCanvas({
       })),
     ];
     const dropped = draft.droppedTables.map(existingId);
-    const carried: Record<string, Point> = { ...positions };
-    for (const id of dropped) delete carried[id];
-    // Read every source before writing, so swapped names (a→b, b→a) don't clobber each other.
-    const moved = moves.map((m) => ({ ...m, pos: positions[m.from] }));
-    for (const m of moved) delete carried[m.from];
-    for (const m of moved) if (m.pos) carried[m.to] = m.pos;
-    const carriedColors = carryColors(
-      Object.fromEntries(Object.entries(colors).filter(([id]) => !dropped.includes(id))),
-      moves,
-    );
-    writeJson(STORAGE_KEYS.visLayout + target, carried);
-    writeJson(STORAGE_KEYS.visColors + target, carriedColors);
-    return { positions: carried, colors: carriedColors };
+    const adopted = {
+      positions: carryIds(positions, moves, dropped),
+      colors: carryIds(colors, moves, dropped),
+    };
+    writeJson(STORAGE_KEYS.visLayout + target, adopted.positions);
+    writeJson(STORAGE_KEYS.visColors + target, adopted.colors);
+    return adopted;
   };
 
   /** After the design reached this database: real tables keep their place and color. */

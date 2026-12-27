@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   applyNamedColors,
-  carryColors,
+  carryIds,
   colorFill,
   colorInk,
   colorLabel,
@@ -45,7 +45,7 @@ describe("table colors", () => {
     colors = setColor(colors, "t:orders", "#00ff00");
     expect(setColor(colors, "t:orders", null)).toEqual({ "d:x1": "rose" });
     expect(
-      carryColors(colors, [
+      carryIds(colors, [
         { from: "d:x1", to: "t:reviews" },
         { from: "d:missing", to: "t:y" },
       ]),
@@ -53,6 +53,18 @@ describe("table colors", () => {
       "t:orders": "#00ff00",
       "t:reviews": "rose",
     });
+  });
+
+  test("a new table can take the name a renamed one gives up", () => {
+    const moves = [
+      { from: "d:x1", to: "t:b" },
+      { from: "t:b", to: "t:c" },
+    ];
+    expect(carryIds({ "t:b": "mint", "d:x1": "rose" }, moves)).toEqual({
+      "t:b": "rose",
+      "t:c": "mint",
+    });
+    expect(carryIds({ "t:a": "sky" }, [], ["t:a"])).toEqual({});
   });
 
   test("applies an assistant's colors by table name, skipping unknown names and bad colors", () => {

@@ -48,16 +48,17 @@ export function colorLabel(color: TableColor): string {
   return PRESET_COLORS.find((c) => c.value === color)?.label ?? color.toUpperCase();
 }
 
-/** Moves colors from draft node ids to the ids the tables get once they exist. */
-export function carryColors(
-  colors: Record<string, TableColor>,
-  renames: { from: string; to: string }[],
-): Record<string, TableColor> {
-  const next = { ...colors };
-  for (const { from, to } of renames) {
-    if (!(from in next)) continue;
-    next[to] = next[from];
-    delete next[from];
+/** Moves what is kept by table id (places, colors) to the ids the tables have once saved. */
+export function carryIds<T>(
+  byId: Record<string, T>,
+  moves: { from: string; to: string }[],
+  dropped: string[] = [],
+): Record<string, T> {
+  const next = { ...byId };
+  for (const id of [...dropped, ...moves.map((m) => m.from)]) delete next[id];
+  // Read from `byId`: a table can take the name another one gives up.
+  for (const { from, to } of moves) {
+    if (from in byId && !dropped.includes(from)) next[to] = byId[from];
   }
   return next;
 }
