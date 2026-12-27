@@ -71,7 +71,17 @@ export function useSortableRows(count: number, onMove: (from: number, to: number
       else if (d.y > bottom - SCROLL_EDGE && d.to < count - 1) d.scroller.scrollTop += SCROLL_STEP;
       if (d.scroller.scrollTop !== before) updateRef.current();
     });
-    return () => cancelAnimationFrame(frame);
+    // On the window, so a dialog around the list doesn't take the key first and close.
+    const onKeyDown = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      stop();
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("keydown", onKeyDown, true);
+    };
   }, [dragging, count]);
 
   const handleProps = (index: number) => ({
@@ -80,7 +90,6 @@ export function useSortableRows(count: number, onMove: (from: number, to: number
       const row = e.currentTarget.closest("li");
       if (e.button !== 0 || !row) return;
       e.currentTarget.setPointerCapture(e.pointerId);
-      e.currentTarget.focus(); // WebKit doesn't focus a pressed button, and Escape needs it
       const scroller = scrollParent(row);
       drag.current = {
         from: index,
@@ -105,11 +114,6 @@ export function useSortableRows(count: number, onMove: (from: number, to: number
     },
     onPointerCancel: stop,
     onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
-      if (e.key === "Escape" && drag.current) {
-        e.stopPropagation();
-        stop();
-        return;
-      }
       if (drag.current || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
       e.preventDefault();
       const to = index + (e.key === "ArrowUp" ? -1 : 1);

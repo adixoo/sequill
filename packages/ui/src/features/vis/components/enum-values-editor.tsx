@@ -1,7 +1,8 @@
-import { useId, useState } from "react";
+import { useId } from "react";
 import { Button } from "@sequill/ui/components/atoms/button.tsx";
 import { GripVertical, Plus, Trash } from "@sequill/ui/components/atoms/icons.tsx";
 import { Input } from "@sequill/ui/components/atoms/input.tsx";
+import { useSortableRows } from "@sequill/ui/hooks/use-sortable-rows.ts";
 import { cn, newId } from "@sequill/ui/utils/index.ts";
 import { moveItem } from "@sequill/ui/utils/data/grid.ts";
 import { duplicateValues } from "@sequill/ui/features/vis/lib/model.ts";
@@ -22,73 +23,43 @@ export function EnumValuesEditor({
   onChange(rows: EnumValueRow[]): void;
 }) {
   const base = useId();
-  // Rows drag only from their handle, so selecting text in a value doesn't start a drag.
-  const [armed, setArmed] = useState<string | null>(null);
-  const [dragging, setDragging] = useState<number | null>(null);
-  const [over, setOver] = useState<number | null>(null);
+  const { handleProps, offsetOf, dragged } = useSortableRows(rows.length, (from, to) =>
+    onChange(moveItem(rows, from, to)),
+  );
   const dupes = duplicateValues(rows.map((r) => r.value.trim()));
 
-  // React moves the row's node, which can drop focus; put it back once the list re-renders.
+  // The new row is there once the list re-renders.
   const focusLater = (id: string) =>
     requestAnimationFrame(() => document.getElementById(id)?.focus());
-  const move = (from: number, to: number) => {
-    if (to < 0 || to >= rows.length || from === to) return;
-    onChange(moveItem(rows, from, to));
-  };
-
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-2 text-sm leading-none font-medium">Values</legend>
-      <ol className="flex flex-col gap-2">
+      <ol className="-my-1 flex flex-col">
         {rows.map((row, i) => {
           const label = row.value.trim() || `value ${i + 1}`;
           const duplicate = dupes.has(row.value.trim());
+          const offset = offsetOf(i);
           return (
             <li
               key={row.id}
-              draggable={armed === row.id}
-              onDragStart={(e) => {
-                e.dataTransfer.effectAllowed = "move";
-                setDragging(i);
-              }}
-              onDragOver={(e) => {
-                if (dragging === null) return;
-                e.preventDefault();
-                setOver(i);
-              }}
-              onDragLeave={() => setOver(null)}
-              onDrop={(e) => {
-                e.preventDefault();
-                if (dragging !== null) move(dragging, i);
-                setOver(null);
-              }}
-              onDragEnd={() => {
-                setArmed(null);
-                setDragging(null);
-                setOver(null);
-              }}
+              // Padding, not a gap: the drag measures rows by their own height.
+              style={offset ? { transform: `translateY(${offset}px)` } : undefined}
               className={cn(
-                "flex items-center gap-2 rounded-lg",
-                dragging === i && "opacity-50",
-                over === i && dragging !== i && "shadow-[0_-2px_0_var(--sky-ink)]",
+                "relative flex items-center gap-2 py-1",
+                dragged !== null &&
+                  (dragged === i
+                    ? "z-10"
+                    : "transition-transform duration-150 motion-reduce:transition-none"),
               )}
             >
               <Button
-                id={`${base}-handle-${row.id}`}
+                {...handleProps(i)}
                 type="button"
                 variant="ghost"
                 size="icon-sm"
                 aria-label={`Move ${label}`}
                 title="Drag, or press the arrow keys, to reorder"
-                className="cursor-grab text-ink-muted"
-                onPointerDown={() => setArmed(row.id)}
-                onPointerUp={() => setArmed(null)}
-                onKeyDown={(e) => {
-                  if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
-                  e.preventDefault();
-                  move(i, e.key === "ArrowUp" ? i - 1 : i + 1);
-                  focusLater(`${base}-handle-${row.id}`);
-                }}
+                className="cursor-grab touch-none text-ink-muted"
               >
                 <GripVertical />
               </Button>

@@ -238,9 +238,25 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;`,
   await objects.getByRole("button", { name: "Edit enum mood" }).click();
   const editor = page.getByRole("dialog", { name: "Enum mood" });
   await editor.getByRole("button", { name: "Add value" }).click();
-  for (const [i, value] of values.entries()) {
+  for (const [i, value] of ["ok", "sad", "happy"].entries()) {
     await editor.getByRole("textbox", { name: `Value ${i + 1}` }).fill(value);
   }
+  // Drag "ok" below "sad". Escape first: it stops the drag, not the dialog.
+  const dragOkDown = async () => {
+    const box = (await editor.getByRole("button", { name: "Move ok", exact: true }).boundingBox())!;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + 40, { steps: 4 });
+  };
+  await dragOkDown();
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await expect(editor.getByRole("textbox", { name: "Value 1" })).toHaveValue("ok");
+  await dragOkDown();
+  await page.mouse.up();
+  await expect(editor.getByRole("textbox", { name: "Value 1" })).toHaveValue("sad");
   await editor.getByRole("button", { name: "Keep changes" }).click();
   await page.getByRole("button", { name: /^Unsaved/ }).click();
   const review = page.getByRole("alertdialog");
