@@ -1,5 +1,12 @@
 # sqlite-browser-editor
 
+## 0.5.2
+
+### Patch Changes
+
+- ff9537e: Primary keys, foreign keys, unique columns, indexes and triggers each have their own icon, the same in the grid, the row panel, the structure page, the sidebar and the schema designer. A composite key names its other columns. Point at one to see what it means, or open the list of icons with the question mark button.
+- b8f97be: Schema designer: auto-arrange groups related tables, also by their names when there are no foreign keys, and uses the whole canvas instead of one long column. Editing a table no longer moves the others.
+
 ## 0.5.1
 
 ### Patch Changes
