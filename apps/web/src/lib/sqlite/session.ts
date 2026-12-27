@@ -84,43 +84,36 @@ export class SqliteSession {
     const statements = splitStatements(script, (s) => this.isComplete(s));
     const results: StatementResult[] = [];
     for (const sql of statements) {
-      const started = performance.now();
-      try {
-        results.push({ sql, ...this.query(sql, [], rowLimit) });
-      } catch (error) {
-        results.push({
-          sql,
-          columns: [],
-          rows: [],
-          changes: 0,
-          durationMs: performance.now() - started,
-          truncated: false,
-          error: errorMessage(error),
-        });
-        break;
-      }
+      const result = this.attempt(sql, () => this.query(sql, [], rowLimit));
+      results.push(result);
+      if (result.error !== undefined) break;
     }
     return results;
   }
 
+  /** The result of `run` for a script's statement, or its error as a result. */
+  private attempt(sql: string, run: () => QueryResult): StatementResult {
+    const started = performance.now();
+    try {
+      return { sql, ...run() };
+    } catch (error) {
+      return {
+        sql,
+        columns: [],
+        rows: [],
+        changes: 0,
+        durationMs: performance.now() - started,
+        truncated: false,
+        error: errorMessage(error),
+      };
+    }
+  }
+
   /** EXPLAIN QUERY PLAN for every statement in a script. Nothing is executed. */
   explainScript(script: string): StatementResult[] {
-    return splitStatements(script, (s) => this.isComplete(s)).map((sql) => {
-      const started = performance.now();
-      try {
-        return { sql, ...this.query(`EXPLAIN QUERY PLAN ${sql}`) };
-      } catch (error) {
-        return {
-          sql,
-          columns: [],
-          rows: [],
-          changes: 0,
-          durationMs: performance.now() - started,
-          truncated: false,
-          error: errorMessage(error),
-        };
-      }
-    });
+    return splitStatements(script, (s) => this.isComplete(s)).map((sql) =>
+      this.attempt(sql, () => this.query(`EXPLAIN QUERY PLAN ${sql}`)),
+    );
   }
 
   /** Runs statements atomically; returns the total number of changed rows. */

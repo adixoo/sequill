@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { TOKEN_CLASS } from "@/components/common/pastel/code-block";
+import { TOKEN_CLASS } from "@sequill/ui/utils/highlight-code.ts";
 import type { OrderStatus } from "@/components/landing/sample-data";
 import { tokenizeSql } from "@sequill/ui/lib/sqlite/highlight.ts";
 import { cn } from "@/lib/utils";

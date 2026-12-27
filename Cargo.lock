@@ -3246,7 +3246,6 @@ dependencies = [
  "clap",
  "csv",
  "futures-util",
- "rusqlite",
  "rust-embed",
  "sequill-api",
  "sequill-core",
@@ -3316,7 +3315,6 @@ dependencies = [
  "sequill-core",
  "serde",
  "serde_json",
- "tempfile",
 ]
 
 [[package]]

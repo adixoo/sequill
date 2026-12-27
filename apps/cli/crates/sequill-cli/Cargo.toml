@@ -16,7 +16,6 @@ axum = "0.8.9"
 clap = { version = "4.6.10", features = ["derive"] }
 csv = "1.4.0"
 futures-util = "0.3.34"
-rusqlite.workspace = true
 rust-embed = { version = "8.14.0", features = ["mime-guess"] }
 sequill-api.workspace = true
 sequill-core.workspace = true

@@ -25,11 +25,11 @@ export const WarmEditor = dynamic(() => import("./warm-editor").then((m) => m.Wa
 // The hand-drawn arrow and note start hidden and draw on in view, so nothing is
 // lost before motion loads; both come from one chunk.
 export const Mark = dynamic(
-  () => import("@/components/common/pastel/annotation").then((m) => m.Mark),
+  () => import("@sequill/ui/components/molecules/pastel/annotation.tsx").then((m) => m.Mark),
   { ssr: false },
 );
 export const Note = dynamic(
-  () => import("@/components/common/pastel/annotation").then((m) => m.Note),
+  () => import("@sequill/ui/components/molecules/pastel/annotation.tsx").then((m) => m.Note),
   { ssr: false },
 );
 

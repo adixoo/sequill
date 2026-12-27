@@ -8,7 +8,7 @@
 import { join } from "node:path";
 import sharp from "sharp";
 import { LOGO_COLORS, logoSvg } from "../src/lib/logo";
-import { encodeIco } from "./ico";
+import { encodeIco } from "../../../packages/ui/scripts/ico";
 import { OG_ALT, renderOgImage } from "./og-image";
 
 const root = join(import.meta.dir, "..");

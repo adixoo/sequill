@@ -19,8 +19,7 @@ export function Mark({ name, className, delay = 0 }: MarkProps) {
     <svg
       viewBox={mark.viewBox}
       aria-hidden
-      className={cn("pn-stroke overflow-visible", className)}
-      style={{ strokeWidth: 6 }}
+      className={cn("pn-stroke overflow-visible stroke-6", className)}
     >
       {mark.paths.map((d, i) => (
         <m.path

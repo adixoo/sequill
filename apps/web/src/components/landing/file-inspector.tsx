@@ -110,8 +110,8 @@ export function FileInspector() {
           />
         </label>
         <span aria-hidden className="flex items-end gap-1 max-sm:hidden">
-          <Mark name="curve" flip className="w-16 -translate-y-1" delay={0.4} />
-          <Note delay={1} size="md">
+          <Mark name="curve" className="w-16 -translate-y-1 -scale-x-100" delay={0.4} />
+          <Note delay={1} className="text-2xl md:text-3xl">
             it stays on your device
           </Note>
         </span>

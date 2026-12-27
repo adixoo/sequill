@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Mark, Note } from "@/components/common/pastel/annotation";
+import { Mark, Note } from "@/components/landing/lazy";
 import { ASSISTANTS } from "@/components/landing/desktop-app";
 import { FACTS } from "@/components/landing/hero";
 import { ScrollReveal } from "@/components/landing/scroll-reveal";
@@ -80,11 +80,10 @@ export default function QuillLanding() {
               <div aria-hidden className="relative mt-2 hidden h-20 lg:block">
                 <Mark
                   name="rise"
-                  className="absolute top-0 left-8 h-20 w-10"
+                  className="absolute top-0 left-8 h-20 w-10 stroke-4"
                   delay={0.3}
-                  strokeWidth={4}
                 />
-                <Note className="absolute top-9 left-24" delay={0.6}>
+                <Note className="absolute top-9 left-24 text-2xl md:text-3xl" delay={0.6}>
                   0 bytes leave your machine
                 </Note>
               </div>

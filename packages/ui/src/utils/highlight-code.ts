@@ -10,6 +10,18 @@ import type {
   CodeToken,
 } from "@sequill/ui/types/utils/highlight-code.ts";
 
+/** Text color of each token; every class is written out so Tailwind sees it. */
+export const TOKEN_CLASS: Record<CodeTokenType, string> = {
+  keyword: "text-lilac-ink",
+  string: "text-mint-ink",
+  number: "text-peach-ink",
+  comment: "text-ink-muted italic",
+  fn: "text-sky-ink",
+  property: "text-sky-ink",
+  punct: "text-ink-soft",
+  plain: "text-ink",
+};
+
 /** Prism token names (and aliases) to our token types; anything else is plain. */
 const PRISM_TYPES: Record<string, CodeTokenType> = {
   keyword: "keyword",

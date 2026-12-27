@@ -1,20 +1,9 @@
 import { Button } from "@sequill/ui/components/atoms/button.tsx";
 import { useCopy } from "@sequill/ui/hooks/use-copy.ts";
-import { highlightLines } from "@sequill/ui/utils/highlight-code.ts";
-import type { CodeTokenType, CodeLanguage } from "@sequill/ui/types/utils/highlight-code.ts";
+import { highlightLines, TOKEN_CLASS } from "@sequill/ui/utils/highlight-code.ts";
+import type { CodeLanguage } from "@sequill/ui/types/utils/highlight-code.ts";
 import { cn } from "@sequill/ui/utils/index.ts";
 import { Check, Copy } from "@sequill/ui/components/atoms/icons.tsx";
-
-const TOKEN_CLASS: Record<CodeTokenType, string> = {
-  keyword: "text-lilac-ink",
-  string: "text-mint-ink",
-  number: "text-peach-ink",
-  comment: "text-ink-muted italic",
-  fn: "text-sky-ink",
-  property: "text-sky-ink",
-  punct: "text-ink-soft",
-  plain: "text-ink",
-};
 
 interface CodeBlockProps {
   fileName: string;
